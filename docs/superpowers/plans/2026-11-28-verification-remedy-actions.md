@@ -1257,6 +1257,8 @@ The page stops being three cards of checkboxes and becomes one table: the type, 
 **Files:**
 - Modify: `src/qml/Settings/VerificationBlocksTab.qml`
 - Modify: `src/qml/Settings/VerificationSection.qml`
+- Modify: `src/app/VerificationPromptStore.h` — the dead `blockGroupCounts` goes
+- Modify: `src/app/VerificationPromptStore.cpp` — the dead `blockGroupCounts` goes
 - Test: `tests/test_settings_window_qml.cpp`
 
 **Interfaces:**
@@ -1404,15 +1406,107 @@ the row:
 
 (the row is no longer a toggle: the tap handler that flipped the check is gone, the control in the row takes its own clicks.)
 
-the head of the table — the bulk actions of both columns, next to «Выбрать все» / «Снять выбор»:
+the head of the table — two rows: the title and the bulk actions of the check scope above, the bulk actions of the action column below.
+
+The head must fit the page in the shipped language. The width budget is ~760 px (720 px at the minimum window width), and the Russian strings are longer than the English ones — measure the Russian strings, not the English ones, and report the numbers in the task report.
+
+The first row carries the title, the bulk actions of the check scope and the counter:
 
 ```qml
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacingLarge
+            spacing: Theme.spacing
+
+            LLOLabel {
+                text: qsTr("Block types to check")
+                font.pixelSize: Theme.bodySize
+                color: Theme.textPrimary
+            }
+            LLOLabel {
+                text: qsTr("Select all")
+                font.pixelSize: Theme.footnoteSize
+                color: selAllHover.hovered ? Theme.textPrimary : Theme.linkColor
+                TapHandler {
+                    onTapped: {
+                        Verification.blockModel.setAllEnabled(true)
+                        root.edited()
+                    }
+                }
+                HoverHandler {
+                    id: selAllHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+            }
+            LLOLabel {
+                text: "\u00b7"
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
+            }
+            LLOLabel {
+                text: qsTr("Deselect all")
+                font.pixelSize: Theme.footnoteSize
+                color: selNoneHover.hovered ? Theme.textPrimary : Theme.linkColor
+                TapHandler {
+                    onTapped: {
+                        Verification.blockModel.setAllEnabled(false)
+                        root.edited()
+                    }
+                }
+                HoverHandler {
+                    id: selNoneHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+            }
+            LLOLabel {
+                text: "\u00b7"
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
+            }
+            LLOLabel {
+                text: qsTr("Reset")
+                font.pixelSize: Theme.footnoteSize
+                color: resetTypesHover.hovered ? Theme.textPrimary : Theme.linkColor
+                TapHandler {
+                    onTapped: {
+                        // Both axes go back to the built-in defaults: the check
+                        // scope as it ships and the fix for every type. The user
+                        // file is not touched here — it is written on save.
+                        Verification.restoreBuiltIns()
+                        root.edited()
+                    }
+                }
+                HoverHandler {
+                    id: resetTypesHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+            }
+            Item { Layout.fillWidth: true }
+            LLOLabel {
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
+                text: qsTr("Selected %1 of %2")
+                      .arg(Verification.blockModel.enabledCount)
+                      .arg(Verification.blockModel.totalCount)
+            }
+        }
+```
+
+The second row carries the bulk actions of the action column:
+
+```qml
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing
+
             LLOLabel {
                 text: qsTr("All → fix")
                 font.pixelSize: Theme.footnoteSize
                 color: allFixHover.hovered ? Theme.textPrimary : Theme.linkColor
                 TapHandler {
                     onTapped: {
+                        // The index of the segment is the value of the action
+                        // (ADR 343): 1 is the fix, 2 is the read.
                         Verification.blockModel.setAllActions(1)
                         root.edited()
                     }
@@ -1421,6 +1515,11 @@ the head of the table — the bulk actions of both columns, next to «Выбра
                     id: allFixHover
                     cursorShape: Qt.PointingHandCursor
                 }
+            }
+            LLOLabel {
+                text: "\u00b7"
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
             }
             LLOLabel {
                 text: qsTr("All → read")
@@ -1438,6 +1537,11 @@ the head of the table — the bulk actions of both columns, next to «Выбра
                 }
             }
             LLOLabel {
+                text: "\u00b7"
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
+            }
+            LLOLabel {
                 text: qsTr("All → nothing")
                 font.pixelSize: Theme.footnoteSize
                 color: allNothingHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -1452,24 +1556,7 @@ the head of the table — the bulk actions of both columns, next to «Выбра
                     cursorShape: Qt.PointingHandCursor
                 }
             }
-            LLOLabel {
-                text: qsTr("Reset")
-                font.pixelSize: Theme.footnoteSize
-                color: resetTypesHover.hovered ? Theme.textPrimary : Theme.linkColor
-                TapHandler {
-                    onTapped: {
-                        // Both axes go back to the built-in defaults: the check
-                        // scope as it ships and «Исправить» for every type. The
-                        // user file is not touched here — it is written on save.
-                        Verification.restoreBuiltIns()
-                        root.edited()
-                    }
-                }
-                HoverHandler {
-                    id: resetTypesHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-            }
+        }
 ```
 
 (the numbers `1` and `2` are `BlockRemedyAction::Fix` and `::Read`; the enum travels to QML as the index of the segment.)
@@ -1528,7 +1615,11 @@ the table itself — the `ScrollView` of today holds a `ColumnLayout` with three
 
 (the `ScrollView`'s `contentHeight` follows `tableColumn.implicitHeight`; the group proxies stay — the three groups are the three sections of the table.)
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [ ] **Step 5: The dead group counter goes**
+
+The cards became table sections, so the per-group counter lost its only reader: nothing in the QML reads `Verification.blockGroupCounts` any more. Delete it — the property and the getter declaration in `src/app/VerificationPromptStore.h`, and the definition in `src/app/VerificationPromptStore.cpp`. The design carries no group counters: the page shows the counters of the two columns instead.
+
+- [ ] **Step 6: Run the test to verify it passes**
 
 ```bat
 build\build-win.bat --target test_settings_window_qml
@@ -1537,10 +1628,10 @@ build\run-ctest.bat -R test_settings_window_qml --output-on-failure
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bat
-git add src/qml/Settings/VerificationBlocksTab.qml src/qml/Settings/VerificationSection.qml tests/test_settings_window_qml.cpp
+git add src/qml/Settings/VerificationBlocksTab.qml src/qml/Settings/VerificationSection.qml src/app/VerificationPromptStore.h src/app/VerificationPromptStore.cpp tests/test_settings_window_qml.cpp
 git commit -m "feat: the settings page is a table of the check scope and the action"
 ```
 
