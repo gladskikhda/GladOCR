@@ -83,6 +83,7 @@ Item {
 
         LLOCheckBox {
             checked: typeRow.checkEnabled
+            Accessible.name: BlockNames.displayName(typeRow.name, typeRow.type)
             onClicked: {
                 const sourceRow = Verification.blockModel.rowOfType(typeRow.type)
                 if (sourceRow >= 0) {

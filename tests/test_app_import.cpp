@@ -31,6 +31,7 @@
 #include <QThreadPool>
 #include <QTimer>
 #include <QTransform>
+#include <QVariantMap>
 #include <set>
 
 #include "app/AppController.h"

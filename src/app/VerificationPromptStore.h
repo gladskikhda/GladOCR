@@ -7,7 +7,7 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
-#include <QVariantMap>
+#include <QVariant>
 
 #include "core/BlockRemedyAction.h"
 

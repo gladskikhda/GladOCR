@@ -22,9 +22,11 @@
 #include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickStyle>
+#include <QQuickWindow>
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTranslator>
+#include <QVariantMap>
 #include <QtTest>
 
 #include <functional>
@@ -591,6 +593,23 @@ QList<QQuickItem *> blockTypeRows(QQuickItem *root)
     return rows;
 }
 
+// The row of a type: the delegate of the group-filtered proxy.
+QQuickItem *rowOfType(const QList<QQuickItem *> &rows, const QString &type)
+{
+    for (QQuickItem *row : rows) {
+        if (row->property("type").toString() == type)
+            return row;
+    }
+    return nullptr;
+}
+
+// The tap on an item: the press and the release at its middle.
+void tapItem(QQuickItem *item)
+{
+    const QPointF center = item->mapToScene(QPointF(item->width() / 2.0, item->height() / 2.0));
+    QTest::mouseClick(item->window(), Qt::LeftButton, Qt::NoModifier, center.toPoint());
+}
+
 }  // namespace
 
 class TestSettingsWindowQml : public QObject
@@ -614,6 +633,8 @@ private slots:
     void theCancelRestoresTheAction();
     void theActionSegmentsAreTheEnum();
     void theRowFollowsTheActionOfItsType();
+    void theSegmentWritesTheActionBack();
+    void theBulkLinksWriteTheActionBack();
     void theResetWritesAtOnceAndKeepsTheWindowClean();
     void theWizardRequestClosesTheWindowAndAsksForTheWizard();
     void theWizardAsksBeforeItDropsTheChanges();
@@ -1190,11 +1211,7 @@ void TestSettingsWindowQml::theRowFollowsTheActionOfItsType()
     const QList<QQuickItem *> rows = blockTypeRows(qobject_cast<QQuickItem *>(section));
     QCOMPARE(rows.size(), model->totalCount());
 
-    QQuickItem *row = nullptr;
-    for (QQuickItem *candidate : rows) {
-        if (evaluate(candidate, QStringLiteral("type")).toString() == QLatin1String("formula"))
-            row = candidate;
-    }
+    QQuickItem *row = rowOfType(rows, QStringLiteral("formula"));
     QVERIFY(row);
 
     const int sourceRow = model->rowOfType(QStringLiteral("formula"));
@@ -1213,6 +1230,93 @@ void TestSettingsWindowQml::theRowFollowsTheActionOfItsType()
     QCOMPARE(evaluate(control, QStringLiteral("currentIndex")).toInt(), int(BlockRemedyAction::Read));
 
     model->setAction(sourceRow, before);
+}
+
+// The segment of the row writes the action back: the index of the segment is
+// the value of the enum (ADR 343). An inverted mapping would invert every
+// remedy, and the model→UI direction of the table would not show it.
+void TestSettingsWindowQml::theSegmentWritesTheActionBack()
+{
+    const std::unique_ptr<QObject> window = loadWindow();
+    QVERIFY2(window, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QCoreApplication::processEvents();
+    QVERIFY2(m_warnings.isEmpty(), qPrintable(m_warnings.join(QStringLiteral("; "))));
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "show"));
+    QCoreApplication::processEvents();
+
+    auto *model = qobject_cast<VerificationBlocksModel *>(m_verification->blockModel());
+    QVERIFY(model);
+
+    QObject *section = evaluate(window.get(), QStringLiteral("verificationSection")).value<QObject *>();
+    QVERIFY(section);
+    const QList<QQuickItem *> rows = blockTypeRows(qobject_cast<QQuickItem *>(section));
+    QQuickItem *row = rowOfType(rows, QStringLiteral("formula"));
+    QVERIFY(row);
+    QQuickItem *control = findItemByType(row, QStringLiteral("SegmentedControl"));
+    QVERIFY(control);
+
+    const int sourceRow = model->rowOfType(QStringLiteral("formula"));
+    QVERIFY(sourceRow >= 0);
+    const int before = model->actionAt(sourceRow);
+
+    // Every segment writes its own index: the action of the type is the
+    // segment the user picked.
+    for (int segment = 0; segment < 3; ++segment) {
+        QVERIFY(QMetaObject::invokeMethod(control, "activated", Q_ARG(int, segment)));
+        QCoreApplication::processEvents();
+        QCOMPARE(model->actionAt(sourceRow), segment);
+    }
+
+    model->setAction(sourceRow, before);
+}
+
+// The bulk links of the action column write the action of every type: the
+// link of the fix, the link of the read, the link of nothing.
+void TestSettingsWindowQml::theBulkLinksWriteTheActionBack()
+{
+    SourceSpy spy;
+    QCoreApplication::installTranslator(&spy);
+
+    const std::unique_ptr<QObject> window = loadWindow();
+    QVERIFY2(window, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QCoreApplication::processEvents();
+    QVERIFY2(m_warnings.isEmpty(), qPrintable(m_warnings.join(QStringLiteral("; "))));
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "show"));
+    QCoreApplication::processEvents();
+    // The verification section is the visible one: the links of its head are
+    // under the cursor.
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "showSection", Q_ARG(QVariant, QStringLiteral("verification"))));
+    QCoreApplication::processEvents();
+
+    auto *model = qobject_cast<VerificationBlocksModel *>(m_verification->blockModel());
+    QVERIFY(model);
+
+    QObject *section = evaluate(window.get(), QStringLiteral("verificationSection")).value<QObject *>();
+    QVERIFY(section);
+
+    const QStringList labels = {QStringLiteral("All → fix"), QStringLiteral("All → read"), QStringLiteral("All → nothing")};
+    const QList<int> actions = {int(BlockRemedyAction::Fix), int(BlockRemedyAction::Read), int(BlockRemedyAction::Nothing)};
+
+    for (int i = 0; i < labels.size(); ++i) {
+        QQuickItem *link = findItemWithText(section, labels.at(i));
+        QVERIFY2(link, qPrintable(labels.at(i)));
+        QVERIFY(link->isVisible());
+
+        tapItem(link);
+        QCoreApplication::processEvents();
+
+        QCOMPARE(model->fixCount(), actions.at(i) == int(BlockRemedyAction::Fix) ? model->totalCount() : 0);
+        QCOMPARE(model->readCount(), actions.at(i) == int(BlockRemedyAction::Read) ? model->totalCount() : 0);
+        QCOMPARE(model->nothingCount(), actions.at(i) == int(BlockRemedyAction::Nothing) ? model->totalCount() : 0);
+    }
+
+    QCoreApplication::removeTranslator(&spy);
+    m_engine->retranslate();
+    // The links moved every type: the model goes back to the built-in
+    // defaults, the way the session found it.
+    m_verification->restoreBuiltIns();
 }
 
 void TestSettingsWindowQml::theResetWritesAtOnceAndKeepsTheWindowClean()
