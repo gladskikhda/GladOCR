@@ -7,6 +7,7 @@
 
 #include "app/VerificationPromptStore.h"
 #include "config/SettingsStore.h"
+#include "core/BlockRemedyAction.h"
 #include "testsettings.h"
 
 using namespace llocr;
@@ -301,7 +302,113 @@ private slots:
         QCOMPARE(src->index(serviceRow, 0).data(checkRole).toBool(), !before);
         QCOMPARE(changed.count(), 1);
     }
+
+    void theActionDefaultsToFix();
+    void theActionRoundTripsThroughTheUserFile();
+    void aMissingFieldKeepsTheBuiltInDefault();
+    void theActionCountsFollowTheTypes();
 };
+
+// The remedy of a type is «Исправить» until the operator says otherwise
+// (ADR 343).
+void TestVerificationPrompts::theActionDefaultsToFix()
+{
+    // The tests share one temp dir: a user file left by an earlier test
+    // would carry its action into this one.
+    QFile::remove(userPromptsPath(m_dir));
+    auto store = makeStore();
+    QVERIFY(store);
+    auto *model = dynamic_cast<VerificationBlocksModel *>(store->blockModel());
+    QVERIFY(model);
+
+    QCOMPARE(int(model->actionAt(model->rowOfType(QStringLiteral("text")))), int(BlockRemedyAction::Fix));
+    QCOMPARE(int(store->actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Fix));
+
+    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Read));
+    QCOMPARE(int(store->actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Read));
+    // The math labels follow the merged item, like the check scope does.
+    QCOMPARE(int(store->actionFor(QStringLiteral("equation"))), int(BlockRemedyAction::Read));
+    QCOMPARE(int(store->actionFor(QStringLiteral("equation_block"))), int(BlockRemedyAction::Read));
+
+    // A type the taxonomy does not know is not remedied.
+    QCOMPARE(int(store->actionFor(QStringLiteral("no-such-type"))), int(BlockRemedyAction::Nothing));
+}
+
+// The action survives the save and the reload; the file keeps only what
+// differs from the built-in defaults (ADR 343).
+void TestVerificationPrompts::theActionRoundTripsThroughTheUserFile()
+{
+    QFile::remove(userPromptsPath(m_dir));
+    auto store = makeStore();
+    auto *model = dynamic_cast<VerificationBlocksModel *>(store->blockModel());
+    QVERIFY(model);
+
+    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Read));
+    store->save();
+
+    const QString userPath = userPromptsPath(m_dir);
+    QVERIFY(QFile::exists(userPath));
+    QFile written(userPath);
+    QVERIFY(written.open(QIODevice::ReadOnly));
+    const QByteArray contents = written.readAll();
+    QVERIFY(contents.contains("\"action\""));
+    QVERIFY(contents.contains("\"read\""));
+
+    auto settings2 = makeSettings();
+    VerificationPromptStore reloaded(*settings2);
+    QCOMPARE(int(reloaded.actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Read));
+    QCOMPARE(int(reloaded.actionFor(QStringLiteral("text"))), int(BlockRemedyAction::Fix));
+}
+
+// A file that names only the action must not touch the check scope: the
+// service types keep their built-in default (off).
+void TestVerificationPrompts::aMissingFieldKeepsTheBuiltInDefault()
+{
+    const QString userPath = userPromptsPath(m_dir);
+    QDir().mkpath(QFileInfo(userPath).absolutePath());
+    QFile file(userPath);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("{\n"
+               "  \"schemaVersion\": 1,\n"
+               "  \"blocks\": [\n"
+               "    {\"type\": \"formula\", \"action\": \"read\"},\n"
+               "    {\"type\": \"page_number\", \"action\": \"read\"}\n"
+               "  ]\n"
+               "}\n");
+    file.close();
+
+    auto store = makeStore();
+    QVERIFY(store);
+    QVERIFY(!store->isTypeEnabled(QStringLiteral("page_number")));
+    QCOMPARE(int(store->actionFor(QStringLiteral("page_number"))), int(BlockRemedyAction::Read));
+
+    // The file is rewritten per field: the check scope is written only when
+    // it differs from the built-in default.
+    store->save();
+    QFile rewritten(userPath);
+    QVERIFY(rewritten.open(QIODevice::ReadOnly));
+    const QByteArray contents = rewritten.readAll();
+    QVERIFY(!contents.contains("\"enabled\""));
+}
+
+void TestVerificationPrompts::theActionCountsFollowTheTypes()
+{
+    QFile::remove(userPromptsPath(m_dir));
+    auto store = makeStore();
+    auto *model = dynamic_cast<VerificationBlocksModel *>(store->blockModel());
+    QVERIFY(model);
+
+    QCOMPARE(model->fixCount(), model->totalCount());
+    QCOMPARE(model->nothingCount(), 0);
+    QCOMPARE(model->readCount(), 0);
+
+    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Read));
+    model->setAction(model->rowOfType(QStringLiteral("title")), int(BlockRemedyAction::Nothing));
+
+    QCOMPARE(model->readCount(), 1);
+    QCOMPARE(model->nothingCount(), 1);
+    QCOMPARE(model->fixCount(), model->totalCount() - 2);
+}
 
 QTEST_MAIN(TestVerificationPrompts)
 

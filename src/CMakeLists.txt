@@ -62,6 +62,7 @@ qt_add_library(llocr_core STATIC
     core/ModelProfiles.cpp
     core/ByteSize.h
     core/ByteSize.cpp
+    core/BlockRemedyAction.h
 )
 target_include_directories(llocr_core PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(llocr_core PUBLIC Qt6::Core Qt6::Network)

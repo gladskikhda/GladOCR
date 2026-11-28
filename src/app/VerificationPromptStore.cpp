@@ -21,6 +21,30 @@ namespace {
 constexpr int kSchemaVersion = 1;
 constexpr const char kUserFileName[] = "verifyPrompts.json";
 
+BlockRemedyAction actionFromString(const QString &value, BlockRemedyAction fallback)
+{
+    if (value == QLatin1String("nothing"))
+        return BlockRemedyAction::Nothing;
+    if (value == QLatin1String("fix"))
+        return BlockRemedyAction::Fix;
+    if (value == QLatin1String("read"))
+        return BlockRemedyAction::Read;
+    return fallback;
+}
+
+QString actionToString(BlockRemedyAction action)
+{
+    switch (action) {
+    case BlockRemedyAction::Nothing:
+        return QStringLiteral("nothing");
+    case BlockRemedyAction::Read:
+        return QStringLiteral("read");
+    case BlockRemedyAction::Fix:
+        break;
+    }
+    return QStringLiteral("fix");
+}
+
 QList<VerificationBlock> builtInBlocks()
 {
     return {
@@ -69,6 +93,8 @@ QVariant VerificationBlocksModel::data(const QModelIndex &index, int role) const
         return block.group;
     case EnabledRole:
         return block.enabled;
+    case ActionRole:
+        return int(block.action);
     }
     return QVariant();
 }
@@ -84,6 +110,7 @@ QHash<int, QByteArray> VerificationBlocksModel::roleNames() const
         {NameRole, "name"},
         {GroupRole, "group"},
         {EnabledRole, "checkEnabled"},
+        {ActionRole, "action"},
     };
     return roles;
 }
@@ -133,6 +160,66 @@ int VerificationBlocksModel::enabledCount() const
     return count;
 }
 
+void VerificationBlocksModel::setAction(int row, int action)
+{
+    if (row < 0 || row >= m_blocks.size())
+        return;
+    const auto value = static_cast<BlockRemedyAction>(action);
+    if (m_blocks[row].action == value)
+        return;
+    m_blocks[row].action = value;
+    emit dataChanged(index(row), index(row), {ActionRole});
+    ++m_revision;
+    emit countsChanged();
+}
+
+void VerificationBlocksModel::setAllActions(int action)
+{
+    bool changed = false;
+    const auto value = static_cast<BlockRemedyAction>(action);
+    for (int i = 0; i < m_blocks.size(); ++i) {
+        if (m_blocks[i].action == value)
+            continue;
+        m_blocks[i].action = value;
+        changed = true;
+    }
+    if (!changed || m_blocks.isEmpty())
+        return;
+    emit dataChanged(index(0), index(m_blocks.size() - 1), {ActionRole});
+    ++m_revision;
+    emit countsChanged();
+}
+
+int VerificationBlocksModel::nothingCount() const
+{
+    int count = 0;
+    for (const VerificationBlock &block : m_blocks) {
+        if (block.action == BlockRemedyAction::Nothing)
+            ++count;
+    }
+    return count;
+}
+
+int VerificationBlocksModel::fixCount() const
+{
+    int count = 0;
+    for (const VerificationBlock &block : m_blocks) {
+        if (block.action == BlockRemedyAction::Fix)
+            ++count;
+    }
+    return count;
+}
+
+int VerificationBlocksModel::readCount() const
+{
+    int count = 0;
+    for (const VerificationBlock &block : m_blocks) {
+        if (block.action == BlockRemedyAction::Read)
+            ++count;
+    }
+    return count;
+}
+
 QString VerificationBlocksModel::typeAt(int row) const
 {
     return row >= 0 && row < m_blocks.size() ? m_blocks.at(row).type : QString();
@@ -146,6 +233,11 @@ QString VerificationBlocksModel::nameAt(int row) const
 bool VerificationBlocksModel::enabledAt(int row) const
 {
     return row >= 0 && row < m_blocks.size() && m_blocks.at(row).enabled;
+}
+
+int VerificationBlocksModel::actionAt(int row) const
+{
+    return row >= 0 && row < m_blocks.size() ? int(m_blocks.at(row).action) : int(BlockRemedyAction::Nothing);
 }
 
 int VerificationBlocksModel::rowOfType(const QString &type) const
@@ -235,6 +327,16 @@ bool VerificationPromptStore::isTypeEnabled(const QString &type) const
     return false;
 }
 
+BlockRemedyAction VerificationPromptStore::actionFor(const QString &type) const
+{
+    const QString canonical = canonicalType(type);
+    for (const VerificationBlock &block : m_model->blocks()) {
+        if (block.type == canonical)
+            return block.action;
+    }
+    return BlockRemedyAction::Nothing;
+}
+
 QSet<QString> VerificationPromptStore::enabledTypes() const
 {
     QSet<QString> out;
@@ -308,7 +410,9 @@ void VerificationPromptStore::loadUser()
             continue;
         }
         if (obj.contains(QStringLiteral("enabled")))
-            block->enabled = obj.value(QStringLiteral("enabled")).toBool(true);
+            block->enabled = obj.value(QStringLiteral("enabled")).toBool(block->enabled);
+        if (obj.contains(QStringLiteral("action")))
+            block->action = actionFromString(obj.value(QStringLiteral("action")).toString(), block->action);
     }
 }
 
@@ -331,18 +435,23 @@ void VerificationPromptStore::save()
 
     QJsonArray changedBlocks;
     for (const VerificationBlock &block : m_model->blocks()) {
-        bool differs = true;
+        QJsonObject obj{{QStringLiteral("type"), block.type}};
+        bool differs = false;
         for (const VerificationBlock &base : builtIn) {
             if (base.type != block.type)
                 continue;
-            differs = base.enabled != block.enabled;
+            if (base.enabled != block.enabled) {
+                obj.insert(QStringLiteral("enabled"), block.enabled);
+                differs = true;
+            }
+            if (base.action != block.action) {
+                obj.insert(QStringLiteral("action"), actionToString(block.action));
+                differs = true;
+            }
             break;
         }
-        if (differs) {
-            QJsonObject obj{{QStringLiteral("type"), block.type}};
-            obj.insert(QStringLiteral("enabled"), block.enabled);
+        if (differs)
             changedBlocks.append(obj);
-        }
     }
 
     if (changedBlocks.isEmpty()) {
@@ -367,6 +476,12 @@ void VerificationPromptStore::resetToDefaults()
     if (!ProfileStorage::removeFileIfExists(userPath(), &error))
         qWarning("VerificationPromptStore: cannot remove user prompts %s: %s", qUtf8Printable(userPath()), qUtf8Printable(error));
     loadValues();
+}
+
+void VerificationPromptStore::restoreBuiltIns()
+{
+    m_blocks = builtInBlocks();
+    rebuildModel();
 }
 
 }  // namespace llocr

@@ -9,16 +9,19 @@
 #include <QStringList>
 #include <QVariantMap>
 
+#include "core/BlockRemedyAction.h"
+
 namespace llocr {
 
 class SettingsStore;
 class BlockGroupFilterModel;
 
 struct VerificationBlock {
-    QString type;         ///< Canonical block label (text, title, table, ...).
-    QString name;         ///< Human-readable name for the UI.
-    QString group;        ///< UI grouping: content / captions / service.
-    bool enabled = true;  ///< Whether this block type is auto-verified.
+    QString type;                                       ///< Canonical block label (text, title, table, ...).
+    QString name;                                       ///< Human-readable name for the UI.
+    QString group;                                      ///< UI grouping: content / captions / service.
+    bool enabled = true;                                ///< Whether this block type is auto-verified.
+    BlockRemedyAction action = BlockRemedyAction::Fix;  ///< What the remedy does with it.
 };
 
 class VerificationBlocksModel : public QAbstractListModel
@@ -27,6 +30,9 @@ class VerificationBlocksModel : public QAbstractListModel
     Q_PROPERTY(int enabledCount READ enabledCount NOTIFY countsChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countsChanged)
     Q_PROPERTY(int revision READ revision NOTIFY countsChanged)
+    Q_PROPERTY(int nothingCount READ nothingCount NOTIFY countsChanged)
+    Q_PROPERTY(int fixCount READ fixCount NOTIFY countsChanged)
+    Q_PROPERTY(int readCount READ readCount NOTIFY countsChanged)
 
 public:
     enum Roles : int {
@@ -34,6 +40,7 @@ public:
         NameRole,
         GroupRole,
         EnabledRole,
+        ActionRole,
     };
 
     explicit VerificationBlocksModel(QObject *parent = nullptr);
@@ -45,15 +52,21 @@ public:
     void resetFrom(const QList<VerificationBlock> &blocks);
     Q_INVOKABLE void setEnabled(int row, bool on);
     Q_INVOKABLE void setAllEnabled(bool on);
+    Q_INVOKABLE void setAction(int row, int action);
+    Q_INVOKABLE void setAllActions(int action);
     const QList<VerificationBlock> &blocks() const { return m_blocks; }
 
     int enabledCount() const;
     int totalCount() const { return m_blocks.size(); }
     int revision() const { return m_revision; }
+    int nothingCount() const;
+    int fixCount() const;
+    int readCount() const;
 
     Q_INVOKABLE QString typeAt(int row) const;
     Q_INVOKABLE QString nameAt(int row) const;
     Q_INVOKABLE bool enabledAt(int row) const;
+    Q_INVOKABLE int actionAt(int row) const;
     // Source-model row for a block type; -1 when unknown. Needed because
     // Q_INVOKABLEs do not pass through QSortFilterProxyModel, while the UI
     // works with group-filtered views.
@@ -90,6 +103,10 @@ public:
 
     bool isTypeEnabled(const QString &type) const;
 
+    // The remedy of a block type (ADR 343): what the remedy does with the
+    // blocks of this type that the decision rejected.
+    BlockRemedyAction actionFor(const QString &type) const;
+
     // The canonical key of a block type: the math labels ("equation",
     // "equation_block") are the "formula" item. The labels differ, the block
     // is one (BlockStyle::Equation), so the user gets one checkbox.
@@ -107,6 +124,7 @@ public:
     Q_INVOKABLE void loadValues();       // re-read built-in defaults + user file (discard edits)
     Q_INVOKABLE void save();             // persist user overrides
     Q_INVOKABLE void resetToDefaults();  // drop user file, re-read built-in
+    Q_INVOKABLE void restoreBuiltIns();  // the live model goes back to the built-in defaults
 
 signals:
     void modelChanged();
