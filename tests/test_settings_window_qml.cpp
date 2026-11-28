@@ -29,6 +29,7 @@
 #include "app/UiController.h"
 #include "app/VerificationPromptStore.h"
 #include "config/SettingsStore.h"
+#include "core/BlockRemedyAction.h"
 #include "runtime/ConnectionProbe.h"
 #include "testsettings.h"
 
@@ -573,6 +574,7 @@ private slots:
     void theUpdatesCardShowsTheActiveBuildWhenThereIsNothingToInstall();
     void theCancelRestoresTheInterface();
     void theCancelRestoresTheBlockTypes();
+    void theCancelRestoresTheAction();
     void theResetWritesAtOnceAndKeepsTheWindowClean();
     void theWizardRequestClosesTheWindowAndAsksForTheWizard();
     void theWizardAsksBeforeItDropsTheChanges();
@@ -1067,6 +1069,35 @@ void TestSettingsWindowQml::theCancelRestoresTheBlockTypes()
     QCoreApplication::processEvents();
 
     QCOMPARE(model->enabledAt(row), before);
+}
+
+// The action of a type is part of the session: Cancel puts it back where
+// the session found it (ADR 343).
+void TestSettingsWindowQml::theCancelRestoresTheAction()
+{
+    const std::unique_ptr<QObject> window = loadWindow();
+    QVERIFY2(window, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QCoreApplication::processEvents();
+    QVERIFY2(m_warnings.isEmpty(), qPrintable(m_warnings.join(QStringLiteral("; "))));
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "show"));
+    QCoreApplication::processEvents();
+
+    auto *model = qobject_cast<VerificationBlocksModel *>(m_verification->blockModel());
+    QVERIFY(model);
+    const int row = model->rowOfType(QStringLiteral("formula"));
+    QVERIFY(row >= 0);
+    const int before = model->actionAt(row);
+
+    model->setAction(row, before == int(BlockRemedyAction::Read) ? int(BlockRemedyAction::Fix)
+                                                                  : int(BlockRemedyAction::Read));
+    QCOMPARE(model->actionAt(row), before == int(BlockRemedyAction::Read) ? int(BlockRemedyAction::Fix)
+                                                                            : int(BlockRemedyAction::Read));
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "cancelAll"));
+    QCoreApplication::processEvents();
+
+    QCOMPARE(model->actionAt(row), before);
 }
 
 void TestSettingsWindowQml::theResetWritesAtOnceAndKeepsTheWindowClean()

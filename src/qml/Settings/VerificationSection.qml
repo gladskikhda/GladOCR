@@ -11,9 +11,10 @@ Item {
 
     signal edited()
 
-    // The state of every block type at the start of the session: the toggles
-    // apply at once (the model is the truth while the window is open), and
-    // Cancel puts the types back where the session found them.
+    // The state of every block type at the start of the session: the check
+    // scope and the action apply at once (the model is the truth while the
+    // window is open), and Cancel puts the types back where the session found
+    // them.
     property var blockTypeSnapshot: null
 
     function beginSession() {
@@ -25,7 +26,7 @@ Item {
         const model = Verification.blockModel
         const state = {}
         for (let row = 0; row < model.totalCount; ++row)
-            state[model.typeAt(row)] = model.enabledAt(row)
+            state[model.typeAt(row)] = { enabled: model.enabledAt(row), action: model.actionAt(row) }
         return state
     }
 
@@ -35,8 +36,10 @@ Item {
         const model = Verification.blockModel
         for (const type in root.blockTypeSnapshot) {
             const row = model.rowOfType(type)
-            if (row >= 0)
-                model.setEnabled(row, root.blockTypeSnapshot[type])
+            if (row < 0)
+                continue
+            model.setEnabled(row, root.blockTypeSnapshot[type].enabled)
+            model.setAction(row, root.blockTypeSnapshot[type].action)
         }
     }
 
