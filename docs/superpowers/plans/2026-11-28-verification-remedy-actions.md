@@ -720,6 +720,7 @@ The remedy is two legs: the fix leg and the read leg. The order is a fact of the
 - Create: `src/app/RemedyLegs.h`, `src/app/RemedyLegs.cpp`
 - Create: `tests/test_remedy_legs.cpp`
 - Modify: `tests/CMakeLists.txt`
+- Modify: `src/CMakeLists.txt` (the new app-layer files must be registered in the `llocr_app` target for the link)
 
 **Interfaces:**
 - Consumes: `BlockWorkList::RemedyWork`, `BlockWorkList::RemedyLeg` (Task 2).
