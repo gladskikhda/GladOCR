@@ -4,12 +4,12 @@
 <context>
     <name>AppController</name>
     <message>
-        <location filename="../../src/app/AppController.cpp" line="+1493"/>
+        <location filename="../../src/app/AppController.cpp" line="+1467"/>
         <source>Nothing to check:</source>
         <translation>Проверять нечего:</translation>
     </message>
     <message>
-        <location line="-127"/>
+        <location line="-101"/>
         <source>Nothing to recognize: the blocks in scope already carry text</source>
         <translation>Распознавать нечего: блоки в области уже имеют текст</translation>
     </message>
@@ -19,23 +19,20 @@
         <translation>Размечать нечего: на страницах области уже есть разметка</translation>
     </message>
     <message>
-        <location line="+37"/>
-        <location line="+13"/>
         <source>Nothing to fix: the blocks in scope already carry a remedy answer</source>
-        <translation>Исправлять нечего: блоки в области уже обработаны</translation>
+        <translation type="vanished">Исправлять нечего: блоки в области уже обработаны</translation>
     </message>
     <message>
-        <location line="+13"/>
         <source>Nothing to read: the blocks in scope do not wait for a reading</source>
-        <translation>Перечитывать нечего: блоки в области не ждут чтения</translation>
+        <translation type="vanished">Перечитывать нечего: блоки в области не ждут чтения</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="+16"/>
         <source>Nothing to check: the blocks in scope already carry a verdict</source>
         <translation>Проверять нечего: блоки в области уже имеют вердикт</translation>
     </message>
     <message>
-        <location line="+97"/>
+        <location line="+71"/>
         <source>%1 block(s) already verified</source>
         <translation>уже проверенных блоков: %1</translation>
     </message>
@@ -45,7 +42,7 @@
         <translation>отклонено формул с неверным LaTeX: %1</translation>
     </message>
     <message>
-        <location line="-740"/>
+        <location line="-714"/>
         <source>No files selected.</source>
         <translation>Не выбрано ни одного файла</translation>
     </message>
@@ -74,12 +71,12 @@
         <translation type="vanished">Изменённый фрагмент больше не найден в тексте документа.</translation>
     </message>
     <message>
-        <location line="+1235"/>
+        <location line="+1213"/>
         <source>Page %1 turned %2° clockwise.</source>
         <translation>Страница %1 повёрнута на %2° по часовой стрелке.</translation>
     </message>
     <message>
-        <location line="-2130"/>
+        <location line="-2108"/>
         <source>Page %1: the orientation is not clear, the page was left as it is.</source>
         <translation>Страница %1: ориентация не определяется, страница оставлена как есть.</translation>
     </message>
@@ -98,12 +95,12 @@
         <translation type="vanished">Страница %1 выровнена на %2°.</translation>
     </message>
     <message>
-        <location line="+1710"/>
+        <location line="+1688"/>
         <source>Page %1 lies on its side — turned by %2°, the markup runs again.</source>
         <translation>Страница %1 лежала боком — повёрнута на %2°, разметка запускается снова.</translation>
     </message>
     <message>
-        <location line="-989"/>
+        <location line="-967"/>
         <source>Import stopped: %1 of %2 file(s) opened, %3 page(s).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -124,7 +121,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+771"/>
+        <location line="+469"/>
+        <source>Nothing to fix: the blocks in scope do not wait for a remedy</source>
+        <translation>Нечего исправлять: блоки в области не ожидают лечения</translation>
+    </message>
+    <message>
+        <location line="+280"/>
         <source>Page text copied to the clipboard.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -179,7 +181,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1539"/>
+        <location line="-1517"/>
         <source>Page %1 could not be rendered and is shown blank — see the problem log.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -227,7 +229,7 @@
         <translation>Нет страниц для обработки</translation>
     </message>
     <message>
-        <location filename="../../src/app/AppController.cpp" line="+809"/>
+        <location filename="../../src/app/AppController.cpp" line="+787"/>
         <source>No model for the markup or the recognition task</source>
         <translation>Нет модели для разметки или распознавания</translation>
     </message>
@@ -886,52 +888,42 @@
 <context>
     <name>DjVuDocument</name>
     <message>
-        <location filename="../../src/app/DjVuDocument.cpp" line="+63"/>
-        <location line="+81"/>
         <source>DjVu decoding timed out.</source>
-        <translation>Превышено время ожидания декодирования DjVu.</translation>
+        <translation type="vanished">Превышено время ожидания декодирования DjVu.</translation>
     </message>
     <message>
-        <location line="-73"/>
-        <location line="+10"/>
         <source>DjVu decoding failed.</source>
-        <translation>Не удалось декодировать DjVu.</translation>
+        <translation type="vanished">Не удалось декодировать DjVu.</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Failed to open DjVu %1: %2</source>
-        <translation>Не удалось открыть DjVu %1: %2</translation>
+        <translation type="vanished">Не удалось открыть DjVu %1: %2</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Failed to read DjVu %1, page %2: %3</source>
-        <translation>Не удалось прочитать DjVu %1, страницу %2: %3</translation>
+        <translation type="vanished">Не удалось прочитать DjVu %1, страницу %2: %3</translation>
     </message>
     <message>
-        <location line="+13"/>
         <source>File does not exist or is not readable.</source>
-        <translation>Файл не существует или недоступен для чтения.</translation>
+        <translation type="vanished">Файл не существует или недоступен для чтения.</translation>
     </message>
     <message>
-        <location line="+38"/>
         <source>Invalid DjVu page index.</source>
-        <translation>Недопустимый номер страницы DjVu.</translation>
+        <translation type="vanished">Недопустимый номер страницы DjVu.</translation>
     </message>
     <message>
-        <location line="+39"/>
         <source>Invalid DjVu page or render size.</source>
-        <translation>Недопустимая страница DjVu или размер изображения.</translation>
+        <translation type="vanished">Недопустимая страница DjVu или размер изображения.</translation>
     </message>
     <message>
-        <location line="+12"/>
         <source>Unable to allocate the DjVu image buffer.</source>
-        <translation>Не удалось выделить память для изображения DjVu.</translation>
+        <translation type="vanished">Не удалось выделить память для изображения DjVu.</translation>
     </message>
 </context>
 <context>
     <name>DocumentModel</name>
     <message>
-        <location filename="../../src/app/DocumentModel.cpp" line="+182"/>
+        <location filename="../../src/app/DocumentModel.cpp" line="+162"/>
         <source>Failed to read DjVu %1, page %2.</source>
         <translation>Не удалось прочитать DjVu %1, страницу %2.</translation>
     </message>
@@ -1422,7 +1414,7 @@
         <translation>Стр:</translation>
     </message>
     <message>
-        <location line="+289"/>
+        <location line="+288"/>
         <source>Open project…</source>
         <translation>Открыть проект…</translation>
     </message>
@@ -1441,7 +1433,7 @@
         <translation type="vanished">Автоматические пайплайны появятся в следующем шаге</translation>
     </message>
     <message>
-        <location line="-239"/>
+        <location line="-238"/>
         <source>Mark up</source>
         <translation>Разметить</translation>
     </message>
@@ -1477,34 +1469,30 @@
         <translation>Проверить</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+41"/>
         <location line="+1"/>
         <source>Fix</source>
         <translation>Исправить</translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Fix the blocks that wait for a fix on the selected pages</source>
-        <translation>Исправить блоки, ожидающие исправления, на выбранных страницах</translation>
+        <translation type="vanished">Исправить блоки, ожидающие исправления, на выбранных страницах</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+1"/>
         <source>Recognize (LLM)</source>
-        <translation>Распознать (LLM)</translation>
+        <translation type="vanished">Распознать (LLM)</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Recognize the text with a large AI model</source>
-        <translation>Распознать текст большой ИИ-моделью</translation>
+        <translation type="vanished">Распознать текст большой ИИ-моделью</translation>
     </message>
     <message>
-        <location line="-249"/>
+        <location line="-227"/>
         <source>Export</source>
         <translation>Экспорт</translation>
     </message>
     <message>
-        <location line="+276"/>
+        <location line="+275"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
@@ -1513,7 +1501,7 @@
         <translation type="vanished">Проверка и исправление</translation>
     </message>
     <message>
-        <location line="-97"/>
+        <location line="-96"/>
         <source>Verification and AI correction</source>
         <translation>Проверки и AI-коррекция</translation>
     </message>
@@ -1605,22 +1593,20 @@
         <translation>Проверить распознанные блоки, не исправляя их</translation>
     </message>
     <message>
-        <location line="+24"/>
         <source>Stop the fix</source>
-        <translation>Остановить исправление</translation>
+        <translation type="vanished">Остановить исправление</translation>
     </message>
     <message>
-        <location line="+28"/>
         <source>Stop the exact recognition</source>
-        <translation>Остановить распознавание точно</translation>
+        <translation type="vanished">Остановить распознавание точно</translation>
     </message>
     <message>
-        <location line="-243"/>
+        <location line="-191"/>
         <source>Export the recognized text</source>
         <translation>Экспортировать распознанный текст</translation>
     </message>
     <message>
-        <location line="+394"/>
+        <location line="+393"/>
         <source>Mark up?</source>
         <translation>Разметить?</translation>
     </message>
@@ -1635,7 +1621,7 @@
         <translation>На выбранных страницах уже есть разметка и результаты. Переделать разметку (заменит блоки и все результаты) или разметить только страницы, где её ещё нет?</translation>
     </message>
     <message>
-        <location line="-304"/>
+        <location line="-303"/>
         <source>Stop the automatic pipeline</source>
         <translation>Остановить автопайплайн</translation>
     </message>
@@ -1645,7 +1631,37 @@
         <translation>Разметить, распознать, проверить и исправить %1 стр.</translation>
     </message>
     <message>
-        <location line="+320"/>
+        <location line="+137"/>
+        <source>Stop the remedy</source>
+        <translation>Остановить лечение</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Redo the remedy on the selected pages</source>
+        <translation>Переделать лечение на выбранных страницах</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>These types are set to «Nothing»</source>
+        <translation>Для этих типов задано «Ничего»</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Check the pages first</source>
+        <translation>Сначала проверьте страницы</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Nothing in the scope waits for a remedy</source>
+        <translation>В области ничто не ждёт лечения</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fix and read the blocks that wait for a remedy, as the settings say</source>
+        <translation>Исправить и перечитать блоки, ожидающие лечения, — как сказано в настройках</translation>
+    </message>
+    <message>
+        <location line="+173"/>
         <source>Automatic pipeline?</source>
         <translation>Автопайплайн?</translation>
     </message>
@@ -1696,28 +1712,33 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Some of the blocks on every page are already remedied. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?</source>
+        <translation>Некоторые блоки на каждой странице уже вылечены. Переделать лечение (оно стирает исправления и повторяет работу над распознанным текстом) или взять только те блоки, которые ещё ждут лечения?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some of the blocks on the selected pages are already remedied. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?</source>
+        <translation>Некоторые блоки на выбранных страницах уже вылечены. Переделать лечение (оно стирает исправления и повторяет работу над распознанным текстом) или взять только те блоки, которые ещё ждут лечения?</translation>
+    </message>
+    <message>
         <source>Some of the blocks on every page are already fixed. Redo the fix (it erases the corrections and repeats them over the recognized text) or fix only the blocks that still wait for a fix?</source>
-        <translation>Часть блоков на всех страницах уже исправлена. Переделать исправление (стирает исправления и повторяет их по распознанному тексту) или исправить только блоки, которые ещё ждут исправления?</translation>
+        <translation type="vanished">Часть блоков на всех страницах уже исправлена. Переделать исправление (стирает исправления и повторяет их по распознанному тексту) или исправить только блоки, которые ещё ждут исправления?</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Some of the blocks on the selected pages are already fixed. Redo the fix (it erases the corrections and repeats them over the recognized text) or fix only the blocks that still wait for a fix?</source>
-        <translation>Часть блоков на выбранных страницах уже исправлена. Переделать исправление (стирает исправления и повторяет их по распознанному тексту) или исправить только блоки, которые ещё ждут исправления?</translation>
+        <translation type="vanished">Часть блоков на выбранных страницах уже исправлена. Переделать исправление (стирает исправления и повторяет их по распознанному тексту) или исправить только блоки, которые ещё ждут исправления?</translation>
     </message>
     <message>
-        <location line="+15"/>
         <source>Recognize exactly?</source>
-        <translation>Распознать точно?</translation>
+        <translation type="vanished">Распознать точно?</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Some of the blocks on every page have already been recognized exactly. Redo the recognition (it erases its results) or recognize exactly only the blocks that have not been recognized yet?</source>
-        <translation>Часть блоков на каждой странице уже распознана точно. Переделать распознавание (стирает его результаты) или распознать точно только блоки, которые ещё не распознаны точно?</translation>
+        <translation type="vanished">Часть блоков на каждой странице уже распознана точно. Переделать распознавание (стирает его результаты) или распознать точно только блоки, которые ещё не распознаны точно?</translation>
     </message>
     <message>
-        <location line="+1"/>
         <source>Some of the blocks on the selected pages have already been recognized exactly. Redo the recognition (it erases its results) or recognize exactly only the blocks that have not been recognized yet?</source>
-        <translation>Часть блоков на выбранных страницах уже распознана точно. Переделать распознавание (стирает его результаты) или распознать точно только блоки, которые ещё не распознаны точно?</translation>
+        <translation type="vanished">Часть блоков на выбранных страницах уже распознана точно. Переделать распознавание (стирает его результаты) или распознать точно только блоки, которые ещё не распознаны точно?</translation>
     </message>
 </context>
 <context>
@@ -3305,12 +3326,12 @@
 <context>
     <name>RemedyQueue</name>
     <message>
-        <location filename="../../src/app/RemedyQueue.cpp" line="+90"/>
+        <location filename="../../src/app/RemedyQueue.cpp" line="+152"/>
         <source>The read prompts (%1) are missing: the block was not sent.</source>
         <translation>Промпты чтения (%1) отсутствуют: блок не отправлен.</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+57"/>
         <source>Blocks read: %1 rewritten, %2 confirmed, %3 unreadable.</source>
         <translation>Прочитано блоков: переписано — %1, подтверждено — %2, не прочитано — %3.</translation>
     </message>
@@ -4670,7 +4691,7 @@
 <context>
     <name>TestAppImport</name>
     <message>
-        <location filename="../../tests/test_app_import.cpp" line="+1181"/>
+        <location filename="../../tests/test_app_import.cpp" line="+1192"/>
         <source>Broken page %1.</source>
         <translation>Страница %1 повреждена.</translation>
     </message>
@@ -4797,7 +4818,22 @@
         <translation>Высокое</translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+6"/>
+        <source>Nothing</source>
+        <translation>Ничего</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fix</source>
+        <translation>Исправить</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Read</source>
+        <translation>Перечитать</translation>
+    </message>
+    <message>
+        <location line="+91"/>
         <source>Thinking during fix</source>
         <translation>Мышление при исправлении</translation>
     </message>
@@ -4832,12 +4868,37 @@
         <translation>Снять выбор</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+20"/>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>All → fix</source>
+        <translation>Все → исправить</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>All → read</source>
+        <translation>Все → перечитать</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>All → nothing</source>
+        <translation>Все → ничего</translation>
+    </message>
+    <message>
+        <location line="+70"/>
         <source>Selected %1 of %2</source>
         <translation>Выбрано %1 из %2</translation>
     </message>
     <message>
-        <location line="+108"/>
+        <location line="+7"/>
+        <source>Fix %1 · Read %2 · Nothing %3</source>
+        <translation>Исправить %1 · Перечитать %2 · Ничего %3</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Blocks without OCR text are not checked.</source>
         <translation>Блоки без OCR-текста не проверяются.</translation>
     </message>

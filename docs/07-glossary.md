@@ -1806,14 +1806,15 @@ appendix at the end of this file.
 - **281.** The verification settings window: thinking level is a
   `SegmentedToggle` («Выкл»/«Низкое»/«Среднее»/«Высокое») over the same stored
   token counts (`check/fixReasoningBudgetTokens`,
-  `check/readReasoningBudgetTokens`, `reasoningBudgetSteps` 0/512/1024/1536 —
-  see ADR 268); explanations moved to `docs/04-components.md`; block types are
-  cards with C++-counted counters (`VerificationPromptStore::blockGroupCounts`);
-  «Equations» and «Formulas» are one «Формулы» item
-  (`VerificationPromptStore::canonicalType`, math labels via
+  `check/readReasoningBudgetTokens`, `reasoningBudgetSteps` 0/128/256/512 —
+  see ADR 268); explanations moved to `docs/04-components.md`; the block types
+  are one table now — the type, the check scope, the action (ADR 343) — and
+  the two counters stand under it («Выбрано N из M» and «Исправить N ·
+  Перечитать M · Ничего K»); «Equations» and «Formulas» are one «Формулы»
+  item (`VerificationPromptStore::canonicalType`, math labels via
   `LatexText::isMathLabel`, aliases mapped in `labels.json`);
-  `BlockNames.hintMap` is deleted; lists keep natural height inside the cards;
-  window 720×640.
+  `BlockNames.hintMap` is deleted; the table keeps its natural height inside
+  the scroll view; window 720×640.
 - **282.** The runtime settings window: the connection mode is a
   `SegmentedToggle` (stored key `provider/mode` unchanged), one «Показать»
   checkbox reveals every key field of the External section
@@ -2250,16 +2251,17 @@ appendix at the end of this file.
   nothing on the screen to explain it, and the operator who has seen
   «Проверка закончена» reads the big number as nonsense. Now the branch keys
   on the check's **first** answer: one verdict on a block the check could
-  ask about (`BlockWorkList::pageCheckStarted`) puts the page under the
-  checked rule, and the read takes the rejected set — the very list the
-  «Исправить» badge counts, so the two numbers read as one whenever the
-  check has spoken. Only a page without verdicts keeps the every-text-block
-  rule. The verdict-less blocks of a stopped check wait for «Проверить»
-  (its «only where not done» collects them) — the reader is not their way
-  back. The same amendment unblocks the two scope buttons after their runs:
-  «Распознать блоки» and «Проверить» stay alive when the scope carries
-  their results (the rerun dialog of ADR 291 is the redo path), instead of
-  dying on «no work left».
+  ask about puts the page under the checked rule. The rule itself lives in
+  the remedy's work list (`BlockWorkList::remedyBlocks`): the blocks the
+  decision rejected — the very list the «Исправить» badge counts, so the
+  numbers read as one wherever the check has spoken. The predicate of the
+  day (`BlockWorkList::pageCheckStarted`) is gone with the scope read, and
+  the remedy follows the action of the type (ADR 343). The verdict-less
+  blocks of a stopped check wait for «Проверить» (its «only where not done»
+  collects them) — the reader is not their way back. The same amendment
+  unblocks the scope buttons after their runs: «Распознать блоки» and
+  «Проверить» stay alive when the scope carries their results (the rerun
+  dialog of ADR 291 is the redo path), instead of dying on «no work left».
 
 - **323.** The block panel reads like a text. The panel used to speak the
   model's language: the header carried the raw label of the block
@@ -2510,6 +2512,32 @@ appendix at the end of this file.
   status alone: a block nobody rejected needs no confirmation, and the block
   the user wrote is theirs; the approval that stands keeps the action in
   place, so it can be taken back («Отозвать»).
+- **343.** The verification settings carry two axes: the scope of the check
+  (the checkbox) and the action of the remedy (nothing / fix / read). The
+  page is one table: the type, the check scope, the action. The action is
+  stored beside the check scope in `verifyPrompts.json`; its built-in default
+  is «Исправить», the behaviour of the day before. The remedy obeys the
+  action alone: a type that is off the check is still remedied if its action
+  says so. The head of the table carries the title, the bulk actions of the
+  check column and «Сбросить», the second row the bulk actions of the action
+  column, and both counters stand under the table — the head must fit the
+  window in the shipped language. The page-level «Сбросить» returns the live
+  model to the built-in defaults and does not re-arm the session snapshot, so a
+  Cancel undoes it; the window-level «Сбросить все настройки» re-arms the
+  snapshot and survives a Cancel.
+- **344.** The «Исправить» button of the header does the action of the type:
+  the types marked «Исправить» are corrected, the types marked «Перечитать»
+  are written from the image, the types marked «Ничего» are left alone. Its
+  work list is the blocks the decision rejected, split into the two legs.
+  «Распознать (LLM)» leaves the header; the block's own buttons stay — they
+  are the manual choice. A page that was never checked has no rejected
+  blocks, so the button is inactive.
+- **345.** The number on the button is the size of the remedy work list: the
+  requests the run makes. A redo widens the blocks, not the rules: a type
+  marked «Ничего» is not touched by the redo either.
+- **346.** The automatic pipeline follows the same rules: the remedy stage
+  runs the fix leg and the read leg, and the deciding check that follows
+  judges the result.
 
 
 ### Security & secrets

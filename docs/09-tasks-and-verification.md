@@ -198,11 +198,11 @@ overlapped, faded, too small to resolve — and the REVIEW line stays in
 **every** read type prompt: the escape is the one thing a type prompt must not
 lose.
 
-Which blocks the read takes is the scope's decision (ADR 311, ADR 322): a page
-without verdicts gives every text block; a page the check has answered anything
-on gives only the blocks the decision model rejected — the very set the fixer
-takes, so the count on the button reads as the «Исправить» count wherever the
-check has spoken.
+Which blocks the read takes is the remedy's decision (ADR 343/344): the read is
+the second leg of the remedy, and it takes the blocks of the types marked
+«Перечитать» out of the remedy's work list — the blocks the decision model
+rejected, split by the action of their type. The types marked «Исправить» go
+to the fix leg, the types marked «Ничего» are left alone (ADR 311, ADR 322).
 
 ## 6. The decision task (visual diff, ADR 235/254)
 
@@ -282,20 +282,18 @@ independent values (ADR 165):
 Header (`MainWindow/Header.qml`, ADR 270/171): «Документ» (project menu,
 import, export), «Целевые страницы» (page-range field + «Авто-проход»),
 «Разметка и OCR» (Разметить / Распознать (OCR)), «Проверки и AI-коррекция»
-(Проверить / Исправить / Распознать (LLM)), «Настройки». Everything acts on
+(Проверить / Исправить (N+M)), «Настройки». Everything acts on
 the thumbnail selection (empty selection = whole document).
 
 - «Проверить» runs the decision pass over the scoped blocks
   (`checkScopeEnabledBlocks()`) — verify and fix are separate actions; the
   automatic check/fix switches are gone (ADR 178).
-- «Исправить» carries the `scopedPendingFixCount` badge (ADR 188) and runs
-  the fix task over the problem blocks of the whole scope.
-- «Распознать (LLM)» runs the read task over the blocks of the selected pages
-  (ADR 260/266): on a page without verdicts — every text block; on a page the
-  check has answered anything on — only the blocks the decision model rejected,
-  the set the fixer takes (ADR 311, ADR 322). User-owned blocks never enter the
-  queue; the count rides the button (ADR 264) and is the number of requests the
-  run makes.
+- «Исправить (N+M)» carries the `scopedRemedyCount` badge (ADR 345) and runs
+  the remedy over the whole scope: the fix leg over the rejected blocks whose
+  type is marked «Исправить», the read leg over the ones marked «Перечитать»
+  (ADR 344). The types marked «Ничего» are left alone. «Распознать (LLM)»
+  left the header — the block's own buttons stay, they are the manual choice
+  (ADR 344).
 - While a run is active, the started action's button becomes the stop
   control; the mapping is by flags/phases (ADR 171).
 
@@ -326,7 +324,7 @@ computed by `AvailabilityPresenter` (ADR 213/214) from the task's own runtime
 (ADR 318).
 
 The auto pipeline chains the five stages (markup → recognition → decision →
-fix → decision of the corrected); see `docs/11-auto-pipeline.md`.
+remedy → decision of the corrected); see `docs/11-auto-pipeline.md`.
 
 ## 10. Settings
 
@@ -347,6 +345,13 @@ fix → decision of the corrected); see `docs/11-auto-pipeline.md`.
   budgets `check/fixReasoningBudgetTokens` / `check/readReasoningBudgetTokens`
   (ADR 268, edited in Настройки → Проверка together with the block-type
   filter).
+- The Verification page is one table with two axes per block type: the check
+  scope (the checkbox, the role `checkEnabled`) and the action of the remedy
+  (the role `action` — nothing / fix / read, ADR 343). The user's choice lives
+  in `profiles/verifyPrompts.json`, in two fields per type: `enabled` (the
+  check scope) and `action` (the remedy). The name column shows the display
+  name of the type; the internal type name (`key_value`, `formula`) is not in
+  the UI any more — the tooltip that carried it is gone with the card.
 - `decision/matchThreshold` remains the base threshold; per-type thresholds
   come from the model profile.
 - Request texts are shared per task (`fix-requests.json`, `read-requests.json`,

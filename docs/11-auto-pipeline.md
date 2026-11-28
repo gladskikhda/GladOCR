@@ -19,11 +19,11 @@ The run consists of five stages:
 | 1 | **Markup** | `layout` | Finds the blocks on the page. The blocks have no text yet. |
 | 2 | **Block recognition** | `blockRecognition` | Transcribes every block: crop → text. |
 | 3 | **Verification** | `decision` | Judges the blocks **enabled in the verification settings** (and the duplicate suspects): does the text match the image. |
-| 4 | **Fix** | `fix` | Sends the problem blocks (Mismatch, Review) to a universal model: OK / FIX / REVIEW. |
+| 4 | **Remedy** | `fix` | Runs the remedy over the problem blocks (Mismatch, Review): the fix protocol for the types marked «Исправить», the read protocol for the types marked «Перечитать» (ADR 346). |
 | 5 | **Verification of the corrected** | `decision` | Judges the **corrected** layer: is the fix right. |
 
 The run goes **stage by stage, not page by page**: first all pages are marked
-up, then all recognized, then verified, then fixed, then verified again. The
+up, then all recognized, then verified, then remedied, then verified again. The
 reason is the cost of a model switch (ADR 252): the managed llama-server
 holds one loaded model, and a transition between tasks (`layout` →
 `blockRecognition` → `decision` → `fix`) reloads it. A page-by-page run would
@@ -34,7 +34,7 @@ carries results, the button offers «Переделать всё» — the full 
 described here — or «Только где не сделано» — the **continue mode**. In the
 continue mode the markup stage filters its scope to the pages without markup
 (a fully-marked scope skips the stage with «Нет страниц для разметки»),
-while the recognition/verification/fix stages keep the full scope and skip
+while the recognition/verification/remedy stages keep the full scope and skip
 the done blocks through their collectors.
 
 ## 2. The stage boundary
@@ -107,11 +107,24 @@ The footer's final line lists what was skipped and why. That is a decision
 made for the user: a run that reached the end with two skipped stages is more
 useful than a run that stopped at the first «no model».
 
-## 4. What the «verification of the corrected» stage does
+## 4. What the remedy stage and the «verification of the corrected» stage do
 
-It is the **same** verification stage as stage 3 — there is no separate code
-for it. The separation happens in block collection: the queue takes the
-blocks whose **effective layer** (ADR 164) has no verdict.
+**The remedy stage** (stage 4 — the class is still `AutoFixStage`, and the
+footer still titles it «Fix») is the remedy of the header: it takes the blocks
+the decision rejected and splits them by the action of their type (ADR 346).
+The types marked «Исправить» go through the fix protocol, the types marked
+«Перечитать» through the read protocol, and the types marked «Ничего» are
+skipped. The two legs run one after the other over disjoint sets, so the
+stage's progress counts both of them (`RemedyQueue::remedyProgressDone` /
+`remedyProgressTotal`) and the bar of the pipeline does not restart at the leg
+boundary. The stage judges nothing by itself: a read erases the verdict of the
+block it replaces (ADR 164), so the deciding check that follows is what gives
+the result its verdict again.
+
+**The «verification of the corrected» stage** (stage 5) is the **same**
+verification stage as stage 3 — there is no separate code for it. The
+separation happens in block collection: the queue takes the blocks whose
+**effective layer** (ADR 164) has no verdict.
 
 * Before the fix the effective layer is the OCR text: when the text has a
   verdict (Ok / Mismatch), the block is already answered and does not take
@@ -145,7 +158,9 @@ effective layer» by itself.
 **The status line in the footer** (`TaskStatus.qml`) shows the current stage
 and its progress: `Auto 3/5: Verification 12 / 40`. An empty progress
 (markup's is per page, verification's is per item) is shown without numbers.
-Between the stages the title is empty — the line shows only `Auto 3/5`.
+Between the stages the title is empty — the line shows only `Auto 3/5`. The
+remedy stage's progress counts both of its legs, so the bar does not restart
+at the leg boundary.
 
 ## 6. The place for future models
 
@@ -193,8 +208,8 @@ line of the pipeline changes.
 
 | Test | What it checks |
 |------|----------------|
-| `tests/test_auto_pipeline.cpp` | The order of the stages; skipping a stage with a reason; continuing after a failure; stopping; the skip report. |
-| `tests/test_verification_queue.cpp` | Block collection: «without text», «by the types from the settings», «waiting for the fix», «the correction layer without a verdict»; the type filter. |
+| `tests/test_auto_pipeline.cpp` | The order of the stages; skipping a stage with a reason; continuing after a failure; stopping; the skip report; the remedy stage running both legs and skipping the types the operator left alone. |
+| `tests/test_verification_queue.cpp` | Block collection: «without text», «by the types from the settings», «waiting for the fix», «the correction layer without a verdict»; the type filter; the remedy split by the action of the type. |
 | `tests/test_app_import.cpp` | The facade's run: the button is available, the auto run starts and stops. |
 
 The full check is `scripts/check.sh` (build + ctest + clang-format + qmllint).
@@ -209,9 +224,11 @@ The full check is `scripts/check.sh` (build + ctest + clang-format + qmllint).
 4. **Markup from scratch is the redo mode** (ADR 291): a full cycle erases
    the results; the continue mode marks up only the unmarked pages and the
    stages skip done blocks.
-5. **The fifth stage is the same verification stage**: the collector itself
+5. **The remedy stage follows the settings** (ADR 346): it runs the fix leg
+   and the read leg, and the deciding check that follows judges the result.
+6. **The fifth stage is the same verification stage**: the collector itself
    finds the blocks without a verdict on the effective layer.
-6. **The modularity boundary is the stage contract**, not a set of buttons.
+7. **The modularity boundary is the stage contract**, not a set of buttons.
 
 ## 10. What was left out on purpose
 
