@@ -297,56 +297,51 @@ ToolBar {
                     }
                 }
 
-                IconToolButton {
-                    text: Controller.scopedPendingFixCount > 0
-                          ? qsTr("Fix") + " (" + Controller.scopedPendingFixCount + ")"
-                          : qsTr("Fix")
-                    iconName: "wand-sparkles"
-                    highlight: Controller.scopedPendingFixCount > 0
-                    stopMode: Controller.checkBusy && Controller.checkFixPhase
-                    enabled: stopMode || (headerRoot.pipelineIdle && Controller.hasImage
-                             && Controller.fixModelAvailable && Controller.scopedPendingFixCount > 0)
-                    ToolTip.visible: hovered
-                    ToolTip.text: stopMode ? qsTr("Stop the fix")
-                                           : qsTr("Fix the blocks that wait for a fix on the selected pages")
-                    onClicked: {
-                        if (stopMode) {
-                            Controller.stopCheck()
-                            return
-                        }
-                        if (!Controller.scopeFixHasResults) {
-                            Controller.fixScopeProblemBlocks(Controller.RerunMode.SkipDone)
-                            return
-                        }
-                        fixRerunDialog.requestFix()
-                    }
-                }
+                Item {
+                    id: remedyButtonArea
 
-                IconToolButton {
-                    text: Controller.scopedReadBlockCount > 0
-                          ? qsTr("Recognize (LLM)") + " (" + Controller.scopedReadBlockCount + ")"
-                          : qsTr("Recognize (LLM)")
-                    iconName: "file-search"
-                    stopMode: Controller.checkBusy && Controller.checkReadPhase
-                    // The scope keeps the button alive when the read has
-                    // nothing left to do but its results are there: the redo
-                    // is the way back to those blocks (ADR 311).
-                    enabled: stopMode || (headerRoot.pipelineIdle && Controller.hasImage
-                             && Controller.fixModelAvailable
-                             && (Controller.scopedReadBlockCount > 0 || Controller.scopeReadHasResults))
-                    ToolTip.visible: hovered
-                    ToolTip.text: stopMode ? qsTr("Stop the exact recognition")
-                                           : qsTr("Recognize the text with a large AI model")
-                    onClicked: {
-                        if (stopMode) {
-                            Controller.stopCheck()
-                            return
+                    implicitWidth: remedyButton.implicitWidth
+                    implicitHeight: remedyButton.implicitHeight
+                    Layout.minimumWidth: remedyButton.implicitWidth
+
+                    HoverHandler {
+                        id: remedyAreaHover
+                    }
+
+                    IconToolButton {
+                        id: remedyButton
+
+                        anchors.fill: parent
+                        text: Controller.scopedRemedyCount > 0
+                              ? qsTr("Fix") + " (" + Controller.scopedRemedyCount + ")"
+                              : qsTr("Fix")
+                        iconName: "wand-sparkles"
+                        highlight: Controller.scopedRemedyCount > 0
+                        stopMode: Controller.checkBusy && (Controller.checkFixPhase || Controller.checkReadPhase)
+                        enabled: stopMode || (headerRoot.pipelineIdle && Controller.hasImage
+                                 && Controller.fixModelAvailable
+                                 && (Controller.scopedRemedyCount > 0 || Controller.scopeFixHasResults))
+                        ToolTip.visible: hovered || remedyAreaHover.hovered
+                        ToolTip.text: {
+                            if (stopMode)
+                                return qsTr("Stop the remedy")
+                            if (Controller.scopedRemedyCount === 0 && Controller.scopeFixHasResults)
+                                return qsTr("Redo the remedy on the selected pages")
+                            if (Controller.scopedRemedyCount === 0)
+                                return qsTr("Check the pages first")
+                            return qsTr("Fix and read the blocks that wait for a remedy, as the settings say")
                         }
-                        if (!Controller.scopeReadHasResults) {
-                            Controller.readScopeBlocks(Controller.RerunMode.SkipDone)
-                            return
+                        onClicked: {
+                            if (stopMode) {
+                                Controller.stopCheck()
+                                return
+                            }
+                            if (!Controller.scopeFixHasResults) {
+                                Controller.remedyScopeBlocks(Controller.RerunMode.SkipDone)
+                                return
+                            }
+                            fixRerunDialog.requestFix()
                         }
-                        readRerunDialog.requestRead()
                     }
                 }
             }
@@ -552,7 +547,7 @@ ToolBar {
         onContinueRequested: Controller.checkScopeEnabledBlocks(Controller.RerunMode.SkipDone)
     }
 
-    // The redo erases the stored corrections and repeats the fix over the
+    // The redo erases the stored corrections and repeats the remedy over the
     // recognized text.
     RerunConfirmDialog {
         id: fixRerunDialog
@@ -561,29 +556,12 @@ ToolBar {
             const n = Controller.selectedPageCount
             const all = n === 0 || n === Controller.pageCount
             title = qsTr("Fix?")
-            prompt = all ? qsTr("Some of the blocks on every page are already fixed. Redo the fix (it erases the corrections and repeats them over the recognized text) or fix only the blocks that still wait for a fix?")
-                         : qsTr("Some of the blocks on the selected pages are already fixed. Redo the fix (it erases the corrections and repeats them over the recognized text) or fix only the blocks that still wait for a fix?")
+            prompt = all ? qsTr("Some of the blocks on every page are already fixed. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?")
+                         : qsTr("Some of the blocks on the selected pages are already fixed. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?")
             open()
         }
 
-        onRedoRequested: Controller.fixScopeProblemBlocks(Controller.RerunMode.RedoAll)
-        onContinueRequested: Controller.fixScopeProblemBlocks(Controller.RerunMode.SkipDone)
-    }
-
-    // The redo erases the reader's previous answers.
-    RerunConfirmDialog {
-        id: readRerunDialog
-
-        function requestRead() {
-            const n = Controller.selectedPageCount
-            const all = n === 0 || n === Controller.pageCount
-            title = qsTr("Recognize exactly?")
-            prompt = all ? qsTr("Some of the blocks on every page have already been recognized exactly. Redo the recognition (it erases its results) or recognize exactly only the blocks that have not been recognized yet?")
-                         : qsTr("Some of the blocks on the selected pages have already been recognized exactly. Redo the recognition (it erases its results) or recognize exactly only the blocks that have not been recognized yet?")
-            open()
-        }
-
-        onRedoRequested: Controller.readScopeBlocks(Controller.RerunMode.RedoAll)
-        onContinueRequested: Controller.readScopeBlocks(Controller.RerunMode.SkipDone)
+        onRedoRequested: Controller.remedyScopeBlocks(Controller.RerunMode.RedoAll)
+        onContinueRequested: Controller.remedyScopeBlocks(Controller.RerunMode.SkipDone)
     }
 } // ToolBar
