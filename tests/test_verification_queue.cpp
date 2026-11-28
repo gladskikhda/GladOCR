@@ -10,6 +10,7 @@
 #include "app/VerificationPromptStore.h"
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
+#include "core/BlockRemedyAction.h"
 #include "testsettings.h"
 
 using namespace llocr;
@@ -383,6 +384,8 @@ private slots:
     void aTypeTheOperatorLeftAloneIsNotRemedied();
     void theRemedyOfAnUncheckedTypeStays();
     void theRedoWidensTheRemedy();
+    void theUserOwnedBlocksNeverEnterTheRemedy();
+    void aBlockWithoutAVerdictNeverEntersTheRemedy();
 };
 
 // The remedy of a block follows the action of its type: the fix protocol for
@@ -460,6 +463,50 @@ void TestVerificationQueue::theRedoWidensTheRemedy()
 
     QCOMPARE(fixture.workList().remedyBlocks({0}).size(), 1);
     QCOMPARE(fixture.workList().remedyBlocks({0}, true).size(), 2);
+}
+
+// The blocks the user owns never enter the remedy — on either layer, and
+// whatever the layer in view says (ADR 343).
+void TestVerificationQueue::theUserOwnedBlocksNeverEnterTheRemedy()
+{
+    QueueFixture fixture(m_dir);
+    BoundingBox mismatch = textBox(QStringLiteral("text"), QStringLiteral("wrong"));
+    mismatch.checkStatus = BoxCheckStatus::Mismatch;
+    BoundingBox edited = textBox(QStringLiteral("text"), QStringLiteral("hand written"));
+    edited.checkStatus = BoxCheckStatus::Edited;
+    BoundingBox approved = textBox(QStringLiteral("title"), QStringLiteral("rejected text"));
+    approved.checkStatus = BoxCheckStatus::Mismatch;
+    approved.correctedText = QStringLiteral("confirmed correction");
+    approved.correctedCheckStatus = BoxCheckStatus::Approved;
+    // The user reads the rejected text layer again, but the confirmation
+    // lives on the correction layer: the block is still the user's.
+    approved.useCorrectedText = false;
+
+    makeDocument(fixture.document(), {mismatch, edited, approved});
+
+    const auto work = fixture.workList().remedyBlocks({0});
+    QCOMPARE(work.fix.size(), 1);
+    QCOMPARE(work.fix.first().box, 0);
+    QCOMPARE(work.read.size(), 0);
+    QCOMPARE(work.size(), 1);
+}
+
+// A block the decision model never judged has nothing to remedy: only the
+// rejected one is taken.
+void TestVerificationQueue::aBlockWithoutAVerdictNeverEntersTheRemedy()
+{
+    QueueFixture fixture(m_dir);
+    BoundingBox unchecked = textBox(QStringLiteral("text"), QStringLiteral("plain"));
+    BoundingBox mismatch = textBox(QStringLiteral("title"), QStringLiteral("wrong"));
+    mismatch.checkStatus = BoxCheckStatus::Mismatch;
+
+    makeDocument(fixture.document(), {unchecked, mismatch});
+
+    const auto work = fixture.workList().remedyBlocks({0});
+    QCOMPARE(work.fix.size(), 1);
+    QCOMPARE(work.fix.first().box, 1);
+    QCOMPARE(work.read.size(), 0);
+    QCOMPARE(work.size(), 1);
 }
 
 QTEST_MAIN(TestVerificationQueue)
