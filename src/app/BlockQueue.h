@@ -74,6 +74,9 @@ protected:
     // The run's own tail, before the state change and the finished signal —
     // the summary a role owes its user (the read run's counts, ADR 261).
     virtual void finishRun() {}
+    // The run was stopped: the role drops the work it had lined up for the
+    // next leg.
+    virtual void aborted() {}
     // The per-run state a role resolves once (thresholds, counters).
     virtual void beginRun() {}
 

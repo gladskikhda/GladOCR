@@ -43,6 +43,19 @@ RemedyQueue::RemedyQueue(Deps deps, QObject *parent)
     });
     connect(&m_fix, &FixController::busyChanged, this, &RemedyQueue::stateChanged);
     connect(&m_fix, &FixController::statusRequested, this, &RemedyQueue::statusRequested);
+    // The legs of a remedy run: when a leg ends, the next one starts. The
+    // gate is free by then — the queue releases it before the finished
+    // signal — so the next leg is not refused by the run that just ended.
+    connect(this, &BlockQueue::finished, this, [this]() {
+        if (!m_legs)
+            return;
+        // A leg that cannot start ends the remedy: the waiter must not wait
+        // for a leg that will never run.
+        if (m_legs->hasNext() && startNextLeg())
+            return;
+        m_legs.reset();
+        emit remedyFinished();
+    });
 }
 
 // The protocol commits only when the run takes the list: a refused call must
@@ -63,6 +76,34 @@ bool RemedyQueue::runRead(const QList<Task> &tasks, const PrepareTask &prepare)
         return false;
     m_protocol = Protocol::Read;
     return true;
+}
+
+// One remedy over the scope: the fix leg and the read leg, one after the
+// other (ADR 344). The queue stays busy from the first leg to the last one —
+// the second leg starts from the queue's own finished handler.
+bool RemedyQueue::runRemedy(const BlockWorkList::RemedyWork &work, const PrepareTask &prepare)
+{
+    // The run in flight owns the plan: a second call must not take the plan
+    // away from the leg that is going — the remedy would lose its second leg
+    // and never answer.
+    if (m_legs)
+        return false;
+    m_legs = std::make_unique<RemedyLegs>(work);
+    m_legPrepare = prepare;
+    if (startNextLeg())
+        return true;
+    m_legs.reset();
+    return false;
+}
+
+bool RemedyQueue::startNextLeg()
+{
+    RemedyLegs::Leg leg;
+    if (!m_legs || !m_legs->takeNext(leg))
+        return false;
+    if (leg.protocol == BlockWorkList::RemedyLeg::Read)
+        return runRead(leg.tasks, m_legPrepare);
+    return runFix(leg.tasks, m_legPrepare);
 }
 
 bool RemedyQueue::requestBusy() const
@@ -128,6 +169,14 @@ void RemedyQueue::startTask(const Task &task, const BoundingBox &box, const QIma
 void RemedyQueue::stopRequest()
 {
     m_fix.stop();
+}
+
+// The stop ends the remedy: the leg that had not started is dropped, and the
+// remedy answers as finished.
+void RemedyQueue::aborted()
+{
+    if (m_legs)
+        m_legs->dropPending();
 }
 
 // The read run says what it did: the reader's answers are the run's output,

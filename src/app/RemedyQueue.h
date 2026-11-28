@@ -1,7 +1,10 @@
 #pragma once
 
+#include <memory>
+
 #include "app/BlockQueue.h"
 #include "app/FixController.h"
+#include "app/RemedyLegs.h"
 
 namespace llocr {
 
@@ -39,6 +42,10 @@ public:
     bool runFix(const QList<Task> &tasks, const PrepareTask &prepare = {});
     // The read task (ADR 259): the model writes the block from the image.
     bool runRead(const QList<Task> &tasks, const PrepareTask &prepare = {});
+    // One remedy over the scope: the fix leg and the read leg, one after the
+    // other (ADR 344). The work carries the two lists; the plan carries the
+    // order.
+    bool runRemedy(const BlockWorkList::RemedyWork &work, const PrepareTask &prepare = {});
 
     bool requestBusy() const override;
     // Which remedy is in flight: the header maps the stop button by it
@@ -50,17 +57,25 @@ public:
 signals:
     void blockFixed(int pageIndex, int boxIndex, const llocr::CheckResult &result);
     void blockRead(int pageIndex, int boxIndex, const llocr::CheckResult &result);
+    // The whole remedy is done: both legs, the last one answered.
+    void remedyFinished();
 
 protected:
     void beginRun() override;
     void startTask(const Task &task, const BoundingBox &box, const QImage &crop, const QString &text) override;
     void stopRequest() override;
     void finishRun() override;
+    void aborted() override;
 
 private:
+    bool startNextLeg();
+
     Deps m_deps;
     FixController m_fix;
     Protocol m_protocol = Protocol::Fix;
+    // The plan of the run in flight: the legs that are left (ADR 344).
+    std::unique_ptr<RemedyLegs> m_legs;
+    PrepareTask m_legPrepare;
     // What the read run did with the blocks it read: the reader's answers are
     // the run's output, and the run says how many blocks it rewrote, how many
     // it confirmed and how many it could not read (ADR 261).

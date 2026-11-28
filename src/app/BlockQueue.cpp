@@ -44,6 +44,7 @@ void BlockQueue::stop()
         m_active = false;
         m_page = -1;
         m_boxIndex = -1;
+        aborted();
         emit stateChanged();
         m_deps.gate.release(this);
         // The waiter has to hear it: a stage that waits for the queue would
