@@ -1613,9 +1613,18 @@ In `src/qml/MainWindow/Header.qml`, the «Исправить» button:
 
 (the wrapper carries the hover, because a disabled control gets no hover events — the pattern of the «Авто-проход» button.)
 
-- [ ] **Step 2: The button that leaves**
+- [ ] **Step 2: The button that leaves, and the rerun dialog that must follow**
 
 Delete the «Распознать (LLM)» `IconToolButton` of the same group, and the `readRerunDialog` it used (the declaration and the `RerunConfirmDialog` instance that served it). The block's own «Распознать (LLM)» in `src/qml/MainWindow/BlockMiniToolbar.qml` stays as it is.
+
+The fix rerun dialog survives — it now asks about the remedy — but its handlers call the method Task 5 deleted. `src/qml/MainWindow/Header.qml:569-570` must become:
+
+```qml
+        onRedoRequested: Controller.remedyScopeBlocks(Controller.RerunMode.RedoAll)
+        onContinueRequested: Controller.remedyScopeBlocks(Controller.RerunMode.SkipDone)
+```
+
+and the dialog's own prompt text (the `RerunConfirmDialog` instance that serves the fix) must speak about the remedy, not about the fix alone — the title and the prompt of `requestFix()` today talk about "the fix" and about "the corrections", while the run now also reads. The new wording keeps the shape: the title «Исправить?», the prompt asks whether to redo the remedy (it erases the corrections and repeats the work over the recognized text) or to treat only the blocks that still wait for a remedy.
 
 - [ ] **Step 3: Build and lint**
 
@@ -1755,7 +1764,66 @@ git commit -m "feat: the automatic pipeline follows the action of the type"
 
 ---
 
-### Task 9: The documents and the Russian words
+### Task 9: The scope read leaves no dead code
+
+The scope read is gone from the header: the toolbar no longer offers «Распознать (LLM)», and the remedy's read leg takes the blocks of the types marked «Перечитать» out of the same work list as the fixer. The machinery of the old scope read — the work list that fed it and the predicate that collected it — now has no production caller: only its own tests keep it alive.
+
+**Files:**
+- Modify: `src/app/BlockWorkList.h`, `src/app/BlockWorkList.cpp` (`readBlocks()`, `hasReadResults()`)
+- Modify: `src/app/DocumentModel.h`, `src/app/DocumentModel.cpp` (`PageStatus::readableBoxes()`)
+- Modify: the test files that cover them (`tests/test_verification_queue.cpp`, `tests/test_app_import.cpp`, `tests/test_page_status.cpp` — whichever of them actually call them)
+
+**Interfaces:**
+- Consumes: nothing.
+- Produces: nothing — this task removes code. The remedy's read leg (`BlockWorkList::remedyBlocks`, ADR 343) stays and is not touched.
+
+- [ ] **Step 1: Confirm each candidate has no production caller**
+
+```bat
+cd C:\Users\gladskih\Documents\GitHub\LLocr
+git grep -n "readBlocks\|hasReadResults\|readableBoxes" -- src tests
+```
+
+Expected: every hit is either the definition itself or a call from a test. If a hit in `src/` is a real production caller (not the definition), **stop** and report NEEDS_CONTEXT with the file:line — do not remove a function that is still used.
+
+- [ ] **Step 2: Remove the dead code**
+
+Delete `BlockWorkList::readBlocks()` and `BlockWorkList::hasReadResults()` (the declarations in the header and the definitions in the .cpp), and `PageStatus::readableBoxes()` if step 1 confirmed it has no production caller. Remove the tests that only covered them — the slots of `tests/test_verification_queue.cpp` that describe the read work list of an unchecked page ("the read takes every text box of an unchecked page" and its neighbours) — and adjust the slots in `tests/test_app_import.cpp` that called them. Keep every test that exercises the *remedy's* read leg: those go through `remedyScopeBlocks()` and the settings, not through the removed work list.
+
+- [ ] **Step 3: Let the compiler point at what you missed**
+
+```bat
+build\build-win.bat
+```
+
+Expected: the build succeeds. The compiler is the test here: a remaining caller of a removed function fails the build and names itself. If the build fails on a call you did not expect, look at the call — it may be a real dependency the plan did not know about; report it instead of forcing it.
+
+- [ ] **Step 4: Run the suites**
+
+```bat
+build\run-ctest.bat -R "test_verification_queue|test_verification_prompts|test_app_import|test_page_status|test_availability_presenter"
+```
+
+Expected: PASS. The eight failures of the machine's baseline (the editor/preview/export crashes, the two DjVu timing assertions and the three QML layout/icon suites) are pre-existing and stay as they are.
+
+- [ ] **Step 5: Clean the leftover artifact**
+
+```bat
+rm -- "C:\Users\gladskih\Documents\GitHub\LLocr\build\task5-deps.txt"
+```
+
+Expected: the file is gone (it is a dependency dump in the ignored build directory; if the launcher refuses it, leave it and say so in the report).
+
+- [ ] **Step 6: Commit**
+
+```bat
+git add src/app/BlockWorkList.h src/app/BlockWorkList.cpp src/app/DocumentModel.h src/app/DocumentModel.cpp tests/
+git commit -m "refactor: the scope read leaves no dead code"
+```
+
+---
+
+### Task 10: The documents and the Russian words
 
 **Files:**
 - Modify: `docs/07-glossary.md`, `docs/07-glossary.ru.md` (ADR 343–346)
@@ -1795,7 +1863,7 @@ In `docs/07-glossary.md` (and the Russian mirror), four new entries after ADR 34
 
 In `docs/09-tasks-and-verification.md`:
 
-- §5 — after «Which blocks the read takes», add the rule of the action: the read is the second leg of the remedy and takes the blocks of the types marked «Перечитать».
+- §5 — the read is now the second leg of the remedy, not a scope action of its own: it takes the blocks of the types marked «Перечитать» out of the remedy's work list. The paragraph «Which blocks the read takes» (ADR 311/322) described the scope read that the header no longer offers — rewrite it to the new rule, and drop the rule about an unchecked page (Task 9 removed that code).
 - §9 — the header: «Проверки и AI-коррекция» is now «Проверить» and «Исправить (N+M)»; the read left the header, the block's own buttons stay.
 - §10 — the settings: the table of the two axes, the file `verifyPrompts.json` and its fields (`enabled`, `action`).
 
@@ -1846,7 +1914,7 @@ git commit -m "docs: the remedy takes its action per block type"
 
 ---
 
-### Task 10: The whole verification
+### Task 11: The whole verification
 
 **Files:** none — the tree as it is.
 
