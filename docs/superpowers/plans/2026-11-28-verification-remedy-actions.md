@@ -1643,9 +1643,14 @@ The «Проверки и AI-коррекция» group keeps «Проверит
 
 **Files:**
 - Modify: `src/qml/MainWindow/Header.qml`
+- Modify: `src/app/BlockWorkList.h`, `src/app/BlockWorkList.cpp` (`RemedyWork::pending` — the blocks that wait for a remedy, whatever their action)
+- Modify: `src/app/AvailabilityPresenter.h`, `src/app/AvailabilityPresenter.cpp` (`scopedPendingCount`)
+- Modify: `src/app/AppController.h` (the property `scopedPendingCount`)
+- Test: `tests/test_availability_presenter.cpp`
 
 **Interfaces:**
-- Consumes: `Controller.remedyScopeBlocks(mode)`, `Controller.scopedRemedyCount`, `Controller.scopeFixHasResults`, `Controller.checkFixPhase`, `Controller.checkReadPhase` (Task 5).
+- Consumes: `Controller.remedyScopeBlocks(mode)`, `Controller.scopedRemedyCount`, `Controller.scopeFixHasResults`, `Controller.scopeCheckHasResults`, `Controller.checkFixPhase`, `Controller.checkReadPhase` (Task 5).
+- Produces: `Controller.scopedPendingCount` — the blocks of the scope that wait for a remedy, the types marked «Ничего» included. The badge counts the work (`scopedRemedyCount`); this one counts the waiting blocks, and the tooltip needs both to tell why the button is off.
 - Produces: nothing outside the header — the block's own mini-toolbar keeps both actions (`Controller.fixSelectedBlock()`, `Controller.readSelectedBlock()`).
 
 - [ ] **Step 1: The button**
@@ -1683,8 +1688,12 @@ In `src/qml/MainWindow/Header.qml`, the «Исправить» button:
                                 return qsTr("Stop the remedy")
                             if (Controller.scopedRemedyCount === 0 && Controller.scopeFixHasResults)
                                 return qsTr("Redo the remedy on the selected pages")
-                            if (Controller.scopedRemedyCount === 0)
+                            if (Controller.scopedRemedyCount === 0 && Controller.scopedPendingCount > 0)
+                                return qsTr("These types are set to «Nothing»")
+                            if (Controller.scopedRemedyCount === 0 && !Controller.scopeCheckHasResults)
                                 return qsTr("Check the pages first")
+                            if (Controller.scopedRemedyCount === 0)
+                                return qsTr("Nothing in the scope waits for a remedy")
                             return qsTr("Fix and read the blocks that wait for a remedy, as the settings say")
                         }
                         onClicked: {
@@ -1717,7 +1726,32 @@ The fix rerun dialog survives — it now asks about the remedy — but its handl
 
 and the dialog's own prompt text (the `RerunConfirmDialog` instance that serves the fix) must speak about the remedy, not about the fix alone — the title and the prompt of `requestFix()` today talk about "the fix" and about "the corrections", while the run now also reads. The new wording keeps the shape: the title «Исправить?», the prompt asks whether to redo the remedy (it erases the corrections and repeats the work over the recognized text) or to treat only the blocks that still wait for a remedy.
 
-- [ ] **Step 3: Build and lint**
+The wording must not keep the words of the old fix: the blocks the read leg answered are not "fixed" but "remedied" («Some of the blocks on every page are already remedied…»).
+
+- [ ] **Step 3: The count of the blocks that wait**
+
+The tooltip must tell *why* the button is off, and there are three reasons (the design, §10): the scope was never checked, everything is answered already, and every pending block belongs to a type that is not touched. The third needs a number the badge does not have: the badge counts the work (`scopedRemedyCount` — the blocks of the types marked «Исправить» and «Перечитать»), while the tooltip needs the blocks that wait whatever their action.
+
+In `src/app/BlockWorkList.h`, `RemedyWork` gains a counter:
+
+```cpp
+    struct RemedyWork {
+        QList<Task> fix;
+        QList<Task> read;
+        // The blocks that wait for a remedy, the types marked «Ничего»
+        // included: the badge counts the work, this counts the waiting.
+        int pending = 0;
+        int size() const { return fix.size() + read.size(); }
+    };
+```
+
+and `remedyBlocks()` increments it for every block that waits — the blocks the switch drops for «Ничего» count too.
+
+In `src/app/AvailabilityPresenter.h` and `.cpp`: `int scopedPendingCount() const` — `m_deps.workList.remedyBlocks(scopePages()).pending` — and in `src/app/AppController.h` the property `Q_PROPERTY(int scopedPendingCount READ scopedPendingCount NOTIFY availabilityChanged)` with its getter. The presenter refreshes it with the other flags, so the tooltip follows the settings.
+
+In `tests/test_availability_presenter.cpp`: a test that the pending count counts the «Ничего» blocks while `scopedRemedyCount` does not.
+
+- [ ] **Step 4: Build and lint**
 
 ```bat
 build\build-win.bat
@@ -1726,7 +1760,7 @@ build\build-win.bat
 
 Expected: the build succeeds and qmllint is silent. If `qmllint` is not on PATH, use the full path above.
 
-- [ ] **Step 4: Run the suites**
+- [ ] **Step 5: Run the suites**
 
 ```bat
 build\run-ctest.bat -R "test_settings_window_qml|test_panel_menus_qml|test_icon_tool_button_qml|test_availability_presenter" --output-on-failure
@@ -1734,10 +1768,10 @@ build\run-ctest.bat -R "test_settings_window_qml|test_panel_menus_qml|test_icon_
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bat
-git add src/qml/MainWindow/Header.qml
+git add src/qml/MainWindow/Header.qml src/app/BlockWorkList.h src/app/BlockWorkList.cpp src/app/AvailabilityPresenter.h src/app/AvailabilityPresenter.cpp src/app/AppController.h tests/test_availability_presenter.cpp
 git commit -m "feat: the header has one remedy button and it follows the settings"
 ```
 
@@ -2001,11 +2035,14 @@ Translate the new words by hand (the shipped app must not fall back to English):
 | «Fix %1 · Read %2 · Nothing %3» | «Исправить %1 · Перечитать %2 · Ничего %3» |
 | «Stop the remedy» | «Остановить лечение» |
 | «Redo the remedy on the selected pages» | «Переделать лечение на выбранных страницах» |
+| «These types are set to «Nothing»» | «Для этих типов задано «Ничего»» |
 | «Check the pages first» | «Сначала проверьте страницы» |
+| «Nothing in the scope waits for a remedy» | «В области ничто не ждёт лечения» |
 | «Fix and read the blocks that wait for a remedy, as the settings say» | «Исправить и перечитать блоки, ожидающие лечения, — как сказано в настройках» |
 | «Nothing to fix: the blocks in scope do not wait for a remedy» | «Нечего исправлять: блоки в области не ожидают лечения» |
+| the two prompts of the rerun dialog (the wording is in `src/qml/MainWindow/Header.qml` — copy it there, exactly) | «Некоторые блоки на каждой странице уже вылечены. Переделать лечение (оно стирает исправления и повторяет работу над распознанным текстом) или взять только те блоки, которые ещё ждут лечения?» — and the same with «на выбранных страницах» |
 
-The strings of the removed button («Recognize (LLM)» in the header) stay in the catalog — the block's mini-toolbar still uses them.
+The strings of the removed button stay in the catalog only where they are still used: the block's mini-toolbar keeps «Recognize (LLM)», the four other strings of the removed header button («Recognize the text with a large AI model», «Stop the exact recognition», «Recognize exactly?» and the two read prompts) are used nowhere and `update_translations` drops them — do not look for them in the catalog afterwards.
 
 - [ ] **Step 6: Commit**
 
