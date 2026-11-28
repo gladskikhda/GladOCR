@@ -224,58 +224,6 @@ Item {
                 color: Theme.helpColor
             }
             LLOLabel {
-                text: qsTr("All → fix")
-                font.pixelSize: Theme.footnoteSize
-                color: allFixHover.hovered ? Theme.textPrimary : Theme.linkColor
-                TapHandler {
-                    onTapped: {
-                        // The index of the segment is the value of the action
-                        // (ADR 343): 1 is the fix, 2 is the read.
-                        Verification.blockModel.setAllActions(1)
-                        root.edited()
-                    }
-                }
-                HoverHandler {
-                    id: allFixHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-            }
-            LLOLabel {
-                text: qsTr("All → read")
-                font.pixelSize: Theme.footnoteSize
-                color: allReadHover.hovered ? Theme.textPrimary : Theme.linkColor
-                TapHandler {
-                    onTapped: {
-                        Verification.blockModel.setAllActions(2)
-                        root.edited()
-                    }
-                }
-                HoverHandler {
-                    id: allReadHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-            }
-            LLOLabel {
-                text: qsTr("All → nothing")
-                font.pixelSize: Theme.footnoteSize
-                color: allNothingHover.hovered ? Theme.textPrimary : Theme.linkColor
-                TapHandler {
-                    onTapped: {
-                        Verification.blockModel.setAllActions(0)
-                        root.edited()
-                    }
-                }
-                HoverHandler {
-                    id: allNothingHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-            }
-            LLOLabel {
-                text: "\u00b7"
-                font.pixelSize: Theme.footnoteSize
-                color: Theme.helpColor
-            }
-            LLOLabel {
                 text: qsTr("Reset")
                 font.pixelSize: Theme.footnoteSize
                 color: resetTypesHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -294,12 +242,71 @@ Item {
                 }
             }
             Item { Layout.fillWidth: true }
+        }
+
+        // The bulk actions of the action column: their own row, so the head
+        // fits the page in the shipped language.
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacingSmall
+            spacing: Theme.spacing
+
             LLOLabel {
+                text: qsTr("All → fix")
+                font.pixelSize: Theme.footnoteSize
+                color: allFixHover.hovered ? Theme.textPrimary : Theme.linkColor
+                TapHandler {
+                    onTapped: {
+                        // The index of the segment is the value of the action
+                        // (ADR 343): 1 is the fix, 2 is the read.
+                        Verification.blockModel.setAllActions(1)
+                        root.edited()
+                    }
+                }
+                HoverHandler {
+                    id: allFixHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+            }
+            LLOLabel {
+                text: "\u00b7"
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
-                text: qsTr("Selected %1 of %2")
-                      .arg(Verification.blockModel.enabledCount)
-                      .arg(Verification.blockModel.totalCount)
+            }
+            LLOLabel {
+                text: qsTr("All → read")
+                font.pixelSize: Theme.footnoteSize
+                color: allReadHover.hovered ? Theme.textPrimary : Theme.linkColor
+                TapHandler {
+                    onTapped: {
+                        Verification.blockModel.setAllActions(2)
+                        root.edited()
+                    }
+                }
+                HoverHandler {
+                    id: allReadHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+            }
+            LLOLabel {
+                text: "\u00b7"
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
+            }
+            LLOLabel {
+                text: qsTr("All → nothing")
+                font.pixelSize: Theme.footnoteSize
+                color: allNothingHover.hovered ? Theme.textPrimary : Theme.linkColor
+                TapHandler {
+                    onTapped: {
+                        Verification.blockModel.setAllActions(0)
+                        root.edited()
+                    }
+                }
+                HoverHandler {
+                    id: allNothingHover
+                    cursorShape: Qt.PointingHandCursor
+                }
             }
         }
 
@@ -352,8 +359,15 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing
-            spacing: Theme.spacingSmall
+            spacing: Theme.spacing
 
+            LLOLabel {
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
+                text: qsTr("Selected %1 of %2")
+                      .arg(Verification.blockModel.enabledCount)
+                      .arg(Verification.blockModel.totalCount)
+            }
             LLOLabel {
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor

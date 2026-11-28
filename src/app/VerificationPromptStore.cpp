@@ -347,18 +347,6 @@ QSet<QString> VerificationPromptStore::enabledTypes() const
     return out;
 }
 
-QVariantMap VerificationPromptStore::blockGroupCounts() const
-{
-    QVariantMap out;
-    for (const VerificationBlock &block : m_model->blocks()) {
-        QVariantMap entry = out.value(block.group).toMap();
-        entry.insert(QStringLiteral("enabled"), entry.value(QStringLiteral("enabled")).toInt() + (block.enabled ? 1 : 0));
-        entry.insert(QStringLiteral("total"), entry.value(QStringLiteral("total")).toInt() + 1);
-        out.insert(block.group, entry);
-    }
-    return out;
-}
-
 void VerificationPromptStore::loadBuiltIn()
 {
     m_blocks = builtInBlocks();

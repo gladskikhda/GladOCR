@@ -22,8 +22,12 @@
 #include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickStyle>
+#include <QSet>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QtTest>
+
+#include <functional>
 
 #include "app/I18n.h"
 #include "app/UiController.h"
@@ -554,6 +558,39 @@ private:
     int m_resets = 0;
 };
 
+// A translator that gives every string back as it is written: the words of
+// the table are the source words, whatever the catalog says.
+class SourceSpy : public QTranslator
+{
+public:
+    QString translate(const char *, const char *sourceText, const char * = nullptr, int = -1) const override
+    {
+        return QString::fromUtf8(sourceText);
+    }
+};
+
+// The rows of the table: the delegates of the group-filtered proxies. They
+// live in the content of the scroll view, not in the children of the section.
+QList<QQuickItem *> blockTypeRows(QQuickItem *root)
+{
+    QList<QQuickItem *> rows;
+    QSet<QQuickItem *> seen;
+    std::function<void(QQuickItem *)> walk = [&](QQuickItem *item) {
+        if (!item || seen.contains(item))
+            return;
+        seen.insert(item);
+        if (QString::fromLatin1(item->metaObject()->className()).startsWith(QStringLiteral("BlockTypeRow")))
+            rows.append(item);
+        for (QQuickItem *child : item->childItems())
+            walk(child);
+        QObject *content = item->property("contentItem").value<QObject *>();
+        if (content)
+            walk(qobject_cast<QQuickItem *>(content));
+    };
+    walk(root);
+    return rows;
+}
+
 }  // namespace
 
 class TestSettingsWindowQml : public QObject
@@ -575,6 +612,8 @@ private slots:
     void theCancelRestoresTheInterface();
     void theCancelRestoresTheBlockTypes();
     void theCancelRestoresTheAction();
+    void theActionSegmentsAreTheEnum();
+    void theRowFollowsTheActionOfItsType();
     void theResetWritesAtOnceAndKeepsTheWindowClean();
     void theWizardRequestClosesTheWindowAndAsksForTheWizard();
     void theWizardAsksBeforeItDropsTheChanges();
@@ -1098,6 +1137,82 @@ void TestSettingsWindowQml::theCancelRestoresTheAction()
     QCoreApplication::processEvents();
 
     QCOMPARE(model->actionAt(row), before);
+}
+
+// The segment of the action column is the action: the index of the segment is
+// the value of the enum (ADR 343). A swapped order of the segments would
+// invert every remedy silently.
+void TestSettingsWindowQml::theActionSegmentsAreTheEnum()
+{
+    QCOMPARE(int(BlockRemedyAction::Nothing), 0);
+    QCOMPARE(int(BlockRemedyAction::Fix), 1);
+    QCOMPARE(int(BlockRemedyAction::Read), 2);
+
+    SourceSpy spy;
+    QCoreApplication::installTranslator(&spy);
+
+    const std::unique_ptr<QObject> window = loadWindow();
+    QVERIFY2(window, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QCoreApplication::processEvents();
+    QVERIFY2(m_warnings.isEmpty(), qPrintable(m_warnings.join(QStringLiteral("; "))));
+
+    QObject *section = evaluate(window.get(), QStringLiteral("verificationSection")).value<QObject *>();
+    QVERIFY(section);
+    QQuickItem *tab = findItemByType(qobject_cast<QQuickItem *>(section), QStringLiteral("VerificationBlocksTab"));
+    QVERIFY(tab);
+
+    QCOMPARE(evaluate(tab, QStringLiteral("actionOptions.length")).toInt(), 3);
+    QCOMPARE(evaluate(tab, QStringLiteral("actionOptions[0].label")).toString(), QStringLiteral("Nothing"));
+    QCOMPARE(evaluate(tab, QStringLiteral("actionOptions[1].label")).toString(), QStringLiteral("Fix"));
+    QCOMPARE(evaluate(tab, QStringLiteral("actionOptions[2].label")).toString(), QStringLiteral("Read"));
+
+    QCoreApplication::removeTranslator(&spy);
+    m_engine->retranslate();
+}
+
+// The row of a type shows the segment of the action, and it follows the
+// model: the table is the live view of the store.
+void TestSettingsWindowQml::theRowFollowsTheActionOfItsType()
+{
+    const std::unique_ptr<QObject> window = loadWindow();
+    QVERIFY2(window, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QCoreApplication::processEvents();
+    QVERIFY2(m_warnings.isEmpty(), qPrintable(m_warnings.join(QStringLiteral("; "))));
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "show"));
+    QCoreApplication::processEvents();
+
+    auto *model = qobject_cast<VerificationBlocksModel *>(m_verification->blockModel());
+    QVERIFY(model);
+
+    QObject *section = evaluate(window.get(), QStringLiteral("verificationSection")).value<QObject *>();
+    QVERIFY(section);
+    const QList<QQuickItem *> rows = blockTypeRows(qobject_cast<QQuickItem *>(section));
+    QCOMPARE(rows.size(), model->totalCount());
+
+    QQuickItem *row = nullptr;
+    for (QQuickItem *candidate : rows) {
+        if (evaluate(candidate, QStringLiteral("type")).toString() == QLatin1String("formula"))
+            row = candidate;
+    }
+    QVERIFY(row);
+
+    const int sourceRow = model->rowOfType(QStringLiteral("formula"));
+    QVERIFY(sourceRow >= 0);
+    const int before = model->actionAt(sourceRow);
+    QQuickItem *control = findItemByType(row, QStringLiteral("SegmentedControl"));
+    QVERIFY(control);
+
+    QCOMPARE(evaluate(row, QStringLiteral("action")).toInt(), model->actionAt(sourceRow));
+    QCOMPARE(evaluate(control, QStringLiteral("currentIndex")).toInt(), model->actionAt(sourceRow));
+
+    // The model moves the type: the row and its control follow.
+    model->setAction(sourceRow, int(BlockRemedyAction::Read));
+    QCoreApplication::processEvents();
+    QCOMPARE(evaluate(row, QStringLiteral("action")).toInt(), int(BlockRemedyAction::Read));
+    QCOMPARE(evaluate(control, QStringLiteral("currentIndex")).toInt(), int(BlockRemedyAction::Read));
+
+    model->setAction(sourceRow, before);
 }
 
 void TestSettingsWindowQml::theResetWritesAtOnceAndKeepsTheWindowClean()
