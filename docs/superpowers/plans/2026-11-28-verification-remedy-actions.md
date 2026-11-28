@@ -560,9 +560,9 @@ void TestVerificationQueue::theRedoWidensTheRemedy()
     BoundingBox answered = textBox(QStringLiteral("title"), QStringLiteral("fixed"));
     answered.checkStatus = BoxCheckStatus::Mismatch;
     answered.fixStatus = BoxFixStatus::Fixed;
-    // The fixer left a correction: the effective layer is the correction, its
-    // verdict is NotChecked — the state `BoxTransitions::fixApplied` leaves.
-    answered.correctedText = QStringLiteral("fixed");
+    // The fixer left its correction: the judged layer is the correction now,
+    // so the block waits for the check and not for another remedy.
+    answered.correctedText = QStringLiteral("corrected");
     makeDocument(fixture.document(), {mismatch, answered});
 
     QCOMPARE(fixture.workList().remedyBlocks({0}).size(), 1);
