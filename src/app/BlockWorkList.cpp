@@ -16,12 +16,6 @@ bool userOwned(const BoundingBox &box)
 {
     return BoxTransitions::userOwned(box);
 }
-// The reader's three outcomes (ADR 260).
-bool readAnswered(BoxFixStatus status)
-{
-    return status == BoxFixStatus::Read || status == BoxFixStatus::ReadFixed || status == BoxFixStatus::ReadDamaged;
-}
-
 // The decision model's verdict on the block: on either layer. A stored
 // correction does not take the text layer's verdict away — the check has
 // answered the block either way (ADR 311).
@@ -144,53 +138,6 @@ QList<BlockWorkList::Task> BlockWorkList::problemBlocks(const QList<int> &pages)
             // broken.
             if (status == BoxCheckStatus::Mismatch || status == BoxCheckStatus::Review || status == BoxCheckStatus::InvalidSyntax)
                 tasks.append({page, i});
-        }
-    }
-    return tasks;
-}
-
-QList<BlockWorkList::Task> BlockWorkList::readBlocks(const QList<int> &pages, bool includeAnswered) const
-{
-    QList<Task> tasks;
-    for (const int page : pages) {
-        if (!m_deps.document.isValidIndex(page))
-            continue;
-        const DocumentPage &docPage = m_deps.document.page(page);
-        if (!docPage.recognized || docPage.result.pages.isEmpty())
-            continue;
-        const OcrPage &ocrPage = docPage.result.pages.first();
-        // A page the check has spoken on: only the blocks the decision model
-        // rejected — the set the fixer takes. A page it has never answered:
-        // every text block, as before (ADR 311, ADR 322).
-        QList<int> candidates;
-        if (pageCheckStarted(page)) {
-            for (int i = 0; i < ocrPage.boxes.size(); ++i) {
-                if (BoxTransitions::needsFix(ocrPage.boxes.at(i)))
-                    candidates.append(i);
-            }
-        } else {
-            candidates = PageStatus::readableBoxes(ocrPage);
-        }
-        for (const int i : candidates) {
-            const BoundingBox &box = ocrPage.boxes.at(i);
-            if (userOwned(box))
-                continue;
-            if (includeAnswered || !readAnswered(box.fixStatus))
-                tasks.append({page, i});
-        }
-        if (!includeAnswered)
-            continue;
-        // The redo covers the blocks the reader has already answered too —
-        // the shape of the fix's redo (ADR 311).
-        for (int i = 0; i < ocrPage.boxes.size(); ++i) {
-            const BoundingBox &box = ocrPage.boxes.at(i);
-            if (!readAnswered(box.fixStatus) || userOwned(box))
-                continue;
-            if (blockStyleForLabel(box.label).style == BlockStyle::ImagePlaceholder)
-                continue;
-            if (candidates.contains(i))
-                continue;
-            tasks.append({page, i});
         }
     }
     return tasks;
@@ -465,22 +412,6 @@ bool BlockWorkList::hasRemedyResults(const QList<int> &pages) const
             continue;
         for (const BoundingBox &box : std::as_const(docPage.result.pages.first().boxes)) {
             if (box.fixStatus != BoxFixStatus::None)
-                return true;
-        }
-    }
-    return false;
-}
-
-bool BlockWorkList::hasReadResults(const QList<int> &pages) const
-{
-    for (const int page : pages) {
-        if (!m_deps.document.isValidIndex(page))
-            continue;
-        const DocumentPage &docPage = m_deps.document.page(page);
-        if (!docPage.recognized || docPage.result.pages.isEmpty())
-            continue;
-        for (const BoundingBox &box : std::as_const(docPage.result.pages.first().boxes)) {
-            if (readAnswered(box.fixStatus))
                 return true;
         }
     }

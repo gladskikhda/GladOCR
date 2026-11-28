@@ -107,9 +107,9 @@ int main(int argc, char *argv[])
         }
         for (int bi = 0; bi < page.boxes.size(); ++bi) {
             const BoundingBox &box = page.boxes.at(bi);
-            // The remedy scope (PageStatus::readableBoxes): every block except
-            // the image placeholders and the user-owned ones — a block without
-            // text is what the read without a recognition takes.
+            // The remedy scope: every block except the image placeholders and
+            // the user-owned ones — a block without text is what the read
+            // without a recognition takes.
             if (blockStyleForLabel(box.label).style == BlockStyle::ImagePlaceholder)
                 continue;
             const BoxCheckStatus ownership = BoxTransitions::effectiveCheckStatus(box);

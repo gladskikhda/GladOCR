@@ -78,12 +78,6 @@ public:
     // text (Mismatch), the block could not be transcribed (Review) or the
     // formula's syntax was rejected (ADR 194).
     QList<Task> problemBlocks(const QList<int> &pages) const;
-    // The blocks the reader takes over the scope (ADR 311): on a page the
-    // check has never answered — every text block, as before; on a page the
-    // check has spoken on — only the blocks the decision model rejected, the
-    // same set the fixer takes (ADR 322). With includeAnswered the blocks the
-    // reader has already answered come back too — the shape of the fix's redo.
-    QList<Task> readBlocks(const QList<int> &pages, bool includeAnswered = false) const;
     // The check has started on the page: one verdict on a block the check
     // could ask about answers it (ADR 322). A single lost verdict — a
     // re-recognized block, a refused request, the read's own confirmation
@@ -104,7 +98,6 @@ public:
     bool hasRecognizedBlocks(const QList<int> &pages) const;
     bool hasVerifiedBlocks(const QList<int> &pages) const;
     bool hasRemedyResults(const QList<int> &pages) const;
-    bool hasReadResults(const QList<int> &pages) const;
 
     // The enabled blocks of one page with the counts the «nothing to check»
     // report is built from: the blocks that already carry a verdict and the

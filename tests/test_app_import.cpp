@@ -2859,38 +2859,6 @@ private slots:
         QCOMPARE(boxIndices(page.workList->refixableBlocks({0})), QList<int>({2, 6, 7, 8, 9, 10, 11}));
     }
 
-    // The read re-run continues where the reader stopped. The page carries
-    // verdicts, so the checked rule applies (ADR 322): the fixer's own set
-    // (2 the open mismatch, 8 the correction the decision rejected again)
-    // minus the reader outcomes — and the redo takes the answered ones
-    // (9, 10, 11) back.
-    void theReadRerunContinuesWhereTheReaderStopped()
-    {
-        CollectorPage page(m_raster, *m_verification, *m_checkRequestProfiles, rerunCast());
-        QCOMPARE(boxIndices(page.workList->readBlocks({0})), QList<int>({2, 8}));
-        QCOMPARE(boxIndices(page.workList->readBlocks({0}, true)), QList<int>({2, 8, 9, 10, 11}));
-    }
-
-    // A page the check has finished: the reader takes only the blocks the
-    // decision model rejected — the set the fixer takes. The user's own
-    // blocks never enter the queue, on either layer (ADR 311).
-    void theReadOnACheckedPageTakesOnlyTheRejectedBlocks()
-    {
-        BoundingBox mismatch = textBox(QStringLiteral("text"), QStringLiteral("wrong"));
-        mismatch.checkStatus = BoxCheckStatus::Mismatch;
-        BoundingBox ok = textBox(QStringLiteral("text"), QStringLiteral("right"));
-        ok.checkStatus = BoxCheckStatus::Ok;
-        BoundingBox approved = textBox(QStringLiteral("text"), QStringLiteral("model text"));
-        approved.checkStatus = BoxCheckStatus::Approved;
-        BoundingBox handWritten = textBox(QStringLiteral("text"), QStringLiteral("user wrote"));
-        handWritten.correctedCheckStatus = BoxCheckStatus::Edited;
-        handWritten.correctedText = QStringLiteral("user wrote");
-
-        CollectorPage page(m_raster, *m_verification, *m_checkRequestProfiles, {mismatch, ok, approved, handWritten});
-        QVERIFY(page.workList->pageCheckStarted(0));
-        QCOMPARE(boxIndices(page.workList->readBlocks({0})), QList<int>({0}));
-    }
-
     // The recognition confirmation asks whether results would be rewritten: a
     // page of markup-only blocks and placeholders has no finished
     // recognition, one recognized block answers it. An out-of-range page
@@ -2946,24 +2914,6 @@ private slots:
 
         CollectorPage answered(m_raster, *m_verification, *m_checkRequestProfiles, {mismatched, confirmed, fixed});
         QVERIFY(answered.workList->hasRemedyResults({0}));
-    }
-
-    // The read confirmation follows the reader alone: the fixer's outcome
-    // does not count, the reader's three do.
-    void hasReadResultsSpotsTheReaderOutcomes()
-    {
-        BoundingBox fixed = textBox(QStringLiteral("text"), QStringLiteral("ocr text"));
-        fixed.correctedText = QStringLiteral("fixed text");
-        fixed.fixStatus = BoxFixStatus::Fixed;
-        CollectorPage fixerWork(m_raster, *m_verification, *m_checkRequestProfiles, {fixed});
-        QVERIFY(!fixerWork.workList->hasReadResults({0}));
-
-        BoundingBox read = textBox(QStringLiteral("text"), QStringLiteral("ocr text"));
-        read.fixStatus = BoxFixStatus::Read;
-        BoundingBox readDamaged = textBox(QStringLiteral("text"), QStringLiteral("ocr text"));
-        readDamaged.fixStatus = BoxFixStatus::ReadDamaged;
-        CollectorPage readerWork(m_raster, *m_verification, *m_checkRequestProfiles, {fixed, read, readDamaged});
-        QVERIFY(readerWork.workList->hasReadResults({0}));
     }
 
     // Moving a block empties it (ADR 241): the text was recognized for the
