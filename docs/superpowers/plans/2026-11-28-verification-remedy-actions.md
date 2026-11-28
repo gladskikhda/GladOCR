@@ -1410,7 +1410,7 @@ the head of the table — two rows: the title and the bulk actions of the check 
 
 The head must fit the page in the shipped language. The width budget is ~760 px (720 px at the minimum window width), and the Russian strings are longer than the English ones — measure the Russian strings, not the English ones, and report the numbers in the task report.
 
-The first row carries the title, the bulk actions of the check scope and the counter:
+The first row carries the title, the bulk actions of the check scope and «Сбросить»:
 
 ```qml
         RowLayout {
