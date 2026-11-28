@@ -148,10 +148,9 @@ class AppController : public QObject
     // counts ride the availability broadcast so a verdict landing on a
     // non-current page re-announces them too.
     Q_PROPERTY(int selectedPageCount READ selectedPageCount NOTIFY availabilityChanged)
-    Q_PROPERTY(int scopedPendingFixCount READ scopedPendingFixCount NOTIFY availabilityChanged)
-    // The blocks the reader would take (ADR 260): the text blocks of the
-    // selected pages, with a text or without one.
-    Q_PROPERTY(int scopedReadBlockCount READ scopedReadBlockCount NOTIFY availabilityChanged)
+    // The blocks the remedy would take over the scope (ADR 345): the number
+    // of requests the run makes.
+    Q_PROPERTY(int scopedRemedyCount READ scopedRemedyCount NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeHasResults READ scopeHasResults NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeVerificationSupported READ scopeVerificationSupported NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeBlocksRecognitionSupported READ scopeBlocksRecognitionSupported NOTIFY availabilityChanged)
@@ -160,7 +159,6 @@ class AppController : public QObject
     Q_PROPERTY(bool scopeRecognitionHasResults READ scopeRecognitionHasResults NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeCheckHasResults READ scopeCheckHasResults NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeFixHasResults READ scopeFixHasResults NOTIFY availabilityChanged)
-    Q_PROPERTY(bool scopeReadHasResults READ scopeReadHasResults NOTIFY availabilityChanged)
 
     Q_PROPERTY(bool layoutBusy READ layoutBusy NOTIFY layoutStateChanged)
     Q_PROPERTY(int layoutProgressDone READ layoutProgressDone NOTIFY layoutProgressChanged)
@@ -306,15 +304,13 @@ public:
     int currentPageSuggestedTurn() const;
     int currentPageRotation() const;
     int selectedPageCount() const { return m_availability.selectedPageCount(); }
-    int scopedPendingFixCount() const { return m_availability.scopedPendingFixCount(); }
-    int scopedReadBlockCount() const { return m_availability.scopedReadBlockCount(); }
+    int scopedRemedyCount() const { return m_availability.scopedRemedyCount(); }
     bool scopeHasResults() const { return m_availability.scopeHasResults(); }
     bool scopeVerificationSupported() const { return m_availability.scopeVerificationSupported(); }
     bool scopeBlocksRecognitionSupported() const { return m_availability.scopeBlocksRecognitionSupported(); }
     bool scopeRecognitionHasResults() const { return m_availability.scopeRecognitionHasResults(); }
     bool scopeCheckHasResults() const { return m_availability.scopeCheckHasResults(); }
     bool scopeFixHasResults() const { return m_availability.scopeFixHasResults(); }
-    bool scopeReadHasResults() const { return m_availability.scopeReadHasResults(); }
 
     bool layoutBusy() const { return m_layout.busy(); }
     int layoutProgressDone() const { return m_layout.progressDone(); }
@@ -452,11 +448,10 @@ public slots:
     Q_INVOKABLE void recognizeScopeBlocks(RerunMode mode = RerunMode::SkipDone);
     Q_INVOKABLE void layoutScopePages(RerunMode mode = RerunMode::RedoAll);
     Q_INVOKABLE void checkScopeEnabledBlocks(RerunMode mode = RerunMode::SkipDone);
-    Q_INVOKABLE void fixScopeProblemBlocks(RerunMode mode = RerunMode::SkipDone);
-    // The read task (ADR 259): the same work list as the fix, but the model
-    // writes the block from the image instead of correcting the recognized
-    // text.
-    Q_INVOKABLE void readScopeBlocks(RerunMode mode = RerunMode::RedoAll);
+    // The remedy over the scope (ADR 344): the types marked «Исправить» are
+    // corrected, the types marked «Перечитать» are written from the image,
+    // the types marked «Ничего» are left alone.
+    Q_INVOKABLE void remedyScopeBlocks(RerunMode mode = RerunMode::SkipDone);
     Q_INVOKABLE void stopCheck();
     // The auto pipeline (ADR 257): the run over the selected pages.
     Q_INVOKABLE void startAutoPipeline(RerunMode mode = RerunMode::RedoAll);

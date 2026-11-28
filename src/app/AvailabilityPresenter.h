@@ -64,18 +64,15 @@ public:
     int currentPageRecognitionMode() const;
     int currentPageVerification() const;
     int selectedPageCount() const;
-    int scopedPendingFixCount() const;
-    // The blocks the reader would take (ADR 311): the text blocks of the
-    // selected pages, with a text or without one — and, on a checked page,
-    // only the blocks the decision model rejected.
-    int scopedReadBlockCount() const;
+    // The blocks the remedy would take right now (ADR 345): the rejected
+    // blocks whose type the remedy touches, both legs together.
+    int scopedRemedyCount() const;
     bool scopeHasResults() const;
     // What the scope already carries for each task (the re-run
     // confirmations): the finished work a re-run would rewrite.
     bool scopeRecognitionHasResults() const;
     bool scopeCheckHasResults() const;
     bool scopeFixHasResults() const;
-    bool scopeReadHasResults() const;
     bool scopeVerificationSupported() const;
     bool scopeBlocksRecognitionSupported() const;
 
@@ -106,17 +103,15 @@ private:
         int currentPageMode = int(PageRecognitionMode::None);
         int currentPageVerification = int(PageVerification::Incomplete);
         int selectedPages = 0;
-        int scopedProblemBlocks = 0;
-        // The blocks the reader would take (ADR 260): the count the toolbar
-        // shows next to the read button. It is part of the compared state, so
-        // a scope that swaps one page for another announces the new number —
-        // the count is the only thing that changes then.
-        int scopedReadBlocks = 0;
+        // The blocks the remedy would take (ADR 345): the count the toolbar
+        // shows next to the remedy button. It is part of the compared state,
+        // so a scope that swaps one page for another announces the new
+        // number — the count is the only thing that changes then.
+        int scopedRemedyBlocks = 0;
         bool scopeHasResults = false;
         bool scopeRecognitionResults = false;
         bool scopeCheckResults = false;
         bool scopeFixResults = false;
-        bool scopeReadResults = false;
         bool operator==(const Flags &) const = default;
     };
 

@@ -98,45 +98,50 @@ private slots:
         QVERIFY(source.save(m_dir.filePath(QStringLiteral("page.png")), "PNG"));
     }
 
-    // A page of the given markup blocks: marked up, but without text.
-    void makePage(AvailabilityFixture &fixture, int blockCount)
+    // A page of the given rejected blocks: the decision model refused them,
+    // so they wait for a remedy.
+    void makeRejectedPage(AvailabilityFixture &fixture, int blockCount)
     {
         QVERIFY(fixture.document().appendImage(m_dir.filePath(QStringLiteral("page.png"))));
         const int index = fixture.document().pageCount() - 1;
         fixture.document().page(index).recognized = true;
         OcrPage page;
-        for (int i = 0; i < blockCount; ++i)
-            page.boxes.push_back(markupBox(QStringLiteral("text")));
+        for (int i = 0; i < blockCount; ++i) {
+            BoundingBox box = markupBox(QStringLiteral("text"));
+            box.text = QStringLiteral("wrong %1").arg(i);
+            box.checkStatus = BoxCheckStatus::Mismatch;
+            page.boxes.push_back(box);
+        }
         fixture.document().page(index).result.pages = {page};
     }
 
-    // The count of the blocks the reader would take follows the scope: when
+    // The count of the blocks the remedy would take follows the scope: when
     // the scope moves to a page with a different number of blocks, the
     // presenter announces it. Nothing else changes then — the same number of
-    // selected pages, the same empty check, the same markup-only mode — so
-    // the count is the only flag that flips, and the toolbar's number must
-    // not stay behind.
+    // selected pages, the same verdict on the page, the same markup-only
+    // mode — so the count is the only flag that flips, and the toolbar's
+    // number must not stay behind.
     void theScopeBlockCountIsAnnounced()
     {
         AvailabilityFixture fixture(m_dir);
-        makePage(fixture, 2);
-        makePage(fixture, 3);
+        makeRejectedPage(fixture, 2);
+        makeRejectedPage(fixture, 3);
         fixture.pageModel().appendPages(2);
 
         fixture.pageModel().selectSingle(0);
         fixture.presenter().refresh({1, 0, 1, 0});
-        QCOMPARE(fixture.presenter().scopedReadBlockCount(), 2);
+        QCOMPARE(fixture.presenter().scopedRemedyCount(), 2);
 
         QSignalSpy spy(&fixture.presenter(), &AvailabilityPresenter::changed);
         fixture.pageModel().selectSingle(1);
         fixture.presenter().refresh({1, 0, 2, 0});
 
-        QCOMPARE(fixture.presenter().scopedReadBlockCount(), 3);
+        QCOMPARE(fixture.presenter().scopedRemedyCount(), 3);
         QCOMPARE(spy.count(), 1);
     }
 
-    // The count is the work the read would do: on a checked page the reader
-    // takes only the blocks the decision model rejected (ADR 311).
+    // The count is the work the remedy would do: the blocks the decision
+    // model rejected and the type's remedy touches (ADR 345).
     void theCountOnACheckedPageIsTheRejectedBlocks()
     {
         AvailabilityFixture fixture(m_dir);
@@ -154,7 +159,26 @@ private slots:
         fixture.pageModel().selectSingle(0);
         fixture.presenter().refresh({1, 0, 1, 0});
 
-        QCOMPARE(fixture.presenter().scopedReadBlockCount(), 1);
+        QCOMPARE(fixture.presenter().scopedRemedyCount(), 1);
+    }
+
+    // The number on the button is the number of requests the remedy run makes
+    // (ADR 345): the rejected blocks whose type the remedy touches.
+    void theRemedyCountIsTheWorkList()
+    {
+        AvailabilityFixture fixture(m_dir);
+        QVERIFY(fixture.document().appendImage(m_dir.filePath(QStringLiteral("page.png"))));
+        const int index = fixture.document().pageCount() - 1;
+        fixture.document().page(index).recognized = true;
+        OcrPage page;
+        BoundingBox mismatch;
+        mismatch.label = QStringLiteral("text");
+        mismatch.text = QStringLiteral("wrong");
+        mismatch.checkStatus = BoxCheckStatus::Mismatch;
+        page.boxes.push_back(mismatch);
+        fixture.document().page(index).result.pages = {page};
+
+        QCOMPARE(fixture.presenter().scopedRemedyCount(), 1);
     }
 };
 

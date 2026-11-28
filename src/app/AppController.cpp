@@ -1406,50 +1406,24 @@ void AppController::checkScopeEnabledBlocks(RerunMode mode)
     startVerificationOrReport(collectEnabledWithCounts(scopePages(), &answered, &rejected), answered, rejected);
 }
 
-void AppController::fixScopeProblemBlocks(RerunMode mode)
-{
-    if (m_layout.busy() || checkBusy())
-        return;
-    if (mode == RerunMode::RedoAll) {
-        // The redo is a clean slate: the stored correction is erased before
-        // the request is built, so the fixer judges the block's own text —
-        // the hook runs inside the queue, ahead of the candidate readout.
-        const QList<BlockWorkList::Task> tasks = m_workList.refixableBlocks(scopePages());
-        if (tasks.isEmpty()) {
-            setStatus(StatusMessage::translate("AppController", "Nothing to fix: the blocks in scope already carry a remedy answer"));
-            return;
-        }
-        m_remedyQueue.runFix(tasks, [this](const BlockWorkList::Task &task) {
-            applyBoxTransition(task.page, task.box, [](BoundingBox &box) {
-                if (box.fixStatus != BoxFixStatus::None)
-                    BoxTransitions::correctionReverted(box);
-            });
-        });
-        return;
-    }
-    const QList<BlockWorkList::Task> tasks = m_workList.fixableBlocks(scopePages());
-    if (tasks.isEmpty()) {
-        setStatus(StatusMessage::translate("AppController", "Nothing to fix: the blocks in scope already carry a remedy answer"));
-        return;
-    }
-    m_remedyQueue.runFix(tasks);
-}
-
-void AppController::readScopeBlocks(RerunMode mode)
+void AppController::remedyScopeBlocks(RerunMode mode)
 {
     if (m_layout.busy() || checkBusy())
         return;
     const bool redo = mode == RerunMode::RedoAll;
-    const QList<BlockWorkList::Task> tasks = m_workList.readBlocks(scopePages(), redo);
-    if (tasks.isEmpty()) {
-        setStatus(StatusMessage::translate("AppController", "Nothing to read: the blocks in scope do not wait for a reading"));
+    const BlockWorkList::RemedyWork work = m_workList.remedyBlocks(scopePages(), redo);
+    if (work.isEmpty()) {
+        setStatus(StatusMessage::translate("AppController", "Nothing to fix: the blocks in scope do not wait for a remedy"));
         return;
     }
     if (!redo) {
-        m_remedyQueue.runRead(tasks);
+        m_remedyQueue.runRemedy(work);
         return;
     }
-    m_remedyQueue.runRead(tasks, [this](const BlockWorkList::Task &task) {
+    // The redo is a clean slate: the stored correction is erased before the
+    // request is built, so the fixer judges the block's own text — the hook
+    // runs inside the queue, ahead of the candidate readout.
+    m_remedyQueue.runRemedy(work, [this](const BlockWorkList::Task &task) {
         applyBoxTransition(task.page, task.box, [](BoundingBox &box) {
             if (box.fixStatus != BoxFixStatus::None)
                 BoxTransitions::correctionReverted(box);

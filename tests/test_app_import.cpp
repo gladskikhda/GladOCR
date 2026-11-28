@@ -484,6 +484,16 @@ void recognizePage(AppController &controller)
     QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), kImportTimeoutMs);
 }
 
+// The remedy of every block type (ADR 343): the settings say which protocol
+// the run uses — the fix corrects the candidate, the read writes the block
+// from the image.
+void setRemedyActions(VerificationPromptStore &verification, BlockRemedyAction action)
+{
+    auto *model = qobject_cast<VerificationBlocksModel *>(verification.blockModel());
+    QVERIFY(model);
+    model->setAllActions(int(action));
+}
+
 namespace {
 
 // A block of the given type and text.
@@ -2614,7 +2624,7 @@ private slots:
         // The fixer has answered both blocks (ADR 188): the badge is quiet and
         // the book-level fix has nothing to do — a block the fixer answered
         // waits for the operator, not for another fix run.
-        QCOMPARE(m_controller->scopedPendingFixCount(), 0);
+        QCOMPARE(m_controller->scopedRemedyCount(), 0);
         m_controller->fixAllProblemBlocks();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QCOMPARE(server.requests(), 8);
@@ -2661,10 +2671,12 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
 
         // The check rejected both blocks: the page is a checked one, and the
-        // reader takes the erroneous blocks — the set the fixer takes
-        // (ADR 311).
-        QCOMPARE(m_controller->scopedReadBlockCount(), 2);
-        m_controller->readScopeBlocks();
+        // remedy takes the erroneous blocks — the set the fixer takes
+        // (ADR 311). The type's action says which protocol does the work:
+        // here the reader does it.
+        setRemedyActions(*m_verification, BlockRemedyAction::Read);
+        QCOMPARE(m_controller->scopedRemedyCount(), 2);
+        m_controller->remedyScopeBlocks();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
 
         // The wire carried no recognized text at all: the reader gets the
@@ -2681,7 +2693,7 @@ private slots:
         QCOMPARE(boxes->data(boxes->index(0), correctedRole).toString(), QStringLiteral("Read block text"));
         QCOMPARE(boxes->data(boxes->index(0), fixStatusRole).toInt(), int(BoxFixStatus::ReadFixed));
         // The reader answered both blocks, so nothing waits for a remedy.
-        QCOMPARE(m_controller->scopedPendingFixCount(), 0);
+        QCOMPARE(m_controller->scopedRemedyCount(), 0);
         // The run says what it did: without the count a read that only
         // confirmed the blocks looks like a run that did nothing (ADR 261).
         QVERIFY2(m_controller->statusMessage().contains(QStringLiteral("Blocks read")), qPrintable(m_controller->statusMessage()));
@@ -2716,11 +2728,16 @@ private slots:
 
         auto *boxes = qobject_cast<BoxListModel *>(m_controller->boxModel());
         QVERIFY(boxes);
-        // The button counts the blocks it would read — the marked ones are
-        // there from the markup.
-        QCOMPARE(m_controller->scopedReadBlockCount(), 2);
+        // The scope remedy has nothing to do: without a check there is no
+        // rejected block (ADR 345).
+        QCOMPARE(m_controller->scopedRemedyCount(), 0);
 
-        m_controller->readScopeBlocks();
+        // The block's own read writes it from the image.
+        m_controller->setSelectedBoxIndex(0);
+        m_controller->readSelectedBlock();
+        QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
+        m_controller->setSelectedBoxIndex(1);
+        m_controller->readSelectedBlock();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
 
         // The reader got the image alone: there was no text to sample.
@@ -2749,7 +2766,7 @@ private slots:
         m_controller->checkEnabledBlocksOnPage();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QCOMPARE(boxes->data(boxes->index(0), BoxListModel::CheckStatusRole).toInt(), int(BoxCheckStatus::Mismatch));
-        QCOMPARE(m_controller->scopedPendingFixCount(), 2);
+        QCOMPARE(m_controller->scopedRemedyCount(), 2);
     }
 
     // The fix re-run (RedoAll) erases the stored correction before the request
@@ -2778,7 +2795,6 @@ private slots:
         QVERIFY(m_controller->scopeRecognitionHasResults());
         QVERIFY(!m_controller->scopeCheckHasResults());
         QVERIFY(!m_controller->scopeFixHasResults());
-        QVERIFY(!m_controller->scopeReadHasResults());
 
         m_controller->checkEnabledBlocksOnPage();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
@@ -2794,17 +2810,16 @@ private slots:
         QCOMPARE(boxes->data(boxes->index(0), BoxListModel::CorrectedRole).toString(), QStringLiteral("Fixed block text"));
         QCOMPARE(boxes->data(boxes->index(0), BoxListModel::FixStatusRole).toInt(), int(BoxFixStatus::Fixed));
         QVERIFY(m_controller->scopeFixHasResults());
-        QVERIFY(!m_controller->scopeReadHasResults());
 
         // Skip done: both blocks are answered, the fix sends nothing.
         const int answered = server.requests();
-        m_controller->fixScopeProblemBlocks(AppController::RerunMode::SkipDone);
+        m_controller->remedyScopeBlocks(AppController::RerunMode::SkipDone);
         QVERIFY(!m_controller->checkRunning());
         QCOMPARE(server.requests(), answered);
 
         // Redo all: both blocks go out again, and the candidate on the wire is
         // the block's own text — not the correction from the first run.
-        m_controller->fixScopeProblemBlocks(AppController::RerunMode::RedoAll);
+        m_controller->remedyScopeBlocks(AppController::RerunMode::RedoAll);
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QCOMPARE(server.requests(), answered + 2);
         const QList<QByteArray> &requests = server.chatRequests();
@@ -3021,19 +3036,19 @@ private slots:
         recognizePage(*m_controller);
         m_controller->checkEnabledBlocksOnPage();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
-        QCOMPARE(m_controller->scopedPendingFixCount(), 2);
+        QCOMPARE(m_controller->scopedRemedyCount(), 2);
 
         // The user's confirmation takes one block out of the queue.
         m_controller->setSelectedBoxIndex(1);
         m_controller->approveSelectedBlock();
-        QCOMPARE(m_controller->scopedPendingFixCount(), 1);
+        QCOMPARE(m_controller->scopedRemedyCount(), 1);
 
         // The fixer answers the other one with a correction: the number is
         // gone, the badge is quiet.
         server.fixReply = QStringLiteral("FIX\nRecovered block text");
         m_controller->fixAllProblemBlocks();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
-        QCOMPARE(m_controller->scopedPendingFixCount(), 0);
+        QCOMPARE(m_controller->scopedRemedyCount(), 0);
 
         auto *boxes = qobject_cast<BoxListModel *>(m_controller->boxModel());
         QVERIFY(boxes);
@@ -3046,7 +3061,7 @@ private slots:
         // candidate for the fixer, and the badge counts it again.
         m_controller->checkEnabledBlocksOnPage();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
-        QCOMPARE(m_controller->scopedPendingFixCount(), 1);
+        QCOMPARE(m_controller->scopedRemedyCount(), 1);
     }
 
     // The panel's toggle (ADR 185): the user reads the corrected text or the
@@ -3163,12 +3178,12 @@ private slots:
         m_controller->approveSelectedBlock();
         QCOMPARE(boxes->data(boxes->index(0), statusRole).toInt(), int(BoxCheckStatus::Approved));
         // The confirmed block is not a problem anymore.
-        QCOMPARE(m_controller->scopedPendingFixCount(), 1);
+        QCOMPARE(m_controller->scopedRemedyCount(), 1);
 
         m_controller->revertBlockApproval();
         QCOMPARE(boxes->data(boxes->index(0), statusRole).toInt(), int(BoxCheckStatus::Mismatch));
         // The model's verdict is back: the block is a problem again.
-        QCOMPARE(m_controller->scopedPendingFixCount(), 2);
+        QCOMPARE(m_controller->scopedRemedyCount(), 2);
     }
 
     // The operator's rhythm (ADR 186): approving a block moves on to the next
@@ -3193,7 +3208,7 @@ private slots:
         recognizePage(*m_controller);
         m_controller->checkEnabledBlocksOnPage();
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
-        QCOMPARE(m_controller->scopedPendingFixCount(), 2);
+        QCOMPARE(m_controller->scopedRemedyCount(), 2);
 
         m_controller->setSelectedBoxIndex(0);
         m_controller->approveSelectedBlockAndSelectNext();

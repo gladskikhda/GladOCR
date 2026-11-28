@@ -54,13 +54,11 @@ void AvailabilityPresenter::refresh(const Revisions &revisions)
         currentPageRecognitionMode(),
         currentPageVerification(),
         selectedPageCount(),
-        scopedPendingFixCount(),
-        scopedReadBlockCount(),
+        scopedRemedyCount(),
         scopeHasResults(),
         scopeRecognitionHasResults(),
         scopeCheckHasResults(),
         scopeFixHasResults(),
-        scopeReadHasResults(),
     };
     if (current == m_flags)
         return;
@@ -140,26 +138,9 @@ int AvailabilityPresenter::selectedPageCount() const
     return m_deps.pageModel.selectedCount();
 }
 
-int AvailabilityPresenter::scopedPendingFixCount() const
+int AvailabilityPresenter::scopedRemedyCount() const
 {
-    int total = 0;
-    for (const int pageIndex : scopePages()) {
-        if (!m_deps.document.isValidIndex(pageIndex))
-            continue;
-        const DocumentPage &page = m_deps.document.page(pageIndex);
-        if (!page.recognized || page.result.pages.isEmpty())
-            continue;
-        total += PageStatus::pendingFixCount(page.result.pages.first());
-    }
-    return total;
-}
-
-int AvailabilityPresenter::scopedReadBlockCount() const
-{
-    // The blocks the read would take right now (ADR 311): the same work list
-    // the queue picks up, so the number on the button is the number of
-    // requests the run makes.
-    return m_deps.workList.readBlocks(scopePages()).size();
+    return m_deps.workList.remedyBlocks(scopePages()).size();
 }
 
 bool AvailabilityPresenter::scopeHasResults() const
@@ -184,11 +165,6 @@ bool AvailabilityPresenter::scopeCheckHasResults() const
 bool AvailabilityPresenter::scopeFixHasResults() const
 {
     return m_deps.workList.hasRemedyResults(scopePages());
-}
-
-bool AvailabilityPresenter::scopeReadHasResults() const
-{
-    return m_deps.workList.hasReadResults(scopePages());
 }
 
 bool AvailabilityPresenter::scopeVerificationSupported() const
