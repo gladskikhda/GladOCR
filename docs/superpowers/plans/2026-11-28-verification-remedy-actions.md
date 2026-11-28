@@ -1482,13 +1482,6 @@ The first row carries the title, the bulk actions of the check scope and the cou
                 }
             }
             Item { Layout.fillWidth: true }
-            LLOLabel {
-                font.pixelSize: Theme.footnoteSize
-                color: Theme.helpColor
-                text: qsTr("Selected %1 of %2")
-                      .arg(Verification.blockModel.enabledCount)
-                      .arg(Verification.blockModel.totalCount)
-            }
         }
 ```
 
@@ -1561,9 +1554,16 @@ The second row carries the bulk actions of the action column:
 
 (the numbers `1` and `2` are `BlockRemedyAction::Fix` and `::Read`; the enum travels to QML as the index of the segment.)
 
-the counters under the table:
+the counters under the table — the counters of both columns, side by side:
 
 ```qml
+            LLOLabel {
+                font.pixelSize: Theme.footnoteSize
+                color: Theme.helpColor
+                text: qsTr("Selected %1 of %2")
+                      .arg(Verification.blockModel.enabledCount)
+                      .arg(Verification.blockModel.totalCount)
+            }
             LLOLabel {
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
