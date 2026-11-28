@@ -151,6 +151,9 @@ class AppController : public QObject
     // The blocks the remedy would take over the scope (ADR 345): the number
     // of requests the run makes.
     Q_PROPERTY(int scopedRemedyCount READ scopedRemedyCount NOTIFY availabilityChanged)
+    // The blocks of the scope that wait for a remedy, the types marked
+    // «Ничего» included: the toolbar's tooltip needs both numbers.
+    Q_PROPERTY(int scopedPendingCount READ scopedPendingCount NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeHasResults READ scopeHasResults NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeVerificationSupported READ scopeVerificationSupported NOTIFY availabilityChanged)
     Q_PROPERTY(bool scopeBlocksRecognitionSupported READ scopeBlocksRecognitionSupported NOTIFY availabilityChanged)
@@ -305,6 +308,7 @@ public:
     int currentPageRotation() const;
     int selectedPageCount() const { return m_availability.selectedPageCount(); }
     int scopedRemedyCount() const { return m_availability.scopedRemedyCount(); }
+    int scopedPendingCount() const { return m_availability.scopedPendingCount(); }
     bool scopeHasResults() const { return m_availability.scopeHasResults(); }
     bool scopeVerificationSupported() const { return m_availability.scopeVerificationSupported(); }
     bool scopeBlocksRecognitionSupported() const { return m_availability.scopeBlocksRecognitionSupported(); }

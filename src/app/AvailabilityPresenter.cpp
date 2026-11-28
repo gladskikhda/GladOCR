@@ -38,6 +38,10 @@ void AvailabilityPresenter::refresh(const Revisions &revisions)
         return;
     m_fingerprint = fingerprint;
 
+    // The work and the waiting blocks come from the same collection, and
+    // the collection costs a scan of the scope: it runs once.
+    const BlockWorkList::RemedyWork remedyWork = m_deps.workList.remedyBlocks(scopePages());
+
     const Flags current{
         pageVerificationSupported(),
         allPageVerificationSupported(),
@@ -54,7 +58,8 @@ void AvailabilityPresenter::refresh(const Revisions &revisions)
         currentPageRecognitionMode(),
         currentPageVerification(),
         selectedPageCount(),
-        scopedRemedyCount(),
+        remedyWork.size(),
+        remedyWork.pending,
         scopeHasResults(),
         scopeRecognitionHasResults(),
         scopeCheckHasResults(),
@@ -141,6 +146,11 @@ int AvailabilityPresenter::selectedPageCount() const
 int AvailabilityPresenter::scopedRemedyCount() const
 {
     return m_deps.workList.remedyBlocks(scopePages()).size();
+}
+
+int AvailabilityPresenter::scopedPendingCount() const
+{
+    return m_deps.workList.remedyBlocks(scopePages()).pending;
 }
 
 bool AvailabilityPresenter::scopeHasResults() const

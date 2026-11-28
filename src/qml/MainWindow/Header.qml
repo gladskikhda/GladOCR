@@ -327,8 +327,12 @@ ToolBar {
                                 return qsTr("Stop the remedy")
                             if (Controller.scopedRemedyCount === 0 && Controller.scopeFixHasResults)
                                 return qsTr("Redo the remedy on the selected pages")
-                            if (Controller.scopedRemedyCount === 0)
+                            if (Controller.scopedRemedyCount === 0 && Controller.scopedPendingCount > 0)
+                                return qsTr("These types are set to «Nothing»")
+                            if (Controller.scopedRemedyCount === 0 && !Controller.scopeCheckHasResults)
                                 return qsTr("Check the pages first")
+                            if (Controller.scopedRemedyCount === 0)
+                                return qsTr("Nothing in the scope waits for a remedy")
                             return qsTr("Fix and read the blocks that wait for a remedy, as the settings say")
                         }
                         onClicked: {
@@ -556,8 +560,8 @@ ToolBar {
             const n = Controller.selectedPageCount
             const all = n === 0 || n === Controller.pageCount
             title = qsTr("Fix?")
-            prompt = all ? qsTr("Some of the blocks on every page are already fixed. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?")
-                         : qsTr("Some of the blocks on the selected pages are already fixed. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?")
+            prompt = all ? qsTr("Some of the blocks on every page are already remedied. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?")
+                         : qsTr("Some of the blocks on the selected pages are already remedied. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?")
             open()
         }
 

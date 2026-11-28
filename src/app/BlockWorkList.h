@@ -38,6 +38,9 @@ public:
     struct RemedyWork {
         QList<Task> fix;
         QList<Task> read;
+        // The blocks that wait for a remedy, the types marked «Ничего»
+        // included: the badge counts the work, this counts the waiting.
+        int pending = 0;
         bool isEmpty() const { return fix.isEmpty() && read.isEmpty(); }
         int size() const { return fix.size() + read.size(); }
     };

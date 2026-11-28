@@ -105,8 +105,13 @@ BlockWorkList::RemedyWork BlockWorkList::remedyBlocks(const QList<int> &pages, b
             // The block waits for a remedy: the decision rejected it and
             // nobody has answered it yet. The redo takes the answered ones
             // too.
-            if (!BoxTransitions::needsFix(box) && (!includeAnswered || box.fixStatus == BoxFixStatus::None))
+            const bool waits = BoxTransitions::needsFix(box);
+            if (!waits && (!includeAnswered || box.fixStatus == BoxFixStatus::None))
                 continue;
+            // The waiting blocks count whatever the action of their type: the
+            // badge counts the work, the tooltip counts the waiting.
+            if (waits)
+                ++work.pending;
             switch (m_deps.verification.actionFor(box.label)) {
             case BlockRemedyAction::Fix:
                 work.fix.append({page, i});

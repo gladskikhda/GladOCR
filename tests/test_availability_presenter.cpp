@@ -59,6 +59,7 @@ public:
     AvailabilityPresenter &presenter() { return *m_presenter; }
     PageListModel &pageModel() { return *m_pageModel; }
     DocumentModel &document() { return *m_document; }
+    VerificationPromptStore &verification() { return *m_verification; }
     void setCurrentPage(int index) { m_currentPage = index; }
 
 private:
@@ -179,6 +180,63 @@ private slots:
         fixture.document().page(index).result.pages = {page};
 
         QCOMPARE(fixture.presenter().scopedRemedyCount(), 1);
+    }
+
+    // The pending count is the blocks that wait whatever the action of their
+    // type: a type marked «Ничего» waits too — the remedy does not touch it,
+    // so the work is empty while the waiting is not. The tooltip needs both
+    // numbers to tell why the button is off.
+    void thePendingCountCountsTheNothingTypes()
+    {
+        AvailabilityFixture fixture(m_dir);
+        makeRejectedPage(fixture, 2);
+        fixture.pageModel().appendPages(1);
+        fixture.pageModel().selectSingle(0);
+        fixture.presenter().refresh({1, 0, 1, 0});
+
+        QCOMPARE(fixture.presenter().scopedRemedyCount(), 2);
+        QCOMPARE(fixture.presenter().scopedPendingCount(), 2);
+
+        auto *model = qobject_cast<VerificationBlocksModel *>(fixture.verification().blockModel());
+        QVERIFY(model);
+        const int row = model->rowOfType(QStringLiteral("text"));
+        QVERIFY(row >= 0);
+        model->setAction(row, int(BlockRemedyAction::Nothing));
+        fixture.presenter().refresh({1, 0, 1, 1});
+
+        // The work is empty — the remedy takes nothing — but the two blocks
+        // still wait, so the pending count keeps them.
+        QCOMPARE(fixture.presenter().scopedRemedyCount(), 0);
+        QCOMPARE(fixture.presenter().scopedPendingCount(), 2);
+    }
+
+    // The pending count is announced on its own: the settings can leave the
+    // waiting blocks alone, so the work stays empty while the waiting drops
+    // — the tooltip has to follow it.
+    void thePendingCountIsAnnounced()
+    {
+        AvailabilityFixture fixture(m_dir);
+        makeRejectedPage(fixture, 1);
+        fixture.pageModel().appendPages(1);
+        fixture.pageModel().selectSingle(0);
+
+        auto *model = qobject_cast<VerificationBlocksModel *>(fixture.verification().blockModel());
+        QVERIFY(model);
+        const int row = model->rowOfType(QStringLiteral("text"));
+        QVERIFY(row >= 0);
+        model->setAction(row, int(BlockRemedyAction::Nothing));
+        fixture.presenter().refresh({1, 0, 1, 1});
+        QCOMPARE(fixture.presenter().scopedRemedyCount(), 0);
+        QCOMPARE(fixture.presenter().scopedPendingCount(), 1);
+
+        // The remedy answers the block: it waits for the operator now.
+        fixture.document().page(0).result.pages.first().boxes[0].fixStatus = BoxFixStatus::NotNeeded;
+
+        QSignalSpy spy(&fixture.presenter(), &AvailabilityPresenter::changed);
+        fixture.presenter().refresh({2, 0, 1, 1});
+
+        QCOMPARE(fixture.presenter().scopedPendingCount(), 0);
+        QCOMPARE(spy.count(), 1);
     }
 };
 

@@ -67,6 +67,9 @@ public:
     // The blocks the remedy would take right now (ADR 345): the rejected
     // blocks whose type the remedy touches, both legs together.
     int scopedRemedyCount() const;
+    // The blocks of the scope that wait for a remedy, the types marked
+    // «Ничего» included: the badge counts the work, this counts the waiting.
+    int scopedPendingCount() const;
     bool scopeHasResults() const;
     // What the scope already carries for each task (the re-run
     // confirmations): the finished work a re-run would rewrite.
@@ -108,6 +111,10 @@ private:
         // so a scope that swaps one page for another announces the new
         // number — the count is the only thing that changes then.
         int scopedRemedyBlocks = 0;
+        // The blocks that wait for a remedy whatever their type's action: the
+        // tooltip's third reason — the button is off because the settings
+        // leave the pending blocks alone.
+        int scopedPendingBlocks = 0;
         bool scopeHasResults = false;
         bool scopeRecognitionResults = false;
         bool scopeCheckResults = false;
