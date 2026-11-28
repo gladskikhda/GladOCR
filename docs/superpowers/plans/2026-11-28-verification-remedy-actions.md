@@ -1837,6 +1837,11 @@ void AutoFixStage::start(const AutoPipelineStage::Scope &pages)
 
 `stop()` stays as it is: it stops the queue, and the queue drops the leg that had not started (Task 4).
 
+Two details of the stage that the plan does not leave open — decide them, do not leave them half-done:
+
+- **the staleness guard.** The handler of today ignores the signal while the queue is running (`if (m_queue.active()) return;` — the signal belongs to the queue, not to this stage: the stage before this one ends its run while this one has already started its own). Keep an equivalent guard for `remedyFinished`, or say in the report why it is no longer needed.
+- **the progress of the stage must span both legs.** The queue's `progressDone()` / `progressTotal()` belong to the run in flight, and the remedy is two runs — the bar of the pipeline must not restart at the leg boundary. The stage knows both lists (the work it collected); the honest total is the size of both legs, and the done is the finished leg plus the progress of the one in flight. If the queue is the better place for it (it owns the plan of the legs, ADR 344), put it there and say so in the report.
+
 - [ ] **Step 2: Build and run the pipeline suite**
 
 ```bat
