@@ -1899,7 +1899,7 @@ git commit -m "feat: the automatic pipeline follows the action of the type"
 The scope read is gone from the header: the toolbar no longer offers «Распознать (LLM)», and the remedy's read leg takes the blocks of the types marked «Перечитать» out of the same work list as the fixer. The machinery of the old scope read — the work list that fed it and the predicate that collected it — now has no production caller: only its own tests keep it alive.
 
 **Files:**
-- Modify: `src/app/BlockWorkList.h`, `src/app/BlockWorkList.cpp` (`readBlocks()`, `hasReadResults()`)
+- Modify: `src/app/BlockWorkList.h`, `src/app/BlockWorkList.cpp` (`readBlocks()`, `hasReadResults()`, and `pageCheckStarted()` — the last one died with `readBlocks()`, its only caller)
 - Modify: `src/app/DocumentModel.h`, `src/app/DocumentModel.cpp` (`PageStatus::readableBoxes()`)
 - Modify: the test files that cover them (`tests/test_verification_queue.cpp`, `tests/test_app_import.cpp`, `tests/test_page_status.cpp` — whichever of them actually call them)
 
@@ -1911,14 +1911,14 @@ The scope read is gone from the header: the toolbar no longer offers «Расп�
 
 ```bat
 cd C:\Users\gladskih\Documents\GitHub\LLocr
-git grep -n "readBlocks\|hasReadResults\|readableBoxes" -- src tests
+git grep -n "readBlocks\|hasReadResults\|readableBoxes\|pageCheckStarted" -- src tests
 ```
 
 Expected: every hit is either the definition itself or a call from a test. If a hit in `src/` is a real production caller (not the definition), **stop** and report NEEDS_CONTEXT with the file:line — do not remove a function that is still used.
 
 - [ ] **Step 2: Remove the dead code**
 
-Delete `BlockWorkList::readBlocks()` and `BlockWorkList::hasReadResults()` (the declarations in the header and the definitions in the .cpp), and `PageStatus::readableBoxes()` if step 1 confirmed it has no production caller. Remove the tests that only covered them — the slots of `tests/test_verification_queue.cpp` that describe the read work list of an unchecked page ("the read takes every text box of an unchecked page" and its neighbours) — and adjust the slots in `tests/test_app_import.cpp` that called them. Keep every test that exercises the *remedy's* read leg: those go through `remedyScopeBlocks()` and the settings, not through the removed work list.
+Delete `BlockWorkList::readBlocks()` and `BlockWorkList::hasReadResults()` (the declarations in the header and the definitions in the .cpp), and `PageStatus::readableBoxes()` if step 1 confirmed it has no production caller. `BlockWorkList::pageCheckStarted()` goes with them: its only caller was `readBlocks()`, so after the removal it has no caller at all — it belongs to the same dead machinery, and the ADR 322 that names it is corrected in Task 10. Remove the tests that only covered them — the slots of `tests/test_verification_queue.cpp` that describe the read work list of an unchecked page ("the read takes every text box of an unchecked page" and its neighbours) — and adjust the slots in `tests/test_app_import.cpp` that called them. Keep every test that exercises the *remedy's* read leg: those go through `remedyScopeBlocks()` and the settings, not through the removed work list.
 
 - [ ] **Step 3: Let the compiler point at what you missed**
 
@@ -1994,6 +1994,8 @@ In `docs/07-glossary.md` (and the Russian mirror), four new entries after ADR 34
   runs the fix leg and the read leg, and the deciding check that follows
   judges the result.
 ```
+
+ADR 322 names `BlockWorkList::pageCheckStarted` as the predicate of the checked rule; Task 9 removed that function with the rest of the scope read, so the sentence must be corrected — the rule it describes now lives in the remedy's work list (the blocks the decision rejected).
 
 - [ ] **Step 2: The task document**
 
