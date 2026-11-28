@@ -26,6 +26,22 @@ public:
         int box;
     };
 
+    // The protocol of a leg of the remedy (ADR 344): the fix corrects the
+    // candidate, the read writes the block from the image.
+    enum class RemedyLeg {
+        Fix,
+        Read,
+    };
+
+    // The remedy work: the blocks the fix protocol takes and the blocks the
+    // read protocol takes (ADR 343).
+    struct RemedyWork {
+        QList<Task> fix;
+        QList<Task> read;
+        bool isEmpty() const { return fix.isEmpty() && read.isEmpty(); }
+        int size() const { return fix.size() + read.size(); }
+    };
+
     // Which block types a pass handles. Empty — every type. A stage that
     // reads only some types narrows the collection with it (ADR 257).
     using TypeFilter = std::function<bool(const QString &blockType)>;
@@ -49,6 +65,12 @@ public:
     // The blocks the fixer still has to answer (ADR 188): the decision model
     // left them open and the fixer has not looked at this candidate yet.
     QList<Task> fixableBlocks(const QList<int> &pages, const TypeFilter &filter = {}) const;
+    // The blocks the remedy takes over the scope, split by the action of
+    // their type: the fix protocol for one list, the read protocol for the
+    // other, nothing for the type the operator left alone (ADR 343). With
+    // includeAnswered the blocks the remedy has already answered come back
+    // too — the shape of the redo.
+    RemedyWork remedyBlocks(const QList<int> &pages, bool includeAnswered = false) const;
     // The statuses that ask for a re-run: the decision stage rejected the
     // text (Mismatch), the block could not be transcribed (Review) or the
     // formula's syntax was rejected (ADR 194).

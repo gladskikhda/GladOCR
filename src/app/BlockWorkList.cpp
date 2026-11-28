@@ -2,6 +2,7 @@
 
 #include "app/VerificationPromptStore.h"
 #include "config/RequestProfileStore.h"
+#include "core/BlockRemedyAction.h"
 #include "core/BoxTransitions.h"
 #include "parsers/BlockStyle.h"
 
@@ -85,6 +86,40 @@ QList<BlockWorkList::Task> BlockWorkList::fixableBlocks(const QList<int> &pages,
         }
     }
     return tasks;
+}
+
+BlockWorkList::RemedyWork BlockWorkList::remedyBlocks(const QList<int> &pages, bool includeAnswered) const
+{
+    RemedyWork work;
+    for (const int page : pages) {
+        if (!m_deps.document.isValidIndex(page))
+            continue;
+        const DocumentPage &docPage = m_deps.document.page(page);
+        if (!docPage.recognized || docPage.result.pages.isEmpty())
+            continue;
+        const OcrPage &ocrPage = docPage.result.pages.first();
+        for (int i = 0; i < ocrPage.boxes.size(); ++i) {
+            const BoundingBox &box = ocrPage.boxes.at(i);
+            if (userOwned(box))
+                continue;
+            // The block waits for a remedy: the decision rejected it and
+            // nobody has answered it yet. The redo takes the answered ones
+            // too.
+            if (!BoxTransitions::needsFix(box) && (!includeAnswered || box.fixStatus == BoxFixStatus::None))
+                continue;
+            switch (m_deps.verification.actionFor(box.label)) {
+            case BlockRemedyAction::Fix:
+                work.fix.append({page, i});
+                break;
+            case BlockRemedyAction::Read:
+                work.read.append({page, i});
+                break;
+            case BlockRemedyAction::Nothing:
+                break;
+            }
+        }
+    }
+    return work;
 }
 
 QList<BlockWorkList::Task> BlockWorkList::problemBlocks(const QList<int> &pages) const

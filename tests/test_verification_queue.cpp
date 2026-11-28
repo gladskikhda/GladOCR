@@ -378,7 +378,89 @@ private slots:
         applyReasoningBudget(parameters, CheckRequest::FixProtocol::FullBlock, store, *settings);
         QCOMPARE(parameterValue(parameters, QLatin1String(kReasoningBudgetParameter)), -1);
     }
+
+    void theRemedyIsSplitByTheActionOfTheType();
+    void aTypeTheOperatorLeftAloneIsNotRemedied();
+    void theRemedyOfAnUncheckedTypeStays();
+    void theRedoWidensTheRemedy();
 };
+
+// The remedy of a block follows the action of its type: the fix protocol for
+// one list, the read protocol for the other (ADR 343).
+void TestVerificationQueue::theRemedyIsSplitByTheActionOfTheType()
+{
+    QueueFixture fixture(m_dir);
+    auto *model = qobject_cast<VerificationBlocksModel *>(fixture.verification().blockModel());
+    QVERIFY(model);
+    model->setAction(model->rowOfType(QStringLiteral("text")), int(BlockRemedyAction::Read));
+
+    BoundingBox mismatch = textBox(QStringLiteral("text"), QStringLiteral("wrong"));
+    mismatch.checkStatus = BoxCheckStatus::Mismatch;
+    BoundingBox other = textBox(QStringLiteral("title"), QStringLiteral("heading"));
+    other.checkStatus = BoxCheckStatus::Mismatch;
+    makeDocument(fixture.document(), {mismatch, other});
+
+    const auto work = fixture.workList().remedyBlocks({0});
+    QCOMPARE(work.read.size(), 1);
+    QCOMPARE(work.read.first().box, 0);
+    QCOMPARE(work.fix.size(), 1);
+    QCOMPARE(work.fix.first().box, 1);
+    QCOMPARE(work.size(), 2);
+}
+
+// The type the operator left alone is in neither list: the remedy does not
+// touch it (ADR 343).
+void TestVerificationQueue::aTypeTheOperatorLeftAloneIsNotRemedied()
+{
+    QueueFixture fixture(m_dir);
+    auto *model = qobject_cast<VerificationBlocksModel *>(fixture.verification().blockModel());
+    QVERIFY(model);
+    model->setAction(model->rowOfType(QStringLiteral("text")), int(BlockRemedyAction::Nothing));
+
+    BoundingBox mismatch = textBox(QStringLiteral("text"), QStringLiteral("wrong"));
+    mismatch.checkStatus = BoxCheckStatus::Mismatch;
+    makeDocument(fixture.document(), {mismatch});
+
+    const auto work = fixture.workList().remedyBlocks({0});
+    QVERIFY(work.isEmpty());
+    QCOMPARE(work.size(), 0);
+}
+
+// The action is the rule of the remedy; the check scope is a rule of the
+// check. A type the operator took off the check is still remedied.
+void TestVerificationQueue::theRemedyOfAnUncheckedTypeStays()
+{
+    QueueFixture fixture(m_dir);
+    auto *model = qobject_cast<VerificationBlocksModel *>(fixture.verification().blockModel());
+    QVERIFY(model);
+    model->setEnabled(model->rowOfType(QStringLiteral("text")), false);
+
+    BoundingBox mismatch = textBox(QStringLiteral("text"), QStringLiteral("wrong"));
+    mismatch.checkStatus = BoxCheckStatus::Mismatch;
+    makeDocument(fixture.document(), {mismatch});
+
+    const auto work = fixture.workList().remedyBlocks({0});
+    QCOMPARE(work.fix.size(), 1);
+}
+
+// The redo takes the blocks the remedy has already answered too.
+void TestVerificationQueue::theRedoWidensTheRemedy()
+{
+    QueueFixture fixture(m_dir);
+
+    BoundingBox mismatch = textBox(QStringLiteral("text"), QStringLiteral("wrong"));
+    mismatch.checkStatus = BoxCheckStatus::Mismatch;
+    BoundingBox answered = textBox(QStringLiteral("title"), QStringLiteral("fixed"));
+    answered.checkStatus = BoxCheckStatus::Mismatch;
+    answered.fixStatus = BoxFixStatus::Fixed;
+    // The fixer left its correction: the judged layer is the correction now,
+    // so the block waits for the check and not for another remedy.
+    answered.correctedText = QStringLiteral("corrected");
+    makeDocument(fixture.document(), {mismatch, answered});
+
+    QCOMPARE(fixture.workList().remedyBlocks({0}).size(), 1);
+    QCOMPARE(fixture.workList().remedyBlocks({0}, true).size(), 2);
+}
 
 QTEST_MAIN(TestVerificationQueue)
 #include "test_verification_queue.moc"
