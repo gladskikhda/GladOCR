@@ -618,6 +618,13 @@ void TestAutoPipeline::theRemedyStageRunsBothLegs()
 
     AutoFixStage stage(fixture.remedyQueue(), fixture.workList(), [] { return true; });
     QSignalSpy finishedSpy(&stage, &AutoPipelineStage::finished);
+    // The leg that is in flight: the read one has to be there, or the whole
+    // work went through the fix leg.
+    bool readLegRan = false;
+    QObject::connect(&fixture.remedyQueue(), &BlockQueue::stateChanged, &fixture.remedyQueue(), [&]() {
+        if (fixture.remedyQueue().readActive())
+            readLegRan = true;
+    });
 
     QVERIFY(stage.skipReason({0}).isEmpty());  // there is work for the remedy
     stage.start({0});
@@ -627,6 +634,7 @@ void TestAutoPipeline::theRemedyStageRunsBothLegs()
     QCOMPARE(stage.progressTotal(), 2);
 
     QTRY_COMPARE_WITH_TIMEOUT(finishedSpy.count(), 1, 2000);
+    QVERIFY(readLegRan);
     QCOMPARE(stage.progressDone(), 2);
 }
 

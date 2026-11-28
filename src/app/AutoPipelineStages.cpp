@@ -223,6 +223,13 @@ AutoFixStage::AutoFixStage(RemedyQueue &queue, BlockWorkList &workList, AutoVeri
         if (m_queue.active())
             return;
         m_running = false;
+        // A remedy that ends with blocks unanswered is not a finished remedy:
+        // a leg that could not start leaves its blocks behind, and a stopped
+        // remedy leaves the blocks of the leg that was running.
+        if (m_queue.remedyProgressDone() < m_queue.remedyProgressTotal()) {
+            emit failed(stageMessage(QStringLiteral("The remedy did not finish: a leg did not run to the end")));
+            return;
+        }
         emit finished();
     });
 }

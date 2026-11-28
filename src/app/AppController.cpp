@@ -1506,6 +1506,10 @@ void AppController::wireBlockQueue(BlockQueue &queue)
         m_checkFinished = false;
         m_progressQueue = q;
     });
+    // The remedy queue finishes once per leg: its own handler (connected in
+    // the queue's constructor, and Qt calls the slots in connection order)
+    // starts the next leg before this listener sees the signal — the flag is
+    // set after the last leg only.
     connect(&queue, &BlockQueue::finished, this, [q, this]() {
         if (!q->active())
             m_checkFinished = q->finishedFlag();

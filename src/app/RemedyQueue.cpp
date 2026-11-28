@@ -58,8 +58,8 @@ RemedyQueue::RemedyQueue(Deps deps, QObject *parent)
             m_remedyDone += answered;
             if (startNextLeg())
                 return;
-            // The leg that did not start answered nothing: its blocks stay
-            // outside the count of the remedy.
+            // The queue's counter still holds the ended leg: without the
+            // rollback the remedy would count it twice.
             m_remedyDone -= answered;
         }
         m_legs.reset();
