@@ -2031,7 +2031,7 @@ clang-format -i src/core/BlockRemedyAction.h src/app/VerificationPromptStore.h s
 "C:\Qt\6.10.3\msvc2022_64\bin\qmllint.exe" src/qml/Settings/VerificationBlocksTab.qml src/qml/Settings/VerificationSection.qml src/qml/MainWindow/Header.qml
 ```
 
-Expected: no complaint. If `clang-format` is not on PATH, it ships with the Qt tools: `C:\Qt\Tools\LLVM\bin\clang-format.exe`.
+Expected: no complaint. `clang-format` is **not installed** on this machine — neither on PATH nor under `C:\Qt\Tools\LLVM\bin` — and it must not be installed without the user's permission. The format gate runs on CI with the same command, so keep the style of the surrounding code by hand (the project's `.clang-format` sits at the repo root: four-space indent, 120-column limit, the brace on its own line).
 
 - [ ] **Step 3: The build after the formatting**
 
