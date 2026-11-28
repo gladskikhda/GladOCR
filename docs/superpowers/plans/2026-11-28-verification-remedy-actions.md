@@ -1934,7 +1934,13 @@ In `docs/07-glossary.md` (and the Russian mirror), four new entries after ADR 34
   stored beside the check scope in `verifyPrompts.json`; its built-in default
   is «Исправить», the behaviour of the day before. The remedy obeys the
   action alone: a type that is off the check is still remedied if its action
-  says so.
+  says so. The head of the table carries the title, the bulk actions of the
+  check column and «Сбросить», the second row the bulk actions of the action
+  column, and both counters stand under the table — the head must fit the
+  window in the shipped language. The page-level «Сбросить» returns the live
+  model to the built-in defaults and does not re-arm the session snapshot, so a
+  Cancel undoes it; the window-level «Сбросить все настройки» re-arms the
+  snapshot and survives a Cancel.
 - **344.** The «Исправить» button of the header does the action of the type:
   the types marked «Исправить» are corrected, the types marked «Перечитать»
   are written from the image, the types marked «Ничего» are left alone. Its
@@ -1956,7 +1962,7 @@ In `docs/09-tasks-and-verification.md`:
 
 - §5 — the read is now the second leg of the remedy, not a scope action of its own: it takes the blocks of the types marked «Перечитать» out of the remedy's work list. The paragraph «Which blocks the read takes» (ADR 311/322) described the scope read that the header no longer offers — rewrite it to the new rule, and drop the rule about an unchecked page (Task 9 removed that code).
 - §9 — the header: «Проверки и AI-коррекция» is now «Проверить» and «Исправить (N+M)»; the read left the header, the block's own buttons stay.
-- §10 — the settings: the table of the two axes, the file `verifyPrompts.json` and its fields (`enabled`, `action`).
+- §10 — the settings: the table of the two axes, the file `verifyPrompts.json` and its fields (`enabled`, `action`). The name column shows the display name of the type; the internal type name (`key_value`, `formula`) is no longer in the UI — the old row's tooltip is gone with the card.
 
 The Russian mirror gets the same three edits.
 
