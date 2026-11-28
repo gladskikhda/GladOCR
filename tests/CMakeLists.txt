@@ -296,6 +296,15 @@ target_link_libraries(test_verification_prompts PRIVATE
 )
 add_test(NAME test_verification_prompts COMMAND test_verification_prompts)
 
+# The plan of a remedy run: the order of the legs (ADR 344).
+qt_add_executable(test_remedy_legs test_remedy_legs.cpp)
+
+target_link_libraries(test_remedy_legs PRIVATE
+    Qt6::Test
+    llocr_app
+)
+add_test(NAME test_remedy_legs COMMAND test_remedy_legs)
+
 # The auto pipeline (ADR 257): the stage contract, the orchestrator and the
 # order the stages run in.
 qt_add_executable(test_auto_pipeline test_auto_pipeline.cpp)

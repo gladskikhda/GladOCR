@@ -340,6 +340,8 @@ qt_add_library(llocr_app STATIC
     app/RecheckQueue.cpp
     app/RemedyQueue.h
     app/RemedyQueue.cpp
+    app/RemedyLegs.h
+    app/RemedyLegs.cpp
     app/CheckController.h
     app/CheckController.cpp
     app/DecisionController.h
