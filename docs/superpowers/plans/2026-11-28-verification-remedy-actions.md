@@ -1997,6 +1997,8 @@ In `docs/07-glossary.md` (and the Russian mirror), four new entries after ADR 34
 
 ADR 322 names `BlockWorkList::pageCheckStarted` as the predicate of the checked rule; Task 9 removed that function with the rest of the scope read, so the sentence must be corrected — the rule it describes now lives in the remedy's work list (the blocks the decision rejected).
 
+ADR 281 describes the verification settings window of the day: the types of blocks were cards with the C++-counted counters (`VerificationPromptStore::blockGroupCounts` — Task 6 removed that property) and the reasoning steps are written as 0/512/1024/1536, while the code says 0/128/256/512 (`src/qml/Settings/VerificationBlocksTab.qml:22`). Correct it in the English text and in the Russian mirror: the types of blocks are one table now, the counters are the two columns under it, and the steps are 0/128/256/512.
+
 - [ ] **Step 2: The task document**
 
 In `docs/09-tasks-and-verification.md`:
