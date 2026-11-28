@@ -2040,6 +2040,8 @@ Translate the new words by hand (the shipped app must not fall back to English):
 | «Nothing in the scope waits for a remedy» | «В области ничто не ждёт лечения» |
 | «Fix and read the blocks that wait for a remedy, as the settings say» | «Исправить и перечитать блоки, ожидающие лечения, — как сказано в настройках» |
 | «Nothing to fix: the blocks in scope do not wait for a remedy» | «Нечего исправлять: блоки в области не ожидают лечения» |
+| «The remedy did not start: the queue refused the work» | «Лечение не началось: очередь отклонила работу» |
+| «The remedy did not finish: a leg did not run to the end» | «Лечение не завершилось: одна из ног не дошла до конца» |
 | the two prompts of the rerun dialog (the wording is in `src/qml/MainWindow/Header.qml` — copy it there, exactly) | see below |
 
 The two prompts of the rerun dialog:
