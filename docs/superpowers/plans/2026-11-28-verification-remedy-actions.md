@@ -2040,7 +2040,14 @@ Translate the new words by hand (the shipped app must not fall back to English):
 | «Nothing in the scope waits for a remedy» | «В области ничто не ждёт лечения» |
 | «Fix and read the blocks that wait for a remedy, as the settings say» | «Исправить и перечитать блоки, ожидающие лечения, — как сказано в настройках» |
 | «Nothing to fix: the blocks in scope do not wait for a remedy» | «Нечего исправлять: блоки в области не ожидают лечения» |
-| the two prompts of the rerun dialog (the wording is in `src/qml/MainWindow/Header.qml` — copy it there, exactly) | «Некоторые блоки на каждой странице уже вылечены. Переделать лечение (оно стирает исправления и повторяет работу над распознанным текстом) или взять только те блоки, которые ещё ждут лечения?» — and the same with «на выбранных страницах» |
+| the two prompts of the rerun dialog (the wording is in `src/qml/MainWindow/Header.qml` — copy it there, exactly) | see below |
+
+The two prompts of the rerun dialog:
+
+| Source | Russian |
+| --- | --- |
+| «Some of the blocks on every page are already remedied. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?» | «Некоторые блоки на каждой странице уже вылечены. Переделать лечение (оно стирает исправления и повторяет работу над распознанным текстом) или взять только те блоки, которые ещё ждут лечения?» |
+| «Some of the blocks on the selected pages are already remedied. Redo the remedy (it erases the corrections and repeats the work over the recognized text) or take only the blocks that still wait for a remedy?» | «Некоторые блоки на выбранных страницах уже вылечены. Переделать лечение (оно стирает исправления и повторяет работу над распознанным текстом) или взять только те блоки, которые ещё ждут лечения?» |
 
 The strings of the removed button stay in the catalog only where they are still used: the block's mini-toolbar keeps «Recognize (LLM)», the four other strings of the removed header button («Recognize the text with a large AI model», «Stop the exact recognition», «Recognize exactly?» and the two read prompts) are used nowhere and `update_translations` drops them — do not look for them in the catalog afterwards.
 
