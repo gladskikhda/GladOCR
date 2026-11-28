@@ -13,9 +13,11 @@
 #include "app/BlockWorkList.h"
 #include "app/DocumentModel.h"
 #include "app/RecheckQueue.h"
+#include "app/RemedyQueue.h"
 #include "app/VerificationPromptStore.h"
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
+#include "core/BlockRemedyAction.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/RuntimeController.h"
 #include "testsettings.h"
@@ -23,6 +25,16 @@
 using namespace llocr;
 
 namespace {
+
+// A block the decision model rejected.
+BoundingBox rejectedBox(const QString &label)
+{
+    BoundingBox box;
+    box.label = label;
+    box.text = QStringLiteral("wrong");
+    box.checkStatus = BoxCheckStatus::Mismatch;
+    return box;
+}
 
 // A stage that records the order and ends when the test tells it to.
 class FakeStage : public AutoPipelineStage
@@ -88,6 +100,7 @@ public:
         m_settings->setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
         m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_settings);
         m_checkProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::BlockRecognition);
+        m_fixProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::Fix);
         m_runtime = std::make_unique<RuntimeController>(*m_settings, *m_launchProfiles);
         m_verification = std::make_unique<VerificationPromptStore>(*m_settings);
         m_document = std::make_unique<DocumentModel>();
@@ -95,24 +108,29 @@ public:
         m_gate.setExternalBusy(layoutIsBusy);
         m_workList = std::make_unique<BlockWorkList>(BlockWorkList::Deps{*m_document, *m_verification, *m_checkProfiles});
         m_queue = std::make_unique<RecheckQueue>(RecheckQueue::Deps{*m_document, m_gate, [](int, int) { return QImage(); }, *m_runtime, *m_checkProfiles});
+        m_remedyQueue = std::make_unique<RemedyQueue>(RemedyQueue::Deps{*m_document, m_gate, [](int, int) { return QImage(); }, *m_runtime, *m_settings, *m_fixProfiles});
     }
 
     RecheckQueue &queue() { return *m_queue; }
+    RemedyQueue &remedyQueue() { return *m_remedyQueue; }
     BlockWorkList &workList() { return *m_workList; }
     DocumentModel &document() { return *m_document; }
+    VerificationPromptStore &verification() { return *m_verification; }
 
 private:
     std::unique_ptr<SettingsStore> m_settings;
     std::unique_ptr<LaunchProfileStore> m_launchProfiles;
     std::unique_ptr<RequestProfileStore> m_checkProfiles;
+    std::unique_ptr<RequestProfileStore> m_fixProfiles;
     std::unique_ptr<RuntimeController> m_runtime;
     std::unique_ptr<VerificationPromptStore> m_verification;
     std::unique_ptr<DocumentModel> m_document;
-    // Declared before the queue: the queue holds a gate reference, so the
+    // Declared before the queues: a queue holds a gate reference, so the
     // gate must outlive it (members are destroyed in reverse order).
     BlockRunGate m_gate;
     std::unique_ptr<BlockWorkList> m_workList;
     std::unique_ptr<RecheckQueue> m_queue;
+    std::unique_ptr<RemedyQueue> m_remedyQueue;
 };
 
 }  // namespace
@@ -156,6 +174,9 @@ private slots:
     void theProgressComesFromTheRunningStage();
     void aRefusedWorkListIsAFailure();
     void aStoppedQueueEndsTheRun();
+    void theRemedyStageRunsBothLegs();
+    void theRemedyStageSkipsTheTypesTheOperatorLeftAlone();
+    void aRefusedRemedyIsAFailure();
 };
 
 void TestAutoPipeline::theStagesRunInOrder()
@@ -578,6 +599,77 @@ void TestAutoPipeline::aStoppedQueueEndsTheRun()
     // The stage heard it and reported: the run moves on and ends.
     QTRY_COMPARE_WITH_TIMEOUT(finishedSpy.count(), 1, 2000);
     QVERIFY(!controller.isRunning());
+}
+
+// The remedy stage runs the remedy: the fix leg and the read leg, one after
+// the other, and the progress of the stage spans both of them (ADR 346).
+void TestAutoPipeline::theRemedyStageRunsBothLegs()
+{
+    QueueFixture fixture(m_dir, false);
+    QVERIFY(fixture.document().appendImage(m_dir.filePath(QStringLiteral("page.png"))));
+    fixture.document().page(0).recognized = true;
+    OcrPage page;
+    page.boxes = {rejectedBox(QStringLiteral("text")), rejectedBox(QStringLiteral("title"))};
+    fixture.document().page(0).result.pages = {page};
+    // The type of the second block is read, the type of the first one fixed.
+    auto *model = qobject_cast<VerificationBlocksModel *>(fixture.verification().blockModel());
+    QVERIFY(model);
+    model->setAction(model->rowOfType(QStringLiteral("title")), int(BlockRemedyAction::Read));
+
+    AutoFixStage stage(fixture.remedyQueue(), fixture.workList(), [] { return true; });
+    QSignalSpy finishedSpy(&stage, &AutoPipelineStage::finished);
+
+    QVERIFY(stage.skipReason({0}).isEmpty());  // there is work for the remedy
+    stage.start({0});
+
+    // The total is the whole remedy: the bar must not shrink when the read
+    // leg takes over from the fix leg.
+    QCOMPARE(stage.progressTotal(), 2);
+
+    QTRY_COMPARE_WITH_TIMEOUT(finishedSpy.count(), 1, 2000);
+    QCOMPARE(stage.progressDone(), 2);
+}
+
+// Every block of the scope belongs to a type the operator left alone: the
+// stage skips itself instead of starting a run that does nothing.
+void TestAutoPipeline::theRemedyStageSkipsTheTypesTheOperatorLeftAlone()
+{
+    QueueFixture fixture(m_dir, false);
+    QVERIFY(fixture.document().appendImage(m_dir.filePath(QStringLiteral("page.png"))));
+    fixture.document().page(0).recognized = true;
+    OcrPage page;
+    page.boxes = {rejectedBox(QStringLiteral("text"))};
+    fixture.document().page(0).result.pages = {page};
+    auto *model = qobject_cast<VerificationBlocksModel *>(fixture.verification().blockModel());
+    QVERIFY(model);
+    model->setAction(model->rowOfType(QStringLiteral("text")), int(BlockRemedyAction::Nothing));
+
+    AutoFixStage stage(fixture.remedyQueue(), fixture.workList(), [] { return true; });
+
+    // The stage skips itself: the pipeline moves on without starting a run.
+    QVERIFY(stage.skipReason({0}).contains(QStringLiteral("Nothing to fix")));
+    QVERIFY(!fixture.remedyQueue().active());
+}
+
+// The queue refused the work: the stage has to say so.
+void TestAutoPipeline::aRefusedRemedyIsAFailure()
+{
+    QueueFixture fixture(m_dir);
+    QVERIFY(fixture.document().appendImage(m_dir.filePath(QStringLiteral("page.png"))));
+    fixture.document().page(0).recognized = true;
+    OcrPage page;
+    page.boxes = {rejectedBox(QStringLiteral("text"))};
+    fixture.document().page(0).result.pages = {page};
+
+    AutoFixStage stage(fixture.remedyQueue(), fixture.workList(), [] { return true; });
+    QSignalSpy failedSpy(&stage, &AutoPipelineStage::failed);
+    QSignalSpy finishedSpy(&stage, &AutoPipelineStage::finished);
+
+    stage.start({0});
+
+    QCOMPARE(finishedSpy.count(), 0);
+    QCOMPARE(failedSpy.count(), 1);
+    QVERIFY(failedSpy.first().first().value<StatusMessage>().text().contains(QStringLiteral("the queue refused the work")));
 }
 
 QTEST_MAIN(TestAutoPipeline)

@@ -214,12 +214,12 @@ int AutoVerificationStage::progressTotal() const
 AutoFixStage::AutoFixStage(RemedyQueue &queue, BlockWorkList &workList, AutoVerificationStage::ModelAvailable modelAvailable, QObject *parent)
     : AutoPipelineStage(QStringLiteral("Fix"), parent), m_queue(queue), m_workList(workList), m_modelAvailable(std::move(modelAvailable))
 {
-    connect(&m_queue, &BlockQueue::finished, this, [this]() {
+    connect(&m_queue, &RemedyQueue::remedyFinished, this, [this]() {
         if (!m_running)
             return;
-        // The signal belongs to the queue, not to this stage: the stage
-        // before this one ends its run while this one has already started
-        // its own. The queue is running again, so the signal is stale.
+        // The signal belongs to the queue, not to this stage: a remedy of
+        // another caller must not end this stage's run. The queue is idle
+        // when the remedy of this stage ends.
         if (m_queue.active())
             return;
         m_running = false;
@@ -231,32 +231,31 @@ QString AutoFixStage::skipReason(const AutoPipelineStage::Scope &pages) const
 {
     if (m_modelAvailable && !m_modelAvailable())
         return stageText(QStringLiteral("No model for this task"));
-    m_cachedWork = m_workList.fixableBlocks(pages);
+    m_cachedWork = m_workList.remedyBlocks(pages);
     m_workCached = true;
     if (m_cachedWork.isEmpty())
         return stageText(QStringLiteral("Nothing to fix"));
     return QString();
 }
 
-QList<BlockWorkList::Task> AutoFixStage::collectedWork(const AutoPipelineStage::Scope &pages)
+BlockWorkList::RemedyWork AutoFixStage::collectedWork(const AutoPipelineStage::Scope &pages)
 {
     if (m_workCached) {
         m_workCached = false;
         return m_cachedWork;
     }
-    return m_workList.fixableBlocks(pages);
+    return m_workList.remedyBlocks(pages);
 }
 
 void AutoFixStage::start(const AutoPipelineStage::Scope &pages)
 {
     m_running = true;
-    const QList<BlockWorkList::Task> work = collectedWork(pages);
-    m_queue.runFix(work);
-    if (!m_queue.active()) {
-        // The queue refused the list: the work was not taken, so the stage
-        // failed — a silent success would leave the blocks uncorrected.
+    const BlockWorkList::RemedyWork work = collectedWork(pages);
+    if (!m_queue.runRemedy(work)) {
+        // The queue refused the work: it was not taken, so the stage failed —
+        // a silent success would leave the blocks unremedied.
         m_running = false;
-        emit failed(stageMessage(QStringLiteral("The fix did not start: the queue refused the work")));
+        emit failed(stageMessage(QStringLiteral("The remedy did not start: the queue refused the work")));
     }
 }
 
@@ -271,12 +270,12 @@ void AutoFixStage::stop()
 
 int AutoFixStage::progressDone() const
 {
-    return m_queue.progressDone();
+    return m_queue.remedyProgressDone();
 }
 
 int AutoFixStage::progressTotal() const
 {
-    return m_queue.progressTotal();
+    return m_queue.remedyProgressTotal();
 }
 
 }  // namespace llocr

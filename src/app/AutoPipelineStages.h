@@ -114,7 +114,8 @@ private:
     QList<BlockWorkList::Task> collectedWork(const AutoPipelineStage::Scope &pages);
 };
 
-// The fix stage: the blocks that wait for the fixer (ADR 188).
+// The remedy stage: the blocks that wait for a remedy, split by the action
+// of their type (ADR 346).
 class AutoFixStage : public AutoPipelineStage
 {
     Q_OBJECT
@@ -135,11 +136,11 @@ private:
     bool m_running = false;
     // The work list collected in skipReason; the run stage asks the reason
     // and starts back to back, so the collection happens once (docs/11 §10).
-    mutable QList<BlockWorkList::Task> m_cachedWork;
+    mutable BlockWorkList::RemedyWork m_cachedWork;
     mutable bool m_workCached = false;
     // The work list of skipReason, or a fresh collection when the stage was
     // started without its reason being asked first.
-    QList<BlockWorkList::Task> collectedWork(const AutoPipelineStage::Scope &pages);
+    BlockWorkList::RemedyWork collectedWork(const AutoPipelineStage::Scope &pages);
 };
 
 }  // namespace llocr

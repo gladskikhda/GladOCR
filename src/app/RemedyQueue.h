@@ -53,6 +53,11 @@ public:
     // (ADR 240, ADR 261).
     bool fixActive() const { return active() && m_protocol == Protocol::Fix; }
     bool readActive() const { return active() && m_protocol == Protocol::Read; }
+    // The progress of the whole remedy, both legs (ADR 344): the numbers of
+    // the run in flight belong to one leg, and the bar of the pipeline must
+    // not restart at the leg boundary.
+    int remedyProgressDone() const;
+    int remedyProgressTotal() const;
 
 signals:
     void blockFixed(int pageIndex, int boxIndex, const llocr::CheckResult &result);
@@ -76,6 +81,10 @@ private:
     // The plan of the run in flight: the legs that are left (ADR 344).
     std::unique_ptr<RemedyLegs> m_legs;
     PrepareTask m_legPrepare;
+    // The progress of the remedy: the size of the whole plan and the blocks
+    // the legs that have ended have answered.
+    int m_remedyTotal = 0;
+    int m_remedyDone = 0;
     // What the read run did with the blocks it read: the reader's answers are
     // the run's output, and the run says how many blocks it rewrote, how many
     // it confirmed and how many it could not read (ADR 261).

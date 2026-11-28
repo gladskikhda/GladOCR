@@ -49,10 +49,19 @@ RemedyQueue::RemedyQueue(Deps deps, QObject *parent)
     connect(this, &BlockQueue::finished, this, [this]() {
         if (!m_legs)
             return;
+        // The leg that has ended is answered: the remedy's progress keeps it,
+        // so the bar does not restart at the leg boundary (ADR 344).
+        const int answered = progressDone();
         // A leg that cannot start ends the remedy: the waiter must not wait
         // for a leg that will never run.
-        if (m_legs->hasNext() && startNextLeg())
-            return;
+        if (m_legs->hasNext()) {
+            m_remedyDone += answered;
+            if (startNextLeg())
+                return;
+            // The leg that did not start answered nothing: its blocks stay
+            // outside the count of the remedy.
+            m_remedyDone -= answered;
+        }
         m_legs.reset();
         emit remedyFinished();
     });
@@ -90,6 +99,8 @@ bool RemedyQueue::runRemedy(const BlockWorkList::RemedyWork &work, const Prepare
         return false;
     m_legs = std::make_unique<RemedyLegs>(work);
     m_legPrepare = prepare;
+    m_remedyTotal = work.size();
+    m_remedyDone = 0;
     if (startNextLeg())
         return true;
     m_legs.reset();
@@ -104,6 +115,16 @@ bool RemedyQueue::startNextLeg()
     if (leg.protocol == BlockWorkList::RemedyLeg::Read)
         return runRead(leg.tasks, m_legPrepare);
     return runFix(leg.tasks, m_legPrepare);
+}
+
+int RemedyQueue::remedyProgressDone() const
+{
+    return m_remedyDone + progressDone();
+}
+
+int RemedyQueue::remedyProgressTotal() const
+{
+    return m_remedyTotal;
 }
 
 bool RemedyQueue::requestBusy() const
