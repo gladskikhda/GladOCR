@@ -16,14 +16,6 @@ bool userOwned(const BoundingBox &box)
 {
     return BoxTransitions::userOwned(box);
 }
-// The decision model's verdict on the block: on either layer. A stored
-// correction does not take the text layer's verdict away — the check has
-// answered the block either way (ADR 311).
-bool verdictGiven(const BoundingBox &box)
-{
-    const auto verdict = [](BoxCheckStatus status) { return status == BoxCheckStatus::Ok || status == BoxCheckStatus::Mismatch || status == BoxCheckStatus::Review; };
-    return verdict(box.checkStatus) || verdict(box.correctedCheckStatus);
-}
 
 }  // namespace
 
@@ -141,30 +133,6 @@ QList<BlockWorkList::Task> BlockWorkList::problemBlocks(const QList<int> &pages)
         }
     }
     return tasks;
-}
-
-bool BlockWorkList::pageCheckStarted(int pageIndex) const
-{
-    if (!m_deps.document.isValidIndex(pageIndex))
-        return false;
-    const DocumentPage &docPage = m_deps.document.page(pageIndex);
-    if (!docPage.recognized || docPage.result.pages.isEmpty())
-        return false;
-    for (const BoundingBox &box : std::as_const(docPage.result.pages.first().boxes)) {
-        if (!m_deps.verification.isTypeEnabled(box.label) && !box.duplicateSuspect)
-            continue;
-        // The block the user owns is not the checker's business, and a
-        // formula with broken LaTeX is never asked about (ADR 194).
-        if (userOwned(box))
-            continue;
-        if (BoxTransitions::effectiveCheckStatus(box) == BoxCheckStatus::InvalidSyntax)
-            continue;
-        if (BoxTransitions::effectiveText(box).isEmpty())
-            continue;
-        if (verdictGiven(box))
-            return true;
-    }
-    return false;
 }
 
 QList<BlockWorkList::Task> BlockWorkList::reRecognizableBlocks(const QList<int> &pages, const TypeFilter &filter) const
