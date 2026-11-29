@@ -1818,14 +1818,17 @@ appendix at the end of this file.
   `SegmentedToggle` («Выкл»/«Низкое»/«Среднее»/«Высокое») over the same stored
   token counts (`check/fixReasoningBudgetTokens`,
   `check/readReasoningBudgetTokens`, `reasoningBudgetSteps` 0/128/256/512 —
-  see ADR 268); explanations moved to `docs/04-components.md`; the block types
-  are one table now — the type, the check scope, the action (ADR 343) — and
-  the two counters stand under it («Выбрано N из M» and «Исправить N ·
-  Перечитать M · Ничего K»); «Equations» and «Formulas» are one «Формулы»
-  item (`VerificationPromptStore::canonicalType`, math labels via
+  see ADR 268); explanations moved to `docs/04-components.md`; block types are
+  cards with C++-counted counters (`VerificationPromptStore::blockGroupCounts`);
+  «Equations» and «Formulas» are one «Формулы» item
+  (`VerificationPromptStore::canonicalType`, math labels via
   `LatexText::isMathLabel`, aliases mapped in `labels.json`);
-  `BlockNames.hintMap` is deleted; the table keeps its natural height inside
-  the scroll view; window 720×640.
+  `BlockNames.hintMap` is deleted; lists keep natural height inside the cards;
+  window 720×640. (Amended by ADR 343: the block types are one table now — the
+  type, the check scope, the action — and the two counters stand under it
+  («Выбрано N из M» and «Исправить N · Перечитать M · Ничего K»); the table
+  keeps its natural height inside the scroll view. The four budget steps are
+  0 / 128 / 256 / 512, not the 0 / 512 / 1024 / 1536 named before.)
 - **282.** The runtime settings window: the connection mode is a
   `SegmentedToggle` (stored key `provider/mode` unchanged), one «Показать»
   checkbox reveals every key field of the External section
@@ -2265,17 +2268,19 @@ appendix at the end of this file.
   nothing on the screen to explain it, and the operator who has seen
   «Проверка закончена» reads the big number as nonsense. Now the branch keys
   on the check's **first** answer: one verdict on a block the check could
-  ask about puts the page under the checked rule. The rule itself lives in
-  the remedy's work list (`BlockWorkList::remedyBlocks`): the blocks the
-  decision rejected — the very list the «Исправить» badge counts, so the
-  numbers read as one wherever the check has spoken. The predicate of the
-  day (`BlockWorkList::pageCheckStarted`) is gone with the scope read, and
-  the remedy follows the action of the type (ADR 343). The verdict-less
-  blocks of a stopped check wait for «Проверить» (its «only where not done»
-  collects them) — the reader is not their way back. The same amendment
-  unblocks the scope buttons after their runs: «Распознать блоки» and
-  «Проверить» stay alive when the scope carries their results (the rerun
-  dialog of ADR 291 is the redo path), instead of dying on «no work left».
+  ask about (`BlockWorkList::pageCheckStarted`) puts the page under the
+  checked rule, and the read takes the rejected set — the very list the
+  «Исправить» badge counts, so the two numbers read as one whenever the
+  check has spoken. Only a page without verdicts keeps the every-text-block
+  rule. The verdict-less blocks of a stopped check wait for «Проверить»
+  (its «only where not done» collects them) — the reader is not their way
+  back. The same amendment unblocks the two scope buttons after their runs:
+  «Распознать блоки» and «Проверить» stay alive when the scope carries
+  their results (the rerun dialog of ADR 291 is the redo path), instead of
+  dying on «no work left».
+  (Amended by ADR 344: the scope read is gone — the read is the second leg
+  of the remedy, and the per-page rule with its predicate went with it; the
+  remedy follows the action of the type (ADR 343).)
 
 - **323.** The block panel reads like a text. The panel used to speak the
   model's language: the header carried the raw label of the block

@@ -282,18 +282,19 @@ independent values (ADR 165):
 Header (`MainWindow/Header.qml`, ADR 270/171): «Документ» (project menu,
 import, export), «Целевые страницы» (page-range field + «Авто-проход»),
 «Разметка и OCR» (Разметить / Распознать (OCR)), «Проверки и AI-коррекция»
-(Проверить / Исправить (N+M)), «Настройки». Everything acts on
+(Проверить / Исправить), «Настройки». Everything acts on
 the thumbnail selection (empty selection = whole document).
 
 - «Проверить» runs the decision pass over the scoped blocks
   (`checkScopeEnabledBlocks()`) — verify and fix are separate actions; the
   automatic check/fix switches are gone (ADR 178).
-- «Исправить (N+M)» carries the `scopedRemedyCount` badge (ADR 345) and runs
-  the remedy over the whole scope: the fix leg over the rejected blocks whose
-  type is marked «Исправить», the read leg over the ones marked «Перечитать»
-  (ADR 344). The types marked «Ничего» are left alone. «Распознать (LLM)»
-  left the header — the block's own buttons stay, they are the manual choice
-  (ADR 344).
+- «Исправить» carries the `scopedRemedyCount` badge (ADR 345) — the number in
+  parentheses is the size of the remedy's work list, the fix leg and the read
+  leg together — and runs the remedy over the whole scope: the fix leg over the
+  rejected blocks whose type is marked «Исправить», the read leg over the ones
+  marked «Перечитать» (ADR 344). The types marked «Ничего» are left alone.
+  «Распознать (LLM)» left the header — the block's own buttons stay, they are
+  the manual choice (ADR 344).
 - While a run is active, the started action's button becomes the stop
   control; the mapping is by flags/phases (ADR 171).
 
