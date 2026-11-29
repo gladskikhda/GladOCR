@@ -301,8 +301,8 @@ Every task re-runs over a scope that already carries its results only after
 a three-option question (`RerunConfirmDialog`, ADR 291): «Отмена» /
 «Переделать всё» / «Только где не сделано»; a scope with nothing done starts
 directly. «Только где не сделано» keeps the task's usual work list (blocks
-without text, blocks without a verdict, problem blocks, not-yet-read
-blocks); «Переделать всё» widens it to the done blocks too. Erasure rides
+without text, blocks without a verdict, problem blocks, and the remedy's own
+work list); «Переделать всё» widens it to the done blocks too. Erasure rides
 the run, not the mode: processing a block clears the task's own level of
 the stack and everything above it — recognition erases text, corrections
 and verdicts on arrival (ADR 164), verification erases the judged layer's

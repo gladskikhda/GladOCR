@@ -1298,8 +1298,8 @@ appendix at the end of this file.
   profiles are stripped of the parameter once
   (`ProfileStore::stripUserParameter`). The wire is unchanged.
 - **286.** The verification queue is split into role queues. `BlockWorkList`
-  (`app/BlockWorkList.{h,cpp}`) owns the block collection — the five
-  collectors (unrecognized / enabled / fixable / problem / readable) and the
+  (`app/BlockWorkList.{h,cpp}`) owns the block collection — the collectors
+  (unrecognized / enabled / problem, and the remedy's own work list) and the
   page-level enablement predicates — as pure document queries. `BlockRunGate`
   keeps the block queues one run at a time; the markup pass and a stopped
   request still winding down hold it from the outside. The base `BlockQueue`
@@ -1373,7 +1373,7 @@ appendix at the end of this file.
   red. Amends ADR 261; the run tally («переписано / подтверждено / не
   прочитано») is untouched.
 - **291.** A task that has already run on the scope asks before re-running:
-  the five toolbar buttons (markup, recognition, verify, fix, auto)
+  the six toolbar buttons (markup, recognition, verify, fix, re-read, auto)
   open one dialog — «Отмена» / «Переделать всё» / «Только где не сделано»
   (cancel / redo all / only what's not done) — and a scope with nothing done
   starts directly, so the question appears only where real results would be
@@ -1382,10 +1382,11 @@ appendix at the end of this file.
   `src/qml/Common/RerunConfirmDialog.qml`, and the per-task has-results
   flags ride `AvailabilityPresenter` beside the enablement predicates
   (ADR 286). The modes differ in the work list, not in machinery: SkipDone
-  keeps ADR 286's collectors (unrecognized / enabled), RedoAll widens them to
-  the done blocks too (`reRecognizableBlocks`, `recheckableBlocks`, and the
-  remedy's `remedyBlocks` with the answered blocks included — every block the
-  task can serve, recognized and verdict-carrying included). A user-owned block
+  keeps ADR 286's collectors (unrecognized / enabled / fixable; read narrows
+  to `notReadBlocks` — readable minus read-done), RedoAll widens them to the
+  done blocks too (`reRecognizableBlocks`, `recheckableBlocks`,
+  `refixableBlocks`, `readableBlocks` — every block the task can serve,
+  recognized and verdict-carrying included). A user-owned block
   (Edited/Approved on either layer) is neither re-run nor erased in any
   mode. Erasure follows the stack — a redo erases its own level and
   everything above it: recognition erases on arrival (`ocrResultApplied`
@@ -1405,6 +1406,9 @@ appendix at the end of this file.
   для разметки»), and the recognition/verification/fix stages keep the full
   scope, skipping done blocks through their collectors. Amends ADR 257
   (in part — the markup stage is no longer always from scratch).
+  (Amended by ADR 344: the read button left the header — five buttons; the
+  read's own collectors went with it, and the remedy's work list replaced the
+  fix collectors.)
 - **331.** The reader writes the block, it does not answer a verdict. The read
   protocol's reply is the **block text**: the model writes the block from the
   image alone (ADR 266) and the reply lands whole; the only verdict the reader

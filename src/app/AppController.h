@@ -469,8 +469,8 @@ public slots:
     // The fix pipeline (ADR 163): the selected block through the fix task's
     // OK / FIX / REVIEW protocol.
     Q_INVOKABLE void fixSelectedBlock();
-    // The read task (ADR 259): the selected block, or the same blocks the fix
-    // takes, read from the image by the fix model.
+    // The read task (ADR 259): the selected block, read from the image by the
+    // fix model.
     Q_INVOKABLE void readSelectedBlock();
     // Manual page markup through the layout role (TeleOCR-style two-phase
     // models): the reply replaces the page blocks, the text stays empty until
