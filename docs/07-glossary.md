@@ -1251,7 +1251,9 @@ appendix at the end of this file.
   the toolbar button takes the selected block. Outcomes are its own
   statuses: `Read` / `ReadFixed` / `ReadDamaged`; the auto pipeline (ADR 257)
   still fixes — re-reading is manual. The `\tag{n}` ≡ `(n)` gate rule actually
-  matches now (the old regex read `\t` as a tab).
+  matches now (the old regex read `\t` as a tab). (Amended by ADR 344: the
+  read button left the header and the scope read went with it — the read is
+  the second leg of the remedy, and the auto pipeline reads too.)
 - **261.** The read result is visible: reader states speak in the frame (green
   — read, which is itself a verification; red — could not read; fixer states
   stay out per ADR 240), the read protocol explains its outcomes in its own
@@ -1298,8 +1300,8 @@ appendix at the end of this file.
   profiles are stripped of the parameter once
   (`ProfileStore::stripUserParameter`). The wire is unchanged.
 - **286.** The verification queue is split into role queues. `BlockWorkList`
-  (`app/BlockWorkList.{h,cpp}`) owns the block collection — the collectors
-  (unrecognized / enabled / problem, and the remedy's own work list) and the
+  (`app/BlockWorkList.{h,cpp}`) owns the block collection — the five
+  collectors (unrecognized / enabled / fixable / problem / readable) and the
   page-level enablement predicates — as pure document queries. `BlockRunGate`
   keeps the block queues one run at a time; the markup pass and a stopped
   request still winding down hold it from the outside. The base `BlockQueue`
@@ -1322,7 +1324,8 @@ appendix at the end of this file.
   «the last run's phase» — every QML reader consults them under
   `checkRunning`/`stopMode`, so nothing observes the difference except a
   sub-second stop-button wind-down flicker accepted for the simpler
-  semantics.
+  semantics. (Amended by ADR 344: the read's collectors went with the read
+  button, and the remedy's own work list replaced the fix collectors.)
 - **287.** Crops are preprocessed before they reach the model, and the policy
   is profile data. `models/CropScaling.{h,cpp}` (`llocr_models`) carries two
   independent stages. The **glyph stage** (fix/read): the role's
@@ -1775,7 +1778,9 @@ appendix at the end of this file.
 - **264.** The scoped read-block count is part of the availability state:
   `AvailabilityPresenter::Flags` compares `scopedReadBlocks`, so the number at
   «Распознать точно» follows the scope even when no other availability flag
-  changes.
+  changes. (Amended by ADR 344: the read button and its count are gone — the
+  read is the second leg of the remedy, and the number on the button is
+  `scopedRemedyCount`.)
 - **269.** The setup wizard's verification stage stays quiet while things are
   fine: `selftestFinished` is ignored while `SelfTest.selftestRunning`,
   «Готово» opens only on the current run's `phase == "done"` (self-test state
@@ -1790,6 +1795,8 @@ appendix at the end of this file.
   are cancelled; block captions are `Theme.captionUpper`, minimum window width
   1490, default 1540. (Amended by ADR 325: the two names are
   «Распознать (OCR)» and «Распознать (LLM)».)
+  (Amended by ADR 344: «Распознать (LLM)» left the header — the read is the
+  second leg of the remedy.)
 - **279.** Every dropdown is drawn by one component, `Common/LLOComboBox.qml`
   (flat frame, `Theme.surfaceAlt`, chevron-down from Lucide, flat popup); the
   theme switcher is a `Common/SegmentedToggle.qml` row («Как в ОС» / «Светлая»
