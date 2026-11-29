@@ -35,6 +35,11 @@ Item {
         { label: qsTr("Read") }
     ]
 
+    // The column of the names: the names are short, and a column of its own
+    // keeps the action segments in one column right next to them instead of
+    // at the far edge of the window.
+    readonly property int nameColumnWidth: 200
+
     function reasoningIndexFor(tokens) {
         const index = root.reasoningBudgetSteps.indexOf(tokens)
         return index >= 0 ? index : 0
@@ -94,7 +99,8 @@ Item {
         }
 
         LLOLabel {
-            Layout.fillWidth: true
+            Layout.preferredWidth: root.nameColumnWidth
+            Layout.minimumWidth: 0
             text: BlockNames.displayName(typeRow.name, typeRow.type)
             font.pixelSize: Theme.bodySize
             color: Theme.textPrimary
@@ -112,6 +118,8 @@ Item {
                 }
             }
         }
+
+        Item { Layout.fillWidth: true }
     }
 
     ColumnLayout {
