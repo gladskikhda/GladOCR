@@ -124,24 +124,6 @@ private slots:
         QCOMPARE(tasks.first().box, 1);
     }
 
-    void theFixWorkIsTheBlocksThatWaitForIt()
-    {
-        QueueFixture fixture(m_dir);
-        BoundingBox mismatch = textBox(QStringLiteral("text"), QStringLiteral("wrong"));
-        mismatch.checkStatus = BoxCheckStatus::Mismatch;
-        BoundingBox review = textBox(QStringLiteral("text"), QStringLiteral("unreadable"));
-        review.checkStatus = BoxCheckStatus::Review;
-        BoundingBox ok = textBox(QStringLiteral("text"), QStringLiteral("right"));
-        ok.checkStatus = BoxCheckStatus::Ok;
-
-        makeDocument(fixture.document(), {mismatch, review, ok});
-
-        const auto tasks = fixture.workList().fixableBlocks({0});
-        QCOMPARE(tasks.size(), 2);
-        QCOMPARE(tasks.at(0).box, 0);
-        QCOMPARE(tasks.at(1).box, 1);
-    }
-
     // The statuses that ask for a re-run: the decision stage's rejections and
     // the blocks it could not transcribe; an answered block is not a problem.
     void theProblemWorkIsTheBlocksTheDecisionRejected()
@@ -199,7 +181,7 @@ private slots:
 
         QCOMPARE(fixture.workList().unrecognizedBlocks({0}).size(), 2);
         QCOMPARE(fixture.workList().enabledBlocks({0}).size(), 2);
-        QCOMPARE(fixture.workList().fixableBlocks({0}).size(), 2);
+        QCOMPARE(fixture.workList().recheckableBlocks({0}).size(), 4);
 
         const auto unrecognized = fixture.workList().unrecognizedBlocks({0}, onlyTitle);
         QCOMPARE(unrecognized.size(), 1);
@@ -209,9 +191,10 @@ private slots:
         QCOMPARE(enabled.size(), 1);
         QCOMPARE(enabled.first().box, 5);
 
-        const auto fixable = fixture.workList().fixableBlocks({0}, onlyTitle);
-        QCOMPARE(fixable.size(), 1);
-        QCOMPARE(fixable.first().box, 3);
+        const auto recheckable = fixture.workList().recheckableBlocks({0}, onlyTitle);
+        QCOMPARE(recheckable.size(), 2);
+        QCOMPARE(recheckable.at(0).box, 3);
+        QCOMPARE(recheckable.at(1).box, 5);
     }
 
     void reasoningBudgetFollowsTheFixTaskProfile()

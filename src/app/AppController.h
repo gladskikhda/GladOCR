@@ -466,10 +466,9 @@ public slots:
     Q_INVOKABLE void recognizeProblemBlocksOnPage();
     Q_INVOKABLE void recognizeAllProblemBlocks();
     Q_INVOKABLE void recognizeAllBlocksOnPage();
-    // The fix pipeline (ADR 163): the selected block, or every Mismatch/Review
-    // block of the document through the fix task's OK / FIX / REVIEW protocol.
+    // The fix pipeline (ADR 163): the selected block through the fix task's
+    // OK / FIX / REVIEW protocol.
     Q_INVOKABLE void fixSelectedBlock();
-    Q_INVOKABLE void fixAllProblemBlocks();
     // The read task (ADR 259): the selected block, or the same blocks the fix
     // takes, read from the image by the fix model.
     Q_INVOKABLE void readSelectedBlock();

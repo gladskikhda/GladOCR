@@ -54,26 +54,6 @@ QList<BlockWorkList::Task> BlockWorkList::enabledBlocks(const QList<int> &pages,
     return tasks;
 }
 
-QList<BlockWorkList::Task> BlockWorkList::fixableBlocks(const QList<int> &pages, const TypeFilter &filter) const
-{
-    QList<Task> tasks;
-    for (const int page : pages) {
-        if (!m_deps.document.isValidIndex(page))
-            continue;
-        const DocumentPage &docPage = m_deps.document.page(page);
-        if (!docPage.recognized || docPage.result.pages.isEmpty())
-            continue;
-        const OcrPage &ocrPage = docPage.result.pages.first();
-        for (int i = 0; i < ocrPage.boxes.size(); ++i) {
-            if (filter && !filter(ocrPage.boxes.at(i).label))
-                continue;
-            if (BoxTransitions::needsFix(ocrPage.boxes.at(i)))
-                tasks.append({page, i});
-        }
-    }
-    return tasks;
-}
-
 BlockWorkList::RemedyWork BlockWorkList::remedyBlocks(const QList<int> &pages, bool includeAnswered) const
 {
     RemedyWork work;
@@ -183,30 +163,6 @@ QList<BlockWorkList::Task> BlockWorkList::recheckableBlocks(const QList<int> &pa
             if (BoxTransitions::effectiveCheckStatus(box) == BoxCheckStatus::InvalidSyntax)
                 continue;
             if (BoxTransitions::effectiveText(box).isEmpty())
-                continue;
-            tasks.append({page, i});
-        }
-    }
-    return tasks;
-}
-
-QList<BlockWorkList::Task> BlockWorkList::refixableBlocks(const QList<int> &pages, const TypeFilter &filter) const
-{
-    QList<Task> tasks;
-    for (const int page : pages) {
-        if (!m_deps.document.isValidIndex(page))
-            continue;
-        const DocumentPage &docPage = m_deps.document.page(page);
-        if (!docPage.recognized || docPage.result.pages.isEmpty())
-            continue;
-        const OcrPage &ocrPage = docPage.result.pages.first();
-        for (int i = 0; i < ocrPage.boxes.size(); ++i) {
-            const BoundingBox &box = ocrPage.boxes.at(i);
-            if (filter && !filter(box.label))
-                continue;
-            if (userOwned(box))
-                continue;
-            if (!BoxTransitions::needsFix(box) && box.fixStatus == BoxFixStatus::None)
                 continue;
             tasks.append({page, i});
         }

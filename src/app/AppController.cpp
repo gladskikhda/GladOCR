@@ -1576,16 +1576,6 @@ void AppController::readSelectedBlock()
     m_remedyQueue.runRead({{m_currentPage, m_inspector.selectedBoxIndex()}});
 }
 
-void AppController::fixAllProblemBlocks()
-{
-    if (m_layout.busy() || checkBusy())
-        return;
-    QList<int> pages;
-    for (int p = 0; p < m_document.pageCount(); ++p)
-        pages.append(p);
-    m_remedyQueue.runFix(m_workList.fixableBlocks(pages));
-}
-
 void AppController::layoutCurrentPage()
 {
     m_autoTurnedPages.clear();

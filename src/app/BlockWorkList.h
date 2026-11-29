@@ -65,9 +65,6 @@ public:
     // The blocks the decision stage judges: the enabled types and the
     // duplicate suspects, with a text and no verdict on the effective layer.
     QList<Task> enabledBlocks(const QList<int> &pages, const TypeFilter &filter = {}) const;
-    // The blocks the fixer still has to answer (ADR 188): the decision model
-    // left them open and the fixer has not looked at this candidate yet.
-    QList<Task> fixableBlocks(const QList<int> &pages, const TypeFilter &filter = {}) const;
     // The blocks the remedy takes over the scope, split by the action of
     // their type: the fix protocol for one list, the read protocol for the
     // other, nothing for the type the operator left alone (ADR 343). With
@@ -84,7 +81,6 @@ public:
     // wrote or confirmed by hand never comes back.
     QList<Task> reRecognizableBlocks(const QList<int> &pages, const TypeFilter &filter = {}) const;
     QList<Task> recheckableBlocks(const QList<int> &pages, const TypeFilter &filter = {}) const;
-    QList<Task> refixableBlocks(const QList<int> &pages, const TypeFilter &filter = {}) const;
 
     // The early-exit forms behind the re-run confirmations: there is finished
     // work on the pages a new pass would rewrite.

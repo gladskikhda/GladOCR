@@ -40,15 +40,6 @@ PageRecognitionMode PageStatus::recognitionModeAfterBlockText(PageRecognitionMod
     return PageRecognitionMode::MarkupOcr;
 }
 
-int PageStatus::pendingFixCount(const OcrPage &page)
-{
-    int count = 0;
-    for (const BoundingBox &box : std::as_const(page.boxes)) {
-        count += BoxTransitions::needsFix(box) ? 1 : 0;
-    }
-    return count;
-}
-
 namespace {
 
 constexpr double kDpi = 300.0;

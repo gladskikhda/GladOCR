@@ -2125,7 +2125,7 @@ private slots:
         QCOMPARE(boxes->data(boxes->index(1), statusRole).toInt(), int(BoxCheckStatus::Mismatch));
 
         // The «Fix» action sends the problem blocks to the fix model.
-        m_controller->fixAllProblemBlocks();
+        m_controller->remedyScopeBlocks(AppController::RerunMode::SkipDone);
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QTRY_COMPARE_WITH_TIMEOUT(server.requests(), 7, kImportTimeoutMs);
         // The fix lands on the correction layer: the fixed text with no
@@ -2452,7 +2452,7 @@ private slots:
 
         // The fix is a separate action (ADR 178): the «Fix» button corrects
         // the rejected blocks.
-        m_controller->fixAllProblemBlocks();
+        m_controller->remedyScopeBlocks(AppController::RerunMode::SkipDone);
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QTRY_COMPARE_WITH_TIMEOUT(server.requests(), 7, kImportTimeoutMs);  // +2 fix
 
@@ -2555,7 +2555,7 @@ private slots:
         QCOMPARE(server.requests(), 8);
     }
 
-    // The book-level «Исправить» runs every Mismatch/Review block through the
+    // The remedy over the scope runs the blocks that wait for it through the
     // fix protocol, and each protocol answer lands in its own shape: FIX → the
     // correction text, OK → nothing stored (the recognition's verdict
     // survives, ADR 185), REVIEW → the damaged verdict without a correction.
@@ -2592,7 +2592,7 @@ private slots:
 
         server.fixReply = QStringLiteral("OK");
         QVERIFY(m_controller->allProblemRecognitionSupported());
-        m_controller->fixAllProblemBlocks();
+        m_controller->remedyScopeBlocks(AppController::RerunMode::SkipDone);
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QCOMPARE(server.requests(), 7);
         // OK confirms the candidate: nothing is stored, and the verdict the
@@ -2623,10 +2623,10 @@ private slots:
         QCOMPARE(boxes->data(boxes->index(1), statusRole).toInt(), int(BoxCheckStatus::Approved));
 
         // The fixer has answered both blocks (ADR 188): the badge is quiet and
-        // the book-level fix has nothing to do — a block the fixer answered
-        // waits for the operator, not for another fix run.
+        // the remedy has nothing to do — a block the fixer answered waits for
+        // the operator, not for another fix run.
         QCOMPARE(m_controller->scopedRemedyCount(), 0);
-        m_controller->fixAllProblemBlocks();
+        m_controller->remedyScopeBlocks(AppController::RerunMode::SkipDone);
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QCOMPARE(server.requests(), 8);
 
@@ -2803,7 +2803,7 @@ private slots:
         QVERIFY(m_controller->scopeCheckHasResults());
 
         // The fixer answers both blocks: both carry a correction now.
-        m_controller->fixAllProblemBlocks();
+        m_controller->remedyScopeBlocks(AppController::RerunMode::SkipDone);
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QCOMPARE(server.requests(), 7);
         auto *boxes = qobject_cast<BoxListModel *>(m_controller->boxModel());
@@ -2848,15 +2848,6 @@ private slots:
     {
         CollectorPage page(m_raster, *m_verification, *m_checkRequestProfiles, rerunCast());
         QCOMPARE(boxIndices(page.workList->recheckableBlocks({0})), QList<int>({1, 2, 3, 6, 7, 8, 9, 10, 11, 15}));
-    }
-
-    // The fix re-run takes the blocks that wait for the fixer (2) plus every
-    // block a remedy has answered (6 damaged, 7 fixed, 9-11 read, 8 both) —
-    // the double match is collected once.
-    void reFixCollectsTheRemedyAnswersAndTheOpenMismatches()
-    {
-        CollectorPage page(m_raster, *m_verification, *m_checkRequestProfiles, rerunCast());
-        QCOMPARE(boxIndices(page.workList->refixableBlocks({0})), QList<int>({2, 6, 7, 8, 9, 10, 11}));
     }
 
     // The recognition confirmation asks whether results would be rewritten: a
@@ -2997,7 +2988,7 @@ private slots:
         // The fixer answers the other one with a correction: the number is
         // gone, the badge is quiet.
         server.fixReply = QStringLiteral("FIX\nRecovered block text");
-        m_controller->fixAllProblemBlocks();
+        m_controller->remedyScopeBlocks(AppController::RerunMode::SkipDone);
         QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
         QCOMPARE(m_controller->scopedRemedyCount(), 0);
 
