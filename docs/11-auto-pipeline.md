@@ -178,8 +178,9 @@ What is already ready for it:
    in the list. The orchestrator, the facade and QML do not change.
 2. **Block collection is separated from execution.** `BlockWorkList`
    collects the lists (`unrecognizedBlocks`, `enabledBlocks`,
-   `fixableBlocks`) and the role queues run them (`RecheckQueue::run`,
-   `DecisionQueue::run`, `RemedyQueue::runFix` — ADR 286). A stage decides
+   `remedyBlocks` — the work of the remedy, split into its two legs) and the
+   role queues run them (`RecheckQueue::run`,
+   `DecisionQueue::run`, `RemedyQueue::runRemedy` — ADR 286). A stage decides
    itself which blocks go into which run.
 3. **The block-type filter.** The collectors take an optional type filter:
    today it is empty (all types), tomorrow a task's stage hands out the

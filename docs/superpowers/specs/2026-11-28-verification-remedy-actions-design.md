@@ -256,7 +256,9 @@ The questions the design left open, settled here:
 - `VerificationBlocksModel` — the `action` role and the setters.
 - `BlockWorkList` — the work list of the remedy, partitioned by the action
   (`src/app/BlockWorkList.{h,cpp}`). `fixableBlocks` and `refixableBlocks`
-  stay for the fix; the partition is added.
+  stay for the fix; the partition is added. (Amended: the old fix path left
+  the header with the remedy, so both collectors went with it — the remedy's
+  own work list replaced them.)
 - `RemedyQueue` — the run of one protocol; the two runs of the remedy are two
   calls of it (`src/app/RemedyQueue.{h,cpp}`).
 - `AppController` — the remedy entry point: one action that takes the scope

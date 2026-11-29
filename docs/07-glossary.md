@@ -1373,7 +1373,7 @@ appendix at the end of this file.
   red. Amends ADR 261; the run tally («переписано / подтверждено / не
   прочитано») is untouched.
 - **291.** A task that has already run on the scope asks before re-running:
-  the six toolbar buttons (markup, recognition, verify, fix, re-read, auto)
+  the five toolbar buttons (markup, recognition, verify, fix, auto)
   open one dialog — «Отмена» / «Переделать всё» / «Только где не сделано»
   (cancel / redo all / only what's not done) — and a scope with nothing done
   starts directly, so the question appears only where real results would be
@@ -1382,11 +1382,10 @@ appendix at the end of this file.
   `src/qml/Common/RerunConfirmDialog.qml`, and the per-task has-results
   flags ride `AvailabilityPresenter` beside the enablement predicates
   (ADR 286). The modes differ in the work list, not in machinery: SkipDone
-  keeps ADR 286's collectors (unrecognized / enabled / fixable; read narrows
-  to `notReadBlocks` — readable minus read-done), RedoAll widens them to the
-  done blocks too (`reRecognizableBlocks`, `recheckableBlocks`,
-  `refixableBlocks`, `readableBlocks` — every block the task can serve,
-  recognized and verdict-carrying included). A user-owned block
+  keeps ADR 286's collectors (unrecognized / enabled), RedoAll widens them to
+  the done blocks too (`reRecognizableBlocks`, `recheckableBlocks`, and the
+  remedy's `remedyBlocks` with the answered blocks included — every block the
+  task can serve, recognized and verdict-carrying included). A user-owned block
   (Edited/Approved on either layer) is neither re-run nor erased in any
   mode. Erasure follows the stack — a redo erases its own level and
   everything above it: recognition erases on arrival (`ocrResultApplied`
@@ -1699,7 +1698,8 @@ appendix at the end of this file.
   (`BoxTransitions::needsFix` is one set with the fix queue; a rejected
   correction re-enters the count). `scopedProblemBlockCount` was renamed
   `scopedPendingFixCount`. (Amended by ADR 339: the switch reads
-  **Разница**.)
+  **Разница**.) (Amended by ADR 345: the count is `scopedRemedyCount` — the
+  size of the remedy's work list, both legs together.)
 - **189.** A click on a block selects it and a drag pans the page; the block
   moves only in the edit mode (the mini toolbar's move button; the checkmark,
   a click outside, another selection or a page change leaves it; resize
@@ -2165,7 +2165,10 @@ appendix at the end of this file.
   says what the user reads, not what the user owns (`core/BoxTransitions.h`:
   `userOwned`). The block button of the mini-panel is the operator's own
   decision and works as before. (Amended by ADR 322: the branch keys on the
-  check's first answer, not its last — see there.)
+  check's first answer, not its last — see there.) (Amended by ADR 344: the
+  scope read is gone — the read is the second leg of the remedy, the button
+  «Распознать (LLM)» left the header, and the read's own collectors and its
+  count went with it; the block's own button stays.)
 - **314.** The runtime settings are blocks, not one list. The external mode
   carries the **shared server** (the base URL, the key, the check of the
   server and the answer of the secret store) and the **tasks** (the model
