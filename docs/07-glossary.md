@@ -1824,11 +1824,13 @@ appendix at the end of this file.
   (`VerificationPromptStore::canonicalType`, math labels via
   `LatexText::isMathLabel`, aliases mapped in `labels.json`);
   `BlockNames.hintMap` is deleted; lists keep natural height inside the cards;
-  window 720×640. (Amended by ADR 343: the block types are one table now — the
-  type, the check scope, the action — and the two counters stand under it
-  («Выбрано N из M» and «Исправить N · Перечитать M · Ничего K»); the table
-  keeps its natural height inside the scroll view. The four budget steps are
-  0 / 128 / 256 / 512, not the 0 / 512 / 1024 / 1536 named before.)
+  window 720×640. (Amended by ADR 343: the cards and their
+  `VerificationPromptStore::blockGroupCounts` counters are gone — the block
+  types are one table now — the type, the check scope, the action — and the
+  two counters stand under it («Выбрано N из M» and «Исправить N ·
+  Перечитать M · Ничего K»); the table keeps its natural height inside the
+  scroll view. The four budget steps are 0 / 128 / 256 / 512, not the
+  0 / 512 / 1024 / 1536 named before.)
 - **282.** The runtime settings window: the connection mode is a
   `SegmentedToggle` (stored key `provider/mode` unchanged), one «Показать»
   checkbox reveals every key field of the External section
