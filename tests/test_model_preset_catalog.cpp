@@ -690,9 +690,9 @@ void TestModelPresetCatalog::requestProfilesCarryTheSharedRequests()
     QVERIFY(jev);
     QCOMPARE(jev->matchThreshold, 0.5);
     QCOMPARE(jev->blockMatchThresholds.size(), 3);
-    QCOMPARE(jev->blockMatchThresholds.value(QStringLiteral("text")), 0.92);
-    QCOMPARE(jev->blockMatchThresholds.value(QStringLiteral("equation")), 0.87);
-    QCOMPARE(jev->blockMatchThresholds.value(QStringLiteral("table")), 0.4);
+    QCOMPARE(jev->blockMatchThresholds.value(QStringLiteral("text")), 0.85);
+    QCOMPARE(jev->blockMatchThresholds.value(QStringLiteral("equation")), 0.85);
+    QCOMPARE(jev->blockMatchThresholds.value(QStringLiteral("table")), 0.5);
 
     // The OCR models keep their own prompts inline — only the two shared tasks
     // moved.
