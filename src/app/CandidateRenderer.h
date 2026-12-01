@@ -62,6 +62,7 @@ private:
     void startRender();
     void startFontWait();
     void pollFonts();
+    void growPage();
     void measure();
     void startPrint();
     void rasterize();

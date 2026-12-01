@@ -31,6 +31,7 @@ private slots:
     void keepsTheNextCandidateOutOfThePreviousType();
     void keepsTheLinesOfTheBlock();
     void derivesTheStyleFromTheCrop();
+    void keepsAFormulaWholeOnANarrowPage();
 };
 
 namespace {
@@ -317,12 +318,60 @@ void CandidateRendererTest::derivesTheStyleFromTheCrop()
     // A formula rasterizes at its own scale.
     const CandidateRenderStyle formula = CandidateRenderer::styleForCrop(crop, QStringLiteral("equation"), policy);
     QCOMPARE(formula.rasterScale, 3.0);
+    // The raster scale is the resolution of the picture, not a part of the
+    // layout: the page of a formula is the crop's width, so the formula is
+    // laid out on the page it belongs to (ADR 352).
+    QCOMPARE(formula.contentWidthPx, crop.width());
 
     // A role that ships no policy keeps the preview page's own typography.
     const CandidateRenderStyle plain = CandidateRenderer::styleForCrop(crop, QStringLiteral("text"), ModelProfiles::Render());
     QCOMPARE(plain.contentWidthPx, 0);
     QCOMPARE(plain.fontSizePx, 0.0);
     QCOMPARE(plain.rasterScale, 0.0);
+}
+
+void CandidateRendererTest::keepsAFormulaWholeOnANarrowPage()
+{
+    // A formula is wider than the page it is set on, and the display block is
+    // a scroll box: the picture would carry the head of the formula only, and
+    // a candidate that lost its tail is another text (ADR 352). The page
+    // grows under the formula instead, so the narrow page and the wide page
+    // paint the same picture.
+    const QString formula = QStringLiteral("$$\\frac{\\partial h}{\\partial T} = \\frac{c_p}{T}$$");
+
+    CandidateRenderStyle narrow;
+    narrow.contentWidthPx = 60;
+    narrow.rasterScale = 1;
+    CandidateRenderStyle wide = narrow;
+    wide.contentWidthPx = 900;
+
+    QImage narrowImage;
+    QImage wideImage;
+    QString error;
+    bool finished = false;
+    CandidateRenderer renderer;
+    renderer.render(formula, narrow, [&](bool ok, const QImage &result, const QString &message) {
+        QVERIFY(ok);
+        narrowImage = result;
+        error = message;
+        finished = true;
+    });
+    spinUntil([&]() { return finished; });
+    QVERIFY2(finished, qPrintable(error));
+    QVERIFY(!narrowImage.isNull());
+
+    finished = false;
+    renderer.render(formula, wide, [&](bool ok, const QImage &result, const QString &message) {
+        QVERIFY(ok);
+        wideImage = result;
+        error = message;
+        finished = true;
+    });
+    spinUntil([&]() { return finished; });
+    QVERIFY2(finished, qPrintable(error));
+    QVERIFY(!wideImage.isNull());
+
+    QVERIFY2(qAbs(narrowImage.width() - wideImage.width()) <= 4, qPrintable(QStringLiteral("narrow %1 px, wide %2 px").arg(narrowImage.width()).arg(wideImage.width())));
 }
 
 int main(int argc, char *argv[])

@@ -40,6 +40,9 @@ constexpr int kMaxRasterSide = 4096;
 // raster is cut back to the ink so the extra room stays invisible.
 constexpr int kPrintAllowancePx = 48;
 constexpr int kInkMarginPx = 2;
+// The room the page keeps beside a formula that fills it, so the formula's
+// last stroke is not cut by the page's edge.
+constexpr int kPageSlackPx = 8;
 // The measured letter height of the preview page's font, in em: a 15 px body
 // draws letters 8.5 px tall. The crop's letter height divided by this is the
 // font size that draws the candidate at the crop's own character size.
@@ -91,7 +94,13 @@ RasterResult rasterizePdf(const QString &path, int widthPx, int heightPx, qreal 
     // sent (ADR 237).
     if (pdf.pageCount() > 1)
         return {RasterResult::Status::NotOnePage, {}};
-    const QSize size(qMin(qRound(widthPx * rasterScale), kMaxRasterSide), qMin(qRound((heightPx + kPrintAllowancePx) * rasterScale), kMaxRasterSide));
+    // The raster is the page at the raster scale, and the page keeps its
+    // proportions: a cap on the width alone would squeeze a wide formula
+    // sideways, and a squeezed formula is another picture.
+    const qreal pageWidthPx = widthPx + kPrintAllowancePx;
+    const qreal heightPxWithAllowance = heightPx + kPrintAllowancePx;
+    const qreal factor = qMin(rasterScale, qMin(kMaxRasterSide / qreal(pageWidthPx), kMaxRasterSide / qreal(heightPxWithAllowance)));
+    const QSize size(qMax(1, qRound(pageWidthPx * factor)), qMax(1, qRound(heightPxWithAllowance * factor)));
     QImage image = cutToInk(pdf.render(0, size));
     if (image.isNull())
         return {};
@@ -121,12 +130,13 @@ CandidateRenderStyle CandidateRenderer::styleForCrop(const QImage &crop, const Q
     style.rasterScale = formula && policy.formulaRasterScale > 0 ? policy.formulaRasterScale : policy.rasterScale;
     const qreal scale = style.rasterScale > 0 ? style.rasterScale : 1.0;
 
-    // The page and the type scale together with the raster: the browser lays
-    // the text out in CSS pixels and the raster multiplies them, so a page of
-    // the crop's width at the crop's raster scale puts the same characters on
-    // a line as the crop has — and the same letters at the same size.
+    // The page is as wide as the crop, in CSS pixels: the browser breaks the
+    // candidate's lines on that width, and the raster multiplies it afterwards.
+    // The raster scale is the output resolution, not a part of the layout —
+    // dividing the width by it shrank the page to a third of the crop, and a
+    // formula no longer fit on it.
     if (policy.matchCropWidth && !crop.isNull() && crop.width() > 0)
-        style.contentWidthPx = qMax(1, qRound(crop.width() / scale));
+        style.contentWidthPx = crop.width();
     if (policy.matchCropGlyph && !crop.isNull()) {
         // The crop's own letter height sets the size the candidate is drawn
         // at: the render's letters are measured the same way as the crop's,
@@ -261,22 +271,51 @@ void CandidateRenderer::pollFonts()
 {
     if (++m_pollCount > kMaxPollCount) {
         m_pollTimer->stop();
-        measure();
+        growPage();
         return;
     }
     runJs(QStringLiteral("window.__fontsSettled === true"), [this](const QVariant &settled) {
         if (!settled.toBool() || !m_busy)
             return;
         m_pollTimer->stop();
-        measure();
+        growPage();
     });
+}
+
+void CandidateRenderer::growPage()
+{
+    // A formula that is wider than the page it is set on is cut to the part
+    // that fits: the display block is a scroll box, so the candidate loses the
+    // tail of the formula — another text, and the model reads the difference
+    // (ADR 352). The page grows under the formula instead. The block's own
+    // scroll width is the formula's natural width; the 400 em struts of the
+    // stretchy delimiters are clipped by KaTeX and do not count.
+    runJs(QStringLiteral("(function(){ var need = 0;"
+                         " var blocks = document.querySelectorAll('#content .katex-display');"
+                         " for (var i = 0; i < blocks.length; i++) {"
+                         "   var w = blocks[i].scrollWidth;"
+                         "   if (w > need) need = w;"
+                         " }"
+                         " var width = parseFloat(document.body.style.width) || 0;"
+                         " if (need > width) document.body.style.width = (need + %1) + 'px';"
+                         " return need; })()")
+              .arg(kPageSlackPx),
+          [this](const QVariant &need) {
+              if (!m_busy)
+                  return;
+              measure();
+          });
 }
 
 void CandidateRenderer::measure()
 {
+    // The page is as wide as the body's own box, padding included: Chromium's
+    // print layout shrinks the content to fit the page, and a page narrower
+    // than the body squeezes the picture — a squeezed picture is another
+    // picture.
     runJs(QStringLiteral("(function(){ var el = document.getElementById('content');"
-                         " return JSON.stringify({w: Math.max(el.scrollWidth, document.body.scrollWidth),"
-                         " h: Math.max(el.scrollHeight, document.body.scrollHeight)}); })()"),
+                         " return JSON.stringify({w: Math.max(el.scrollWidth, document.body.scrollWidth, document.body.offsetWidth),"
+                         " h: Math.max(el.scrollHeight, document.body.scrollHeight, document.body.offsetHeight)}); })()"),
           [this](const QVariant &size) {
               if (!m_busy)
                   return;
@@ -301,7 +340,10 @@ void CandidateRenderer::startPrint()
         }
     }
     const QString path = m_temp->filePath(QStringLiteral("candidate.pdf"));
-    const QSizeF sizePt(m_widthPx * 72.0 / 96.0, (m_heightPx + kPrintAllowancePx) * 72.0 / 96.0);
+    // The page gets room on every side: Chromium's print layout shrinks the
+    // content to fit the page, and a page that is exactly as wide as the
+    // content squeezes the picture — a squeezed picture is another picture.
+    const QSizeF sizePt((m_widthPx + kPrintAllowancePx) * 72.0 / 96.0, (m_heightPx + kPrintAllowancePx) * 72.0 / 96.0);
     const QPageLayout layout(QPageSize(sizePt, QPageSize::Point, QStringLiteral("candidate"), QPageSize::ExactMatch), QPageLayout::Portrait, QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
     connect(
         m_page.get(),
