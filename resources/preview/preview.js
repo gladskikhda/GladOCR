@@ -36,7 +36,7 @@ window.render = function (md, opts) {
 
   // protect → render MD → sanitize → restore → sanitize → render KaTeX
   var p = protectMath(md || "");
-  var html = marked.parse(p.md);
+  var html = marked.parse(p.md, { breaks: !!opts.breaks });
   html = DOMPurify.sanitize(html, { USE_PROFILES: { html: true, svg: true, mathml: true } });
   html = restoreMath(html, p.store);
   html = DOMPurify.sanitize(html, { USE_PROFILES: { html: true, svg: true, mathml: true } });

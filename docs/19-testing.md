@@ -130,6 +130,27 @@ model weights the tools were written against stay outside the repository
 layout expected by `OCRtest/tools/ocr_eval.py` (crops + ground truth +
 baseline boxes) and point the script constants at it.
 
+### The decision stand on a project of your own
+
+The decision thresholds were measured on OCR_TEST, and a threshold belongs to
+the corpus (ADR 348). Three commands measure another one, on a `.llocr`
+project whose blocks have been through the remedy legs:
+
+    build/bin/decision_pair_dump --project corpus.llocr --out pairs --variants app
+    OCRtest/decision_models/score_pairs.py --pairs pairs --out pairs/scores.json --variants app --text state
+    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.llocr --variant app
+
+`decision_pair_dump` (a test helper, not a test) writes the crop and the
+render of every block with their geometry; the `app` variant is the policy the
+app itself paints with (the decision role's render data and the crop's width),
+so the stand measures what the app measures. `score_pairs.py` asks the running
+Jev server for P(consistent) on each pair — `--text state` sends the block's
+own text, `--text display` the canonical text the picture paints; a run that
+was cut short keeps its results and asks only for the missing pairs.
+`thresholds.py` reads the verdicts
+the remedy legs left on the project and reports, per block type, the
+threshold where the caught errors outweigh the false alarms.
+
 ## 3. Related documents
 
 - `docs/09-tasks-and-verification.md` — what the pipeline under test does.

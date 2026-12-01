@@ -59,18 +59,32 @@ void DecisionQueue::startTask(const Task &task, const BoundingBox &box, const QI
     // model can read as a formula (ADR 237).
     const QString displayText = m_deps.displayTextProvider ? m_deps.displayTextProvider(taskPage(), taskBox()) : QString();
     const QString candidate = displayText.isEmpty() ? text : displayText;
+    // The picture has to follow the crop: the model reads the two side by
+    // side, and the conventions it was trained on take the page width from
+    // the crop (ADR 347).
+    const QString aliasKey = m_decisionRole ? m_decisionRole->blockAliases.value(m_judgedType, m_judgedType) : m_judgedType;
+    const CandidateRenderStyle style = CandidateRenderer::styleForCrop(crop, aliasKey, m_decisionRole ? m_decisionRole->render : ModelProfiles::Render());
     // The render leg is the one asynchronous stretch the gate does not hold
     // (no request is in flight), so a stop followed by a restart can slip in
     // before the image arrives: a late render belongs to its own run's
     // generation, not to whatever task the queue is on now.
     const quint64 generation = runGeneration();
-    m_deps.renderCandidate(candidate, [this, crop, text, generation](bool ok, const QImage &rendered, const QString &error) {
+    m_deps.renderCandidate(candidate, style, [this, crop, text, generation](bool ok, const QImage &rendered, const QString &error) {
         if (!active() || generation != runGeneration())
             return;
         if (!ok || rendered.isNull()) {
             deliverVerdict(CheckResult{CheckStatus::Review, {}, StatusMessage::translate("DecisionQueue", "The candidate render failed: %1").arg(error), {}, -1.0});
             return;
         }
+        // The state is the block's own text — the OCR's words as the model
+        // reads them (the upstream contract: the OCR text goes to the model as
+        // it is). The picture is painted from the canonical text, so it shows
+        // the same words in the crop's typography; a state that carries the
+        // markup the app adds around them (a heading's "####", a caption's
+        // "*") names characters the picture does not have, and the model reads
+        // that as a difference: measured on the attached project, the heading
+        // scores 0.215 with the plain text and 0.160 with the marked-up one
+        // (ADR 350).
         m_decision.judgeVisual(crop, rendered, text);
     });
 }
@@ -91,6 +105,11 @@ void DecisionQueue::deliverVerdict(const CheckResult &verdict)
 
 double DecisionQueue::matchThresholdFor(const QString &blockType) const
 {
+    // The operator's own threshold replaces the profile's calibration when it
+    // is set: the profile's numbers were measured on the corpus the model was
+    // calibrated on, and a threshold is a property of the corpus (ADR 351).
+    if (m_deps.settings.decisionMatchThresholdOverride())
+        return m_matchThreshold;
     if (!m_decisionRole)
         return m_matchThreshold;
     const QString aliasKey = m_decisionRole->blockAliases.value(blockType, blockType);

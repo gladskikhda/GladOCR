@@ -680,8 +680,9 @@ private slots:
         // initialize in this suite, so the render leg is a stand-in painter;
         // the shipped profile, the wire format and the routing stay real. The
         // decision task points at the shipped default (minicpm-jev).
-        m_controller->setCandidateRenderFunction([](const QString &candidateText, const std::function<void(bool, const QImage &, const QString &)> &done) {
+        m_controller->setCandidateRenderFunction([](const QString &candidateText, const CandidateRenderStyle &style, const std::function<void(bool, const QImage &, const QString &)> &done) {
             Q_UNUSED(candidateText);
+            Q_UNUSED(style);
             QImage image(64, 32, QImage::Format_ARGB32);
             image.fill(Qt::white);
             done(true, image, {});
@@ -2176,6 +2177,42 @@ private slots:
         // The decision verdict rides on the correction layer, so the text
         // layer's confidence stayed where the first run left it.
         QCOMPARE(boxes->data(boxes->index(0), BoxListModel::ConfidenceRole).toDouble(), 0.1);
+    }
+
+    // The operator's own threshold replaces the model's calibration: the
+    // shipped per-type numbers were measured on the corpus the model was
+    // calibrated on, and another corpus needs its own number (ADR 351).
+    void theOperatorsThresholdReplacesTheModelsCalibration()
+    {
+        DetTokenChatServer server;
+        server.systemoneProbability = 0.1;  // under the model's threshold, over the operator's
+        QVERIFY(server.start());
+        m_settings->setBaseUrl(server.baseUrl());
+        m_settings->setModelName(QStringLiteral("det-token-test"));
+        m_settings->setModelName(QStringLiteral("check-test"));
+        m_settings->setFixModelName(QStringLiteral("fix-test"));
+
+        QImage page(480, 360, QImage::Format_RGB32);
+        page.fill(Qt::yellow);
+        const QString raster = m_dir.filePath(QStringLiteral("threshold-raster.png"));
+        QVERIFY(page.save(raster));
+
+        m_controller->openFiles({QUrl::fromLocalFile(raster)});
+        QTRY_COMPARE_WITH_TIMEOUT(m_controller->pageCount(), 1, kImportTimeoutMs);
+        QTRY_VERIFY_WITH_TIMEOUT(!m_controller->importing(), kImportTimeoutMs);
+        recognizePage(*m_controller);
+
+        auto *boxes = qobject_cast<BoxListModel *>(m_controller->boxModel());
+        QVERIFY(boxes);
+        const int statusRole = BoxListModel::CheckStatusRole;
+
+        // The operator's own threshold: the same score that mismatches under
+        // the model's calibration is a match now.
+        m_settings->setDecisionMatchThreshold(0.05);
+        m_settings->setDecisionMatchThresholdOverride(true);
+        m_controller->checkEnabledBlocksOnPage();
+        QTRY_VERIFY_WITH_TIMEOUT(!m_controller->checkRunning(), kImportTimeoutMs);
+        QCOMPARE(boxes->data(boxes->index(0), statusRole).toInt(), int(BoxCheckStatus::Ok));
     }
 
     // The check run ends after the decision phase: the rejected blocks keep

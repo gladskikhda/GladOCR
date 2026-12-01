@@ -67,11 +67,15 @@ AppController::AppController(SettingsStore &settings,
                        runtime,
                        settings,
                        [this](int pageIndex, int boxIndex) { return blockDisplayText(pageIndex, boxIndex); },
-                       [this](const QString &candidateText, const std::function<void(bool, const QImage &, const QString &)> &done) { m_candidateRenderFn(candidateText, done); }},
+                       [this](const QString &candidateText, const CandidateRenderStyle &style, const std::function<void(bool, const QImage &, const QString &)> &done) {
+                           m_candidateRenderFn(candidateText, style, done);
+                       }},
                       this),
       m_recheckQueue({m_document, m_checkRunGate, [this](int pageIndex, int boxIndex) { return croppedImage(pageIndex, boxIndex); }, runtime, checkRequestProfiles}, this),
       m_remedyQueue({m_document, m_checkRunGate, [this](int pageIndex, int boxIndex) { return croppedImage(pageIndex, boxIndex); }, runtime, settings, fixRequestProfiles}, this),
-      m_candidateRenderFn([this](const QString &candidateText, const std::function<void(bool, const QImage &, const QString &)> &done) { m_candidateRenderer.render(candidateText, done); }),
+      m_candidateRenderFn([this](const QString &candidateText, const CandidateRenderStyle &style, const std::function<void(bool, const QImage &, const QString &)> &done) {
+          m_candidateRenderer.render(candidateText, style, done);
+      }),
       m_layout(layoutRequestProfiles, runtime, this), m_availability({m_document,
                                                                       m_pageModel,
                                                                       m_workList,

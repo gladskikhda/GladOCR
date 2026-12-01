@@ -6,12 +6,30 @@
 #include <QObject>
 #include <QString>
 
+#include "core/ModelProfiles.h"
+
 class QTimer;
 class QUrl;
 class QWebEnginePage;
 class QTemporaryDir;
 
 namespace llocr {
+
+// The typography the candidate is painted with. The decision model compares the
+// crop with the picture, so the picture has to follow the conventions the model
+// was trained on (the upstream renderer: the page width comes from the crop,
+// the body is 18 px on a 2.0 line height, the raster scale is 1 for text and
+// tables and 3 for formulas). An empty field means the preview page's own
+// value.
+struct CandidateRenderStyle {
+    QString fontFamily;
+    QString fontWeight;
+    QString fontStyle;
+    qreal fontSizePx = 0;
+    qreal lineHeight = 0;
+    int contentWidthPx = 0;
+    qreal rasterScale = 0;
+};
 
 // Renders one block's candidate text back into an image, the second leg of the
 // visual-diff decision (docs/17): the decision model compares the crop with
@@ -31,6 +49,13 @@ public:
 
     bool isBusy() const { return m_busy; }
     void render(const QString &text, const ResultCallback &callback);
+    void render(const QString &text, const CandidateRenderStyle &style, const ResultCallback &callback);
+
+    // The style the crop asks for: the policy's own typography, with the page
+    // width and the letter height taken from the crop when the policy says so.
+    // The block type is the profile's canonical key ("equation", "text",
+    // "table"), so a formula can rasterize at its own scale.
+    static CandidateRenderStyle styleForCrop(const QImage &crop, const QString &blockType, const ModelProfiles::Render &policy);
 
 private:
     void ensurePage();
@@ -52,6 +77,7 @@ private:
     std::unique_ptr<QTemporaryDir> m_temp;
     bool m_busy = false;
     QString m_text;
+    CandidateRenderStyle m_style;
     QString m_pdfPath;
     int m_widthPx = 0;
     int m_heightPx = 0;

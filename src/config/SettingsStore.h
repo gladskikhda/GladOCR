@@ -87,6 +87,7 @@ class SettingsStore : public QObject
     Q_PROPERTY(QString decisionRequestProfileId READ decisionRequestProfileId WRITE setDecisionRequestProfileId NOTIFY decisionRequestProfileIdChanged)
     Q_PROPERTY(QString decisionModelName READ decisionModelName WRITE setDecisionModelName NOTIFY decisionModelNameChanged)
     Q_PROPERTY(double decisionMatchThreshold READ decisionMatchThreshold WRITE setDecisionMatchThreshold NOTIFY decisionMatchThresholdChanged)
+    Q_PROPERTY(bool decisionMatchThresholdOverride READ decisionMatchThresholdOverride WRITE setDecisionMatchThresholdOverride NOTIFY decisionMatchThresholdOverrideChanged)
     Q_PROPERTY(double defaultDecisionMatchThreshold READ defaultDecisionMatchThreshold CONSTANT)
 
     Q_PROPERTY(QString layoutLaunchModelPath READ layoutLaunchModelPath WRITE setLayoutLaunchModelPath NOTIFY layoutLaunchModelPathChanged)
@@ -286,6 +287,12 @@ public:
     double decisionMatchThreshold() const;
     double defaultDecisionMatchThreshold() const;
     void setDecisionMatchThreshold(double threshold);
+    // Whether the operator's own threshold replaces the profile's calibration.
+    // The profile's thresholds are measured on the corpus the model was
+    // calibrated on; another corpus needs another number, and the operator is
+    // the one who reads that corpus (ADR 351).
+    bool decisionMatchThresholdOverride() const;
+    void setDecisionMatchThresholdOverride(bool override);
 
     QString layoutLaunchModelPath() const;
     void setLayoutLaunchModelPath(const QString &path);
@@ -405,6 +412,7 @@ signals:
     void decisionRequestProfileIdChanged();
     void decisionModelNameChanged();
     void decisionMatchThresholdChanged();
+    void decisionMatchThresholdOverrideChanged();
     void layoutLaunchModelPathChanged();
     void layoutLaunchMmprojPathChanged();
     void layoutLaunchDraftPathChanged();
@@ -555,6 +563,7 @@ private:
     static constexpr const char *kDecisionRequestProfileId = "tasks/decision/requestProfileId";
     static constexpr const char *kDecisionModelName = "tasks/decision/modelName";
     static constexpr const char *kDecisionMatchThreshold = "decision/matchThreshold";
+    static constexpr const char *kDecisionMatchThresholdOverride = "decision/matchThresholdOverride";
     // The verification tasks' thinking budget (ADR 193); 0 keeps it off.
     static constexpr const char *kFixReasoningBudgetTokens = "check/fixReasoningBudgetTokens";
     static constexpr const char *kReadReasoningBudgetTokens = "check/readReasoningBudgetTokens";

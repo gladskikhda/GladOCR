@@ -2,9 +2,11 @@
 
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QPainter>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 
 #include "app/CandidateRenderer.h"
+#include "core/ModelProfiles.h"
 
 using namespace llocr;
 
@@ -25,6 +27,10 @@ private slots:
     void keepsEveryLineOfALongCandidate();
     void paintsTheCandidateTightToTheInk();
     void paintsAFormulaAsMath();
+    void paintsTheCandidateAtTheCropTypography();
+    void keepsTheNextCandidateOutOfThePreviousType();
+    void keepsTheLinesOfTheBlock();
+    void derivesTheStyleFromTheCrop();
 };
 
 namespace {
@@ -162,6 +168,161 @@ void CandidateRendererTest::paintsAFormulaAsMath()
     // A typeset fraction is taller than a line of text and sits in the
     // middle of the picture; the literal LaTeX would be one thin line.
     QVERIFY2(bands.first().height() > 20, qPrintable(QStringLiteral("band height %1").arg(bands.first().height())));
+}
+
+void CandidateRendererTest::paintsTheCandidateAtTheCropTypography()
+{
+    // The picture the model compares with the crop has to follow the crop:
+    // the page width comes from the crop, so the candidate wraps where the
+    // crop wraps (ADR 347). A render painted on a fixed page wraps elsewhere,
+    // and the two pictures stop lining up.
+    const QString text = longCandidate(6);
+    bool ok = false;
+    QString error;
+    CandidateRenderer renderer;
+    QImage narrow;
+    QImage wide;
+    CandidateRenderStyle narrowStyle;
+    narrowStyle.contentWidthPx = 420;
+    narrowStyle.rasterScale = 1;
+    CandidateRenderStyle wideStyle;
+    wideStyle.contentWidthPx = 1400;
+    wideStyle.rasterScale = 1;
+
+    QImage image;
+    bool finished = false;
+    renderer.render(text, narrowStyle, [&](bool success, const QImage &result, const QString &message) {
+        ok = success;
+        error = message;
+        narrow = result;
+        finished = true;
+    });
+    spinUntil([&]() { return finished; });
+    QVERIFY2(ok, qPrintable(error));
+    QVERIFY(!narrow.isNull());
+
+    finished = false;
+    renderer.render(text, wideStyle, [&](bool success, const QImage &result, const QString &message) {
+        ok = success;
+        error = message;
+        wide = result;
+        finished = true;
+    });
+    spinUntil([&]() { return finished; });
+    QVERIFY2(ok, qPrintable(error));
+    QVERIFY(!wide.isNull());
+
+    // A narrower page wraps the same words into more lines, and the picture
+    // is no wider than the page it was painted on.
+    QVERIFY2(inkBands(narrow).size() > inkBands(wide).size(), qPrintable(QStringLiteral("lines %1 vs %2").arg(inkBands(narrow).size()).arg(inkBands(wide).size())));
+    QVERIFY2(narrow.width() <= 420, qPrintable(QStringLiteral("width %1").arg(narrow.width())));
+}
+
+void CandidateRendererTest::keepsTheNextCandidateOutOfThePreviousType()
+{
+    // The page's inline style survives a render: a candidate painted in a big
+    // type would leave that type on the body, and the next candidate would be
+    // painted in it too. The two pictures would then no longer be the ones
+    // the policy asked for — and the decision compares them with the crop.
+    const QString text = longCandidate(4);
+    CandidateRenderer renderer;
+    QImage big;
+    QImage plain;
+    bool finished = false;
+
+    CandidateRenderStyle bigStyle;
+    bigStyle.fontSizePx = 48;
+    bigStyle.contentWidthPx = 600;
+    bigStyle.rasterScale = 1;
+    renderer.render(text, bigStyle, [&](bool ok, const QImage &result, const QString &) {
+        QVERIFY(ok);
+        big = result;
+        finished = true;
+    });
+    spinUntil([&]() { return finished; });
+    QVERIFY(!big.isNull());
+
+    finished = false;
+    renderer.render(text, [&](bool ok, const QImage &result, const QString &) {
+        QVERIFY(ok);
+        plain = result;
+        finished = true;
+    });
+    spinUntil([&]() { return finished; });
+    QVERIFY(!plain.isNull());
+
+    // The same text in the page's own type is smaller than the same text in a
+    // 48 px type: the second render has to start from the page's defaults.
+    QVERIFY2(plain.height() < big.height(), qPrintable(QStringLiteral("height %1 vs %2").arg(plain.height()).arg(big.height())));
+}
+
+void CandidateRendererTest::keepsTheLinesOfTheBlock()
+{
+    // The block's text carries the lines the page laid out, and the crop
+    // shows those lines. A candidate that reflows them into other lines is
+    // another picture, and the model reads the two side by side (ADR 349).
+    const QString text = QStringLiteral("Используя критерии краевого по-\nдобия Био");
+    bool ok = false;
+    QString error;
+    CandidateRenderer renderer;
+    QImage image;
+    bool finished = false;
+    renderer.render(text, [&](bool success, const QImage &result, const QString &message) {
+        ok = success;
+        error = message;
+        image = result;
+        finished = true;
+    });
+    spinUntil([&]() { return finished; });
+    QVERIFY2(ok, qPrintable(error));
+    QVERIFY(!image.isNull());
+
+    // Two lines in the text, two lines in the picture: without the break the
+    // two halves would share one line.
+    QVERIFY2(inkBands(image).size() == 2, qPrintable(QStringLiteral("lines %1").arg(inkBands(image).size())));
+}
+
+void CandidateRendererTest::derivesTheStyleFromTheCrop()
+{
+    QImage crop(640, 120, QImage::Format_RGB32);
+    crop.fill(Qt::white);
+    QPainter painter(&crop);
+    painter.setPen(Qt::black);
+    for (int x = 10; x < 630; x += 12) {
+        painter.drawLine(x, 40, x, 80);
+        painter.drawLine(x, 40, x + 6, 40);
+    }
+    painter.end();
+
+    ModelProfiles::Render policy;
+    policy.fontFamily = QStringLiteral("Georgia, serif");
+    policy.fontWeight = QStringLiteral("bold");
+    policy.fontStyle = QStringLiteral("italic");
+    policy.fontSizePx = 18;
+    policy.lineHeight = 2.0;
+    policy.rasterScale = 1;
+    policy.formulaRasterScale = 3;
+    policy.matchCropWidth = true;
+
+    const CandidateRenderStyle text = CandidateRenderer::styleForCrop(crop, QStringLiteral("text"), policy);
+    QCOMPARE(text.contentWidthPx, crop.width());
+    QCOMPARE(text.fontSizePx, 18.0);
+    QCOMPARE(text.rasterScale, 1.0);
+    // The face is policy data as well: the candidate is painted in the face
+    // the crop was drawn in.
+    QCOMPARE(text.fontFamily, policy.fontFamily);
+    QCOMPARE(text.fontWeight, policy.fontWeight);
+    QCOMPARE(text.fontStyle, policy.fontStyle);
+
+    // A formula rasterizes at its own scale.
+    const CandidateRenderStyle formula = CandidateRenderer::styleForCrop(crop, QStringLiteral("equation"), policy);
+    QCOMPARE(formula.rasterScale, 3.0);
+
+    // A role that ships no policy keeps the preview page's own typography.
+    const CandidateRenderStyle plain = CandidateRenderer::styleForCrop(crop, QStringLiteral("text"), ModelProfiles::Render());
+    QCOMPARE(plain.contentWidthPx, 0);
+    QCOMPARE(plain.fontSizePx, 0.0);
+    QCOMPARE(plain.rasterScale, 0.0);
 }
 
 int main(int argc, char *argv[])

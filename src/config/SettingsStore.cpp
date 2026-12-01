@@ -139,6 +139,7 @@ const QList<SettingsStore::SettingDefault> &SettingsStore::defaultTable()
         {kDecisionRequestProfileId, "decisionRequestProfileId", QVariant(defaultDecisionRequestProfileId())},
         {kDecisionModelName, "decisionModelName", QVariant(QString())},
         {kDecisionMatchThreshold, "decisionMatchThreshold", QVariant(kDefaultDecisionMatchThreshold)},
+        {kDecisionMatchThresholdOverride, "decisionMatchThresholdOverride", QVariant(false)},
         {kFixReasoningBudgetTokens, "fixReasoningBudgetTokens", QVariant(0)},
         {kReadReasoningBudgetTokens, "readReasoningBudgetTokens", QVariant(0)},
         {kLayoutLaunchModelPath, "layoutLaunchModelPath", QVariant(QString())},
@@ -1277,6 +1278,19 @@ void SettingsStore::setDecisionMatchThreshold(double threshold)
         return;
     m_settings.setValue(kDecisionMatchThreshold, threshold);
     emit decisionMatchThresholdChanged();
+}
+
+bool SettingsStore::decisionMatchThresholdOverride() const
+{
+    return m_settings.value(kDecisionMatchThresholdOverride, false).toBool();
+}
+
+void SettingsStore::setDecisionMatchThresholdOverride(bool override)
+{
+    if (decisionMatchThresholdOverride() == override)
+        return;
+    m_settings.setValue(kDecisionMatchThresholdOverride, override);
+    emit decisionMatchThresholdOverrideChanged();
 }
 
 QString SettingsStore::layoutLaunchModelPath() const

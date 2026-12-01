@@ -253,6 +253,16 @@ ModelProfiles::Profile readProfile(const QJsonObject &root, QString &error)
         const QJsonObject thresholds = roleObject.value(QStringLiteral("matchThresholdByBlock")).toObject();
         for (auto threshold = thresholds.constBegin(); threshold != thresholds.constEnd(); ++threshold)
             role.blockMatchThresholds.insert(threshold.key(), threshold.value().toDouble(-1.0));
+        const QJsonObject render = roleObject.value(QStringLiteral("render")).toObject();
+        role.render.fontFamily = render.value(QStringLiteral("fontFamily")).toString();
+        role.render.fontWeight = render.value(QStringLiteral("fontWeight")).toString();
+        role.render.fontStyle = render.value(QStringLiteral("fontStyle")).toString();
+        role.render.fontSizePx = render.value(QStringLiteral("fontSizePx")).toDouble(0.0);
+        role.render.lineHeight = render.value(QStringLiteral("lineHeight")).toDouble(0.0);
+        role.render.rasterScale = render.value(QStringLiteral("rasterScale")).toDouble(0.0);
+        role.render.formulaRasterScale = render.value(QStringLiteral("formulaRasterScale")).toDouble(0.0);
+        role.render.matchCropWidth = render.value(QStringLiteral("matchCropWidth")).toBool(false);
+        role.render.matchCropGlyph = render.value(QStringLiteral("matchCropGlyph")).toBool(false);
         role.promptProfile = roleObject.value(QStringLiteral("promptProfile")).toString();
         role.reasoningSupported = roleObject.value(QStringLiteral("reasoning")).toBool(false);
         role.readSystemPrompt = roleObject.value(QStringLiteral("readSystemPrompt")).toString();

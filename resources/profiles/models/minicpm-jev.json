@@ -68,9 +68,9 @@
         "formula": "equation"
       },
       "matchThresholdByBlock": {
-        "text": 0.92,
-        "equation": 0.87,
-        "table": 0.4
+        "text": 0.85,
+        "equation": 0.85,
+        "table": 0.5
       },
       "launch": [
         {
@@ -98,8 +98,16 @@
           "description": "Flash attention on; the default off path materializes the full attention buffer and inflates the memory requirement."
         }
       ],
+      "render": {
+        "fontSizePx": 18,
+        "lineHeight": 2.0,
+        "rasterScale": 1,
+        "formulaRasterScale": 3,
+        "matchCropWidth": true,
+        "matchCropGlyph": false
+      },
       "request": [],
-      "_note": "The visual-diff decision (docs/31): the app sends the crop, the candidate rendered back into an image, and the candidate text; the task wording is baked into the model's prompt, so the request profile stays empty and the profile ships no question texts. The noul head answers P(candidate is consistent) in one pass — Ok above the threshold, Mismatch below. The thresholds are measured on the OCR_TEST corpus (177 blocks, MinerU2.5-Pro recognition, the app's own CandidateRenderer renders, llama.cpp b11946) — the knee of the per-type FN/FP(t) curve, one caught error for at most one false alarm (OCRtest/decision_models/test 2/iteration8); the run's report also records that the render leg rejects every table (all p < 0.02), so the table value is the edge of the measured region and tables keep landing on Mismatch."
+      "_note": "The visual-diff decision (docs/31): the app sends the crop, the candidate rendered back into an image, and the candidate text; the task wording is baked into the model's prompt, so the request profile stays empty and the profile ships no question texts. The noul head answers P(candidate is consistent) in one pass — Ok above the threshold, Mismatch below. The thresholds are measured on the OCR_TEST corpus (177 blocks, MinerU2.5-Pro recognition, the app's own CandidateRenderer renders, llama.cpp b11946) — the knee of the per-type FN/FP(t) curve, one caught error for at most one false alarm (OCRtest/decision_models/test 2/iteration8); the run's report also records that the render leg rejects every table (all p < 0.02), so the table value is the edge of the measured region and tables keep landing on Mismatch. A threshold is a property of the corpus, not of the model: on a Russian textbook the same blocks score far lower — a wrong text 0.002, a right text 0.31..0.99 — so the text value of 0.92 rejects every heading it reads (ADR 348); measure the corpus with OCRtest/decision_models/thresholds.py before trusting the shipped numbers; the operator's own threshold in the Settings replaces them when it is set (ADR 351). The render policy follows the upstream renderer: the page width comes from the crop, the body is 18 px on a 2.0 line height, and the raster scale is 1 for text and tables and 3 for formulas (ADR 347); the face, the weight and the slant are policy data too (ADR 348), and the picture keeps the block's own lines (ADR 349). The request's state is the block's own text, not the canonical text: the picture paints the same words in the crop's typography, and a state that carries the app's markup (a heading's '####') names characters the picture does not have, which the model reads as a difference (ADR 350)."
     }
   }
 }

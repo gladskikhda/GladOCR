@@ -43,8 +43,10 @@ Item {
 
     function resetValues() {
         root.profiles.loadDefaultDraft()
-        if (root.decisionRole)
+        if (root.decisionRole) {
+            Settings.decisionMatchThresholdOverride = false
             root.setThreshold(Math.round(Settings.defaultDecisionMatchThreshold * 100))
+        }
     }
 
     function setThreshold(value) {
@@ -78,11 +80,24 @@ Item {
                 // The threshold is written on save: the box reports a change
                 // of the user's, not the app's own write.
                 onValueChanged: {
-                    if (!root.writingThreshold)
+                    if (!root.writingThreshold) {
+                        Settings.decisionMatchThresholdOverride = true
                         root.edited()
+                    }
                 }
             }
             Item { Layout.fillWidth: true }
+        }
+
+        LLOLabel {
+            Layout.fillWidth: true
+            visible: root.decisionRole
+            wrapMode: Text.WordWrap
+            font.pixelSize: Theme.footnoteSize
+            color: Theme.helpColor
+            text: Settings.decisionMatchThresholdOverride
+                  ? qsTr("Your own threshold is in force for every kind of block; the model's per-type calibration is set aside.")
+                  : qsTr("The model's own per-type thresholds are in force; they were measured on the corpus the model was calibrated on, and another corpus needs its own number — measure it with OCRtest/decision_models/thresholds.py.")
         }
 
         LLOLabel {

@@ -2559,6 +2559,90 @@ appendix at the end of this file.
 - **346.** The automatic pipeline follows the same rules: the remedy stage
   runs the fix leg and the read leg, and the deciding check that follows
   judges the result.
+- **347.** The candidate the decision model compares with the crop is painted
+  on the crop's own page, and the request's state carries the text that
+  picture paints. The render policy is profile data
+  (`roles.decision.render`): the body at 18 px on a 2.0 line height, the page
+  width taken from the crop, the raster scale 1 for text and tables and 3 for
+  formulas — the upstream renderer's conventions, because the model reads the
+  two pictures side by side and was trained on pairs built that way. A fixed
+  780 px page breaks the comparison twice over: the candidate wraps where the
+  crop does not, and the picture's letters do not sit at the crop's size.
+  The state is the painted text for the same reason — a state that carries
+  markup the picture does not show (a table's cell tags) reads to the model
+  as a difference, and a table is the one type where the app's canonical text
+  and the raw block text are different texts (this rule was withdrawn: the
+  state carries the block's own text, see ADR 350). The thresholds of ADR 184
+  were measured on the old render and do not carry over: the picture is a
+  different picture now, and they are to be measured again against this
+  render. (The render leg's measurements: `tests/decision_pair_dump.cpp`
+  dumps the crop and the render of every block of a project with their
+  geometry, so the stand can score a pair and compare the geometry with the
+  score.)
+
+- **348.** The decision model's false rejections are a mismatch of pictures,
+  not of words: the model reads the crop and the candidate's picture side by
+  side, and a candidate painted in another face is another text. On the
+  attached project 105 of the 182 checked blocks were rejected and 28 of
+  those were false — the remedy leg confirmed the text and left it alone.
+  Every one of the 28 is a heading or a short fragment, and every one is
+  drawn in a face the app does not paint in: a monospaced typewriter, a bold
+  italic, an old-style decorative. The blocks the model accepts are body
+  paragraphs and formulas, and it accepts the body paragraph of the same
+  document with room to spare (P = 0.986), while the same heading scores
+  0.55 under the app's own render and 0.72 with the candidate painted in a
+  serif face. So the picture has to imitate the crop — the face as well as
+  the page width and the letter size (ADR 347) — and the face is policy
+  data (`roles.decision.render.fontFamily`), because the app cannot tell a
+  typewriter from an old-style decorative by measurement: on these crops the
+  quick ink heuristics (the flare of the foot, the width of the stem, the
+  step between the letters) separate neither the family nor the weight. A
+  correct heading also stays below the text threshold of ADR 184 (0.92):
+  that threshold was measured on body text, and a heading is not body text.
+  The thresholds are to be measured per block kind, on the corpus the app
+  actually reads.
+
+- **349.** The candidate is painted in the block's own lines. The text the
+  OCR read carries the line breaks the page laid out, and the crop shows
+  exactly those lines; the preview page's markdown folds a single newline
+  into a space, so the candidate was reflowed into other lines and the
+  model — which reads the crop and the candidate side by side — saw two
+  pictures of different layouts. The decision render asks the page for hard
+  breaks (`window.render(…, {breaks: true})`); the preview and the editor
+  keep the soft breaks, because a reading view that breaks every line is
+  not what a reader wants.
+- **350.** The decision request's state carries the block's own text — the
+  OCR's words as the model reads them — while the picture is painted from the
+  canonical text, so the two show the same words in the crop's typography.
+  ADR 347's rule (the state is the canonical text) was withdrawn: the picture
+  is painted *from* the canonical text, but the picture does not *show* it —
+  the markdown is interpreted, so a heading's `####` and a caption's `*` never
+  reach the picture, while the state carries them, and the model reads the
+  difference as a mismatch. Measured on the attached project: a caption scores
+  0.9889 with the plain text and 0.4312 with the marked-up one, another
+  0.9565 against 0.1824 — the asterisks the app puts around a caption cost
+  0.55–0.77, and the caption's threshold is 0.5, so the blocks the old app
+  accepted became false rejections; a heading scores 0.6331 against 0.4909 and
+  0.6794 against 0.4866 — the plain state is 0.19–0.24 higher there, and a
+  heading sitting near the 0.5 threshold flips with it. Six of the blocks the
+  old app accepted became false rejections this way, all of them a caption or
+  a heading: the type the markup touches is the type the markup buries. A
+  text block with inline math is indifferent (0.9856 either way): two
+  characters of delimiters, and the run repeats to ±0.0005. The upstream
+  contract stands as it was read before ADR 347 — the OCR text goes to the
+  model as it is.
+- **351.** The operator's own threshold replaces the model's calibration. The
+  profile's `matchThresholdByBlock` was measured on the corpus the model was
+  calibrated on, and a threshold is a property of the corpus (ADR 348): on
+  the attached Russian textbook the right texts score 0.20..0.91 and the
+  wrong ones 0.002..0.91, the knee of the type sits at 0.69, and the shipped
+  0.92 rejects every right text of that corpus (25 of the 28 false
+  rejections). The Settings' threshold was in the code but had no effect: the
+  profile's per-type value came first, then the profile's global one, and the
+  operator's value was never read. The operator's threshold now wins when it
+  is set — the spin box marks that it was set, and the tab says which of the
+  two is in force. The shipped numbers stay the defaults, and the corpus's
+  own numbers are measured with `OCRtest/decision_models/thresholds.py`.
 
 
 ### Security & secrets

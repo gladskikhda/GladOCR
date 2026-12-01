@@ -215,8 +215,38 @@ Ok, else Mismatch; a crop the model cannot read goes to Review through the
 fix task. Thresholds are per block type (`matchThresholdByBlock` in the
 profile → role → setting) and are **measured**, not guessed (ADR 184/258):
 text 0.92, equation 0.87, table 0.4, base 0.5 on the OCR_TEST corpus.
+The operator's own threshold in the Settings replaces them when it is set
+(ADR 351) — the shipped numbers belong to the corpus they were measured on.
 A formula reaches the decision in its canonical form (`core/LatexText`,
 ADR 194), so both tasks judge the same bytes.
+
+The two pictures are read side by side, so the picture is painted on the
+crop's own page: the render policy is profile data (`roles.decision.render`)
+and follows the upstream renderer — the page width comes from the crop, the
+body is 18 px on a 2.0 line height, the raster scale is 1 for text and
+tables and 3 for formulas (ADR 347). The `state` is the block's own text —
+the OCR's words as the model reads them — while the picture paints the same
+words in the crop's typography; a state that carried the app's markup (a
+heading's `####`) would name characters the picture does not have, and the
+model reads that as a difference (ADR 350). The picture keeps the block's own
+lines: the text the OCR read carries the line breaks the page laid out, and
+a candidate that reflows them is another layout (ADR 349). The thresholds of
+ADR 184 were measured on the older render, whose page was a fixed 780 px wide;
+they are to be measured again on this one.
+
+**What the false rejections are (ADR 348).** The model judges the two
+pictures, so a candidate painted in a different face is a different text. On
+the attached project 105 of the 182 checked blocks were rejected and 28 of
+those were false — the remedy leg confirmed the text and left it alone. All
+28 are headings or short fragments in a face the app does not paint in (a
+monospaced typewriter, a bold italic, an old-style decorative), while the
+accepted blocks are body paragraphs and formulas; the same body paragraph
+scores 0.986 and the same heading 0.55 under the app's render, 0.72 with the
+candidate painted in a serif face. The face is therefore policy data
+(`roles.decision.render.fontFamily`) — the app cannot tell a typewriter from
+an old-style decorative by measuring the crop — and the thresholds are to be
+measured per block kind, because a heading is not body text and the text
+threshold of ADR 184 was measured on body text.
 
 ## 7. Formulas (ADR 194–196)
 

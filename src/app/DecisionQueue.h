@@ -5,6 +5,7 @@
 #include <QString>
 
 #include "app/BlockQueue.h"
+#include "app/CandidateRenderer.h"
 #include "app/DecisionController.h"
 #include "core/ModelProfiles.h"
 
@@ -27,7 +28,7 @@ public:
     // The visual-diff decision's render leg: the candidate text painted back
     // into an image before the request goes out. The app supplies the
     // CandidateRenderer; a headless test can install a stand-in painter.
-    using RenderCandidateFn = std::function<void(const QString &candidateText, const std::function<void(bool ok, const QImage &image, const QString &error)> &)>;
+    using RenderCandidateFn = std::function<void(const QString &candidateText, const CandidateRenderStyle &style, const std::function<void(bool ok, const QImage &image, const QString &error)> &)>;
 
     struct Deps {
         DocumentModel &document;

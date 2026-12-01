@@ -165,9 +165,18 @@ request struct is `DecisionRequest` in `src/core/DecisionRequest.h`):
 
 `model` names the served model — a server that routes by the field rejects a request
 without it (Managed: the alias; External: the task's model name). `state` is the
-block's **effective** text (ADR 164) — the OCR result, or the fix model's correction
-when it ran first — verbatim. `images` are exactly two data URLs, **the crop first,
-the render second** — the order the training prompt fixes.
+block's **own text** — the OCR's words as the model reads them, the upstream
+contract («ocr_text goes to the model as it is»). The picture is painted from
+the block's **canonical** text (`parsers/BlockRender.h` → `renderBlockText`: a
+formula as `$$…$$` display math, a table as a markdown grid), so the two show
+the same words in the crop's typography. The state must not carry the markup
+the app adds around the words: the picture interprets the markdown, so a
+heading's `####` and a caption's `*` never reach the picture, while a state
+that carries them names characters the picture does not have — the model reads
+that as a difference (measured: the heading scores 0.9855 with the plain text
+and 0.9296 with the marked-up one, ADR 350). `images` are exactly two data
+URLs, **the crop first, the render second** — the order the training prompt
+fixes.
 
 **The crop (the first image)** is the block's region cut out of the
 **full-resolution** page image (`app/AppController` → `croppedImage`); turn and
@@ -180,18 +189,25 @@ the render leg is what decides the verdict: the model compares the crop with the
 picture, so a picture that lost its tail, or that shows the raw markup, is another
 text. `app/CandidateRenderer` paints it with the app's own preview stack
 (`qrc:/preview/preview.html`: marked + KaTeX + DOMPurify): the block's **display
-text** (`parsers/BlockRender.h` → `renderBlockText` — a formula as `$$…$$` display
-math, a table as a markdown grid; the raw text's delimiters `\[…\]`, `<fcel>…<nl>`
-would kill the render) on a **780 px-wide** white page, printed to a PDF and
-**rasterized at 2×** (capped at 4096 px per side). Chromium's print margins get
-48 px of extra room — a second page is a failure (the block lands on Review), never
-a picture — and the raster is cut back to the ink (2 px margin), because a
-candidate framed by white margins is another region. The palette is forced light
-(`{dark: false}` in the preview page's render call): without it the picture would
-come out inverted in the dark theme while the crop stays dark-on-white. The
-upstream training renderer (the SDK's Playwright+KaTeX) drew the same shapes; a
-self-installed renderer shifts the absolute scores, so the thresholds are
-calibrated on this app's own renders (§6).
+text** on a white page, printed to a PDF and rasterized. Chromium's print
+margins get 48 px of extra room — a second page is a failure (the block lands
+on Review), never a picture — and the raster is cut back to the ink (2 px
+margin), because a candidate framed by white margins is another region. The
+palette is forced light (`{dark: false}` in the preview page's render call):
+without it the picture would come out inverted in the dark theme while the crop
+stays dark-on-white.
+
+**The picture is painted on the crop's own page** (ADR 347). The model reads
+the two pictures side by side, and the upstream renderer takes the page width
+from the crop for that reason (`rm_render.py`: "the renderer uses the original
+image's width as the render target width"), draws the body on an 18 px font
+with a 2.0 line height and rasterizes at 1× for text and tables and 3× for
+formulas (`DEVICE_SCALE_FACTOR_BY_CLASS`). The app follows the same
+conventions, and they are profile data (`roles.decision.render` in
+`resources/profiles/models/minicpm-jev.json`) rather than constants in the
+code. The picture of the old, fixed 780 px page broke the comparison two ways:
+the candidate wrapped where the crop does not, and the picture's letters did
+not sit at the crop's size.
 
 The upstream's score service takes a `category` (`text` / `formula` / `table`) next
 to the candidate and renders the candidate itself; on the llama.cpp path there is
@@ -199,6 +215,22 @@ no `category` field — the caller supplies the render, so the category becomes 
 renderer's choice, taken from the block's label (`resources/profiles/labels.json`
 maps `formula` to the `equation` style; the profile's `blockAliases` maps it for
 the thresholds as well).
+
+**The face is policy too** (ADR 348). The model compares the two pictures, and a
+candidate painted in another face is another text: the same heading scores 0.55
+under the app's own sans-serif render and 0.72 with the candidate painted in a
+serif face, while the body paragraph of the same document scores 0.986 either
+way. So `roles.decision.render.fontFamily` (with `fontWeight` and `fontStyle`)
+carries the face — the app does not measure it from the crop, because on a
+scanned page the quick ink heuristics separate neither a typewriter nor an
+old-style decorative from the body face.
+
+**The candidate keeps the block's lines** (ADR 349). The text the OCR read
+carries the line breaks the page laid out, and the crop shows those lines; the
+preview page's markdown folds a single newline into a space, so the candidate
+was reflowed into other lines and the model saw two layouts. The decision
+render asks the page for hard breaks (`window.render(…, {breaks: true})`) — the
+preview and the editor keep the soft ones.
 
 The render happens inside the verification queue, before the request: a block whose
 render fails (or an app built without the renderer) lands on **Review** with a
@@ -256,6 +288,42 @@ FN/FP(t) curve: the last step where one caught error costs at most one false ala
 
 Empty/unreadable crops are not Jev's questions — there are no
 `emptyThreshold`/`readableThreshold` values to ship.
+
+**A threshold belongs to the corpus (ADR 348).** The shipped numbers were
+measured on OCR_TEST, and the model's confidence depends on the script it was
+trained on: on the Russian textbook of the attached project the same blocks
+score far lower — a wrong text 0.002 (the model sees the difference), a right
+text 0.31..0.99 depending on the block's typography. A text threshold of 0.92
+therefore rejects every heading and every fragment the document has: 28 of the
+105 rejected blocks were right all along (the remedy leg confirmed them).
+
+Measuring a corpus takes three commands — the dump, the scores, the curve:
+
+    build/bin/decision_pair_dump --project corpus.llocr --out pairs --variants app
+    OCRtest/decision_models/score_pairs.py --pairs pairs --out pairs/scores.json --variants app --text state
+    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.llocr --variant app
+
+`thresholds.py` reads the verdicts the remedy legs left on the project (a block
+they confirmed carries the right text, a block they changed carries a wrong
+one) and reports, per block type, the threshold where the caught errors
+outweigh the false alarms — the rule of ADR 184.
+
+**The operator's threshold wins (ADR 351).** The numbers the profile ships were
+measured on OCR_TEST; the Settings' threshold replaces them when the operator
+sets it, and the tab says which of the two is in force. On the Russian textbook
+of the attached project the measured curve is: at 0.92 — 28 false rejections
+and no missed error, at 0.87 — 21 and 3, at 0.80 — 14 and 14, at 0.694 — 11 and
+20; the text type's own knee is 0.694 (nine false alarms, nine missed errors),
+and the wrong texts of that corpus reach 0.91 — the model separates them less
+cleanly there than on OCR_TEST.
+
+**The state is the block's own text (ADR 350).** The state that names
+characters the picture does not have reads to the model as a difference: on the
+attached project a caption scores 0.9889 with its own text and 0.4312 with the
+asterisks the app puts around it, another caption 0.9565 against 0.1824, a
+heading 0.6331 against 0.4909 — six blocks the old app accepted became false
+rejections, every one of them a caption or a heading, while a text block with
+inline math stays the same either way.
 
 ## 7. Known limitations
 

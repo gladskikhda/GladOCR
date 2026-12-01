@@ -1,5 +1,7 @@
 #include "app/CandidateRenderer.h"
 
+#include "models/CropScaling.h"
+
 #include <QCoreApplication>
 #include <QFutureWatcher>
 #include <QImage>
@@ -38,6 +40,10 @@ constexpr int kMaxRasterSide = 4096;
 // raster is cut back to the ink so the extra room stays invisible.
 constexpr int kPrintAllowancePx = 48;
 constexpr int kInkMarginPx = 2;
+// The measured letter height of the preview page's font, in em: a 15 px body
+// draws letters 8.5 px tall. The crop's letter height divided by this is the
+// font size that draws the candidate at the crop's own character size.
+constexpr qreal kGlyphPerEm = 0.567;
 
 // The bounding box of the ink on a white page: the candidate is cut to it, so
 // the print allowance and the page padding do not show as a white band around
@@ -75,7 +81,7 @@ struct RasterResult {
     QImage image;
 };
 
-RasterResult rasterizePdf(const QString &path, int widthPx, int heightPx)
+RasterResult rasterizePdf(const QString &path, int widthPx, int heightPx, qreal rasterScale)
 {
     QPdfDocument pdf;
     if (pdf.load(path) != QPdfDocument::Error::None || pdf.pageCount() < 1)
@@ -85,7 +91,7 @@ RasterResult rasterizePdf(const QString &path, int widthPx, int heightPx)
     // sent (ADR 237).
     if (pdf.pageCount() > 1)
         return {RasterResult::Status::NotOnePage, {}};
-    const QSize size(qMin(widthPx * kRasterScale, kMaxRasterSide), qMin((heightPx + kPrintAllowancePx) * kRasterScale, kMaxRasterSide));
+    const QSize size(qMin(qRound(widthPx * rasterScale), kMaxRasterSide), qMin(qRound((heightPx + kPrintAllowancePx) * rasterScale), kMaxRasterSide));
     QImage image = cutToInk(pdf.render(0, size));
     if (image.isNull())
         return {};
@@ -103,6 +109,35 @@ protected:
     bool acceptNavigationRequest(const QUrl &url, NavigationType, bool) override { return url.scheme() == QLatin1String("qrc") && url.path().startsWith(QLatin1String("/preview/")); }
 };
 
+CandidateRenderStyle CandidateRenderer::styleForCrop(const QImage &crop, const QString &blockType, const ModelProfiles::Render &policy)
+{
+    CandidateRenderStyle style;
+    style.fontFamily = policy.fontFamily;
+    style.fontWeight = policy.fontWeight;
+    style.fontStyle = policy.fontStyle;
+    style.fontSizePx = policy.fontSizePx;
+    style.lineHeight = policy.lineHeight;
+    const bool formula = blockType == QLatin1String("equation") || blockType == QLatin1String("formula");
+    style.rasterScale = formula && policy.formulaRasterScale > 0 ? policy.formulaRasterScale : policy.rasterScale;
+    const qreal scale = style.rasterScale > 0 ? style.rasterScale : 1.0;
+
+    // The page and the type scale together with the raster: the browser lays
+    // the text out in CSS pixels and the raster multiplies them, so a page of
+    // the crop's width at the crop's raster scale puts the same characters on
+    // a line as the crop has — and the same letters at the same size.
+    if (policy.matchCropWidth && !crop.isNull() && crop.width() > 0)
+        style.contentWidthPx = qMax(1, qRound(crop.width() / scale));
+    if (policy.matchCropGlyph && !crop.isNull()) {
+        // The crop's own letter height sets the size the candidate is drawn
+        // at: the render's letters are measured the same way as the crop's,
+        // so the two pictures show the same characters at the same size.
+        const int glyph = cropGlyphHeight(crop);
+        if (glyph > 0)
+            style.fontSizePx = glyph / (kGlyphPerEm * scale);
+    }
+    return style;
+}
+
 CandidateRenderer::CandidateRenderer(QObject *parent) : QObject(parent)
 {
     m_pollTimer = new QTimer(this);
@@ -119,6 +154,11 @@ CandidateRenderer::~CandidateRenderer() = default;
 
 void CandidateRenderer::render(const QString &text, const ResultCallback &callback)
 {
+    render(text, {}, callback);
+}
+
+void CandidateRenderer::render(const QString &text, const CandidateRenderStyle &style, const ResultCallback &callback)
+{
     if (m_busy) {
         if (callback)
             callback(false, {}, tr("The candidate renderer is busy."));
@@ -128,6 +168,7 @@ void CandidateRenderer::render(const QString &text, const ResultCallback &callba
     m_busy = true;
     ++m_renderGeneration;
     m_text = text;
+    m_style = style;
     m_callback = callback;
     m_watchdog->start();
     ensurePage();
@@ -164,10 +205,30 @@ void CandidateRenderer::startRender()
 {
     // A fresh flag per render; the poll stops on it once the fonts of the new
     // content are in.
+    const int widthPx = m_style.contentWidthPx > 0 ? m_style.contentWidthPx : kContentWidthPx;
+    QString typography;
+    // The page's own typography is cleared before the style is applied: the
+    // inline style of the body survives a render, so a render that sets a
+    // font size would leave it on the next one, and the candidate would be
+    // painted in the type of the block before it.
+    if (!m_style.fontFamily.isEmpty())
+        typography += QStringLiteral(" s.fontFamily = %1;").arg(jsonString(m_style.fontFamily));
+    if (!m_style.fontWeight.isEmpty())
+        typography += QStringLiteral(" s.fontWeight = %1;").arg(jsonString(m_style.fontWeight));
+    if (!m_style.fontStyle.isEmpty())
+        typography += QStringLiteral(" s.fontStyle = %1;").arg(jsonString(m_style.fontStyle));
+    if (m_style.fontSizePx > 0)
+        typography += QStringLiteral(" s.fontSize = '%1px';").arg(m_style.fontSizePx);
+    if (m_style.lineHeight > 0)
+        typography += QStringLiteral(" s.lineHeight = '%1';").arg(m_style.lineHeight);
     runJs(QStringLiteral("(function(){ window.__fontsSettled = false;"
-                         " document.body.style.width = '%1px';"
+                         " var s = document.body.style;"
+                         " s.cssText = '';"
+                         " s.width = '%1px';"
+                         " %2"
                          " return typeof window.render === 'function'; })()")
-              .arg(kContentWidthPx),
+              .arg(widthPx)
+              .arg(typography),
           [this](const QVariant &ok) {
               if (!m_busy)
                   return;
@@ -175,7 +236,10 @@ void CandidateRenderer::startRender()
                   fail(tr("Cannot load the candidate render page."));
                   return;
               }
-              runJs(QStringLiteral("window.render(%1, {dark: false})").arg(jsonString(m_text)), [this](const QVariant &) {
+              // The block's own line breaks are kept: the crop shows the text
+              // in the lines the page laid out, and a candidate that reflows
+              // them is another picture (ADR 349).
+              runJs(QStringLiteral("window.render(%1, {dark: false, breaks: true})").arg(jsonString(m_text)), [this](const QVariant &) {
                   if (!m_busy)
                       return;
                   startFontWait();
@@ -262,6 +326,7 @@ void CandidateRenderer::rasterize()
     const QString path = m_pdfPath;
     const int widthPx = m_widthPx;
     const int heightPx = m_heightPx;
+    const qreal rasterScale = m_style.rasterScale > 0 ? m_style.rasterScale : kRasterScale;
     const quint64 generation = m_renderGeneration;
 
     auto *watcher = new QFutureWatcher<RasterResult>(this);
@@ -285,7 +350,7 @@ void CandidateRenderer::rasterize()
             return;
         }
     });
-    watcher->setFuture(QtConcurrent::run([path, widthPx, heightPx]() { return rasterizePdf(path, widthPx, heightPx); }));
+    watcher->setFuture(QtConcurrent::run([path, widthPx, heightPx, rasterScale]() { return rasterizePdf(path, widthPx, heightPx, rasterScale); }));
 }
 
 void CandidateRenderer::runJs(const QString &script, const std::function<void(const QVariant &)> &onResult)

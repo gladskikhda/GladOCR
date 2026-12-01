@@ -930,6 +930,24 @@ target_link_libraries(remedy_crop_dump PRIVATE
 )
 llocr_add_profile_resources(remedy_crop_dump)
 
+# Helper, not a test: dumps the visual-diff decision leg of a .llocr project
+# as the app assembles it (the page render, the block crop, the candidate
+# render) with the geometry of both pictures, so the stand can correlate a
+# score with the scale difference between the crop and the render.
+qt_add_executable(decision_pair_dump decision_pair_dump.cpp)
+
+target_link_libraries(decision_pair_dump PRIVATE
+    Qt6::WebEngineQuick
+    llocr_app
+)
+
+qt_add_resources(decision_pair_dump "decision_pair_dump_preview_res"
+    PREFIX "/preview"
+    BASE "${CMAKE_SOURCE_DIR}/resources/preview"
+    FILES ${TEST_CANDIDATE_PREVIEW_FILES}
+)
+llocr_add_profile_resources(decision_pair_dump)
+
 # ---- Shared HTTP policy (ADR 108) -----------------------------------------
 qt_add_executable(test_http_client test_http_client.cpp)
 

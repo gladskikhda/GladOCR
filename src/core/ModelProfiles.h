@@ -13,6 +13,25 @@ namespace llocr {
 class ModelProfiles
 {
 public:
+    // How the decision task paints the candidate it compares with the crop.
+    // The visual-diff model reads the two pictures side by side, so the picture
+    // has to follow the conventions the model was trained on — the upstream
+    // renderer takes the page width from the crop, draws the body on an 18 px
+    // / 2.0 line height and rasterizes at 1x for text and tables and 3x for
+    // formulas. A profile that ships no policy keeps the preview page's own
+    // typography.
+    struct Render {
+        QString fontFamily;            // empty = the preview page's face
+        QString fontWeight;            // empty = the preview page's weight
+        QString fontStyle;             // empty = the preview page's slant
+        qreal fontSizePx = 0;          // 0 = the preview page's size
+        qreal lineHeight = 0;          // 0 = the preview page's line height
+        qreal rasterScale = 0;         // 0 = the preview page's raster scale
+        qreal formulaRasterScale = 0;  // 0 = the same as rasterScale
+        bool matchCropWidth = false;   // the page width comes from the crop, not from a constant
+        bool matchCropGlyph = false;   // the letter height comes from the crop's, not from the constant
+    };
+
     struct Prompt {
         QString id;
         QString title;
@@ -39,6 +58,7 @@ public:
         int imageLongestEdge = 0;                     // 0 = send the page as-is; >0 = downscale to fit (LightOnOCR-3 trains on 2048 px pages)
         int cropMaxVisionTokens = 0;                  // 0 = send the crop as-is; >0 = shrink the crop when its estimated vision-token count exceeds the budget (ADR 287)
         QHash<QString, int> cropGlyphHeights;         // cropGlyphHeightByBlock: label -> target letter height in px; labels outside the map pass untouched (ADR 287)
+        Render render;                                // how the candidate is painted for the decision task (ADR 347)
         QString promptProfile;                        // id of the prompt profile this role takes its texts from
         bool reasoningSupported = false;              // the model can think: the fix task may spend a reasoning budget
         QString readSystemPrompt;                     // read-task system prompt; empty = the shared reader profile's (ADR 267)
