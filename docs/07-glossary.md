@@ -2565,7 +2565,9 @@ appendix at the end of this file.
   (`roles.decision.render`): the body at 18 px on a 2.0 line height, the page
   width taken from the crop, the raster scale 1 for text and tables and 3 for
   formulas — the upstream renderer's conventions, because the model reads the
-  two pictures side by side and was trained on pairs built that way. A fixed
+  two pictures side by side and was trained on pairs built that way (the raster
+  scale of 3 for formulas was withdrawn, and the letter size no longer follows
+  the crop: see ADR 353). A fixed
   780 px page breaks the comparison twice over: the candidate wraps where the
   crop does not, and the picture's letters do not sit at the crop's size.
   The state is the painted text for the same reason — a state that carries
@@ -2644,6 +2646,71 @@ appendix at the end of this file.
   two is in force. The shipped numbers stay the defaults, and the corpus's
   own numbers are measured with `OCRtest/decision_models/thresholds.py`.
 
+- **352.** The candidate picture is never cut. A formula that is wider than
+  the page it is set on does not fit on it: the display block is a scroll
+  box, so the picture carries the head of the formula and loses its tail —
+  another text, and the model reads the difference (the rule of ADR 237: a
+  candidate that lost its tail is a candidate that was never sent). The page
+  was a third of the crop's width — the layout width was divided by the
+  raster scale — and the formula did not fit on it: measured on the attached
+  project, the equation the old app accepted at 0.918 fell to 0.298, and the
+  picture showed "= (∂h/∂T)ₚ ; c" instead of the whole formula. The page
+  width is the crop's width in CSS pixels: the raster scale is the output
+  resolution, not a part of the layout. The page grows under a formula that
+  does not fit — the display block's own scroll width is the formula's
+  natural width, and the 400 em struts of the stretchy delimiters are
+  clipped by KaTeX and do not count, so the width is measured without them.
+  The raster is the page at the raster scale, and it keeps the page's
+  proportions: a cap on the width alone squeezed a wide formula sideways,
+  and a squeezed formula is another picture. The page keeps room on every
+  side: Chromium's print layout shrinks the content to fit the page, and a
+  page that is exactly as wide as the content squeezes the picture — the
+  formula on a narrow page came out 11 % smaller than the same formula on a
+  wide one. Measured again on the same equation, the rule brings it back to
+  0.915 against the 0.918 the old app had: the picture is whole, and it is
+  the picture the model saw before. Measured on the decisive blocks — the ones
+  whose verdict sits near the threshold — the rule is worth eleven blocks: on
+  the fifty-three blocks every render was measured on, the render that cut the
+  formulas rejected twenty-nine right blocks, the fixed one rejects twenty, and
+  eleven of them come back (the equation at 0.298 is one of them; the others
+  fall from 0.002–0.80 to 0.88–0.98). Two go the other way (p1b7 and p1b3, both
+  near the threshold), and two stay below what the build before the changes
+  scored (p1b7 and p3b30 — the latter's formula the fix makes whole, but its
+  picture the model still reads as a different text: 0.82 against the 0.88).
+  The picture that is never cut is worth the two it costs: the alternative is
+  a candidate that was never sent.
+
+- **353.** The render policy is a measured fact, not an inherited convention.
+  ADR 347 took the upstream renderer's conventions wholesale — the page width
+  from the crop, the body at 18 px on a 2.0 line height, the raster scale 1 for
+  text and tables and 3 for formulas — on the argument that the model was
+  trained on pairs built that way. The stand compares the policies on the same
+  blocks (`tests/decision_pair_dump.cpp` dumps them all as separate variants),
+  and the measurement does not confirm the inheritance. On the eleven equations
+  the old build accepted, the app's own policy (the upstream's 18 px letter
+  size on the crop's width) sums to 10.14 and the old render to 10.27, while
+  the picture drawn at the crop's own letter size (the crop's letter height
+  divided by the 0.567 em the preview page's font measures) sums to 8.67: it
+  wins on seven of the eleven — the equation that scored 0.847 under the app's
+  policy scores 0.922 under it — and collapses on two, one of them to 0.016.
+  The letter height is measured by the median height of the crop's components,
+  and on a formula whose parts differ in height that measurement is not the
+  letter size at all. A policy that is right for most blocks and destroys one
+  is not a policy, it is a gamble — and the crop's letter size is the gamble
+  the picture makes for every block. So the letter size stays at the profile's
+  18 px (`matchCropGlyph` off) and the raster scale at the upstream's 1× and
+  3×. What the measurement did confirm is the page width from the crop: the
+  candidate that is drawn on a page of its own wraps where the crop does not,
+  and the model reads two layouts as two texts (ADR 348). The picture is
+  never cut either (ADR 352) — and the cost of the policy follows the picture:
+  the 3× render of a formula took 235 s per request on the decisive blocks, the
+  1× one 93 s. Measured on the same fifty-three blocks, the app's own policy
+  and the preview page's own
+  typography reject twenty right blocks each, and the upstream's conventions
+  with a single raster scale reject twenty-two — so the policy stays as the
+  profile has it, and the 3× render of a formula is what the profile buys with
+  it: the upstream's 1× for every type is cheaper (110 s against 174 s per
+  request) and worse.
 
 ### Security & secrets
 

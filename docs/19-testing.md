@@ -151,6 +151,17 @@ was cut short keeps its results and asks only for the missing pairs.
 the remedy legs left on the project and reports, per block type, the
 threshold where the caught errors outweigh the false alarms.
 
+The dump also writes the other render policies as separate variants (`base`,
+`upstream`, `cropwidth`, `twin`, the serif and bold-italic ones), so the
+stand compares them against each other on the same blocks. That is how the
+render policy was chosen (ADR 353): a policy is measured, not agreed upon, and
+the comparison runs on the blocks that decide something — the ones whose verdict
+sits near the threshold — because the blocks far from it answer the same under
+every policy. A candidate that is never cut is checked by a unit test rather
+than by the model: `test_candidate_renderer` renders a formula that is wider
+than the crop and reads the picture back — the formula's own width, the whole
+of it, and not the head of it (ADR 352).
+
 ## 3. Related documents
 
 - `docs/09-tasks-and-verification.md` — what the pipeline under test does.

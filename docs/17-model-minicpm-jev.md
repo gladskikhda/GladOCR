@@ -209,6 +209,45 @@ code. The picture of the old, fixed 780 px page broke the comparison two ways:
 the candidate wrapped where the crop does not, and the picture's letters did
 not sit at the crop's size.
 
+**The picture is never cut** (ADR 352). A formula is wider than the page it
+is set on, and the display block of a formula is a scroll box: the picture
+carried the head of the formula and lost its tail, which is another text, and
+the model reads the difference — the equation the old app accepted at 0.918
+fell to 0.298, and the picture showed `= (∂h/∂T)ₚ ; c` instead of the whole
+formula. Two rules keep the picture whole. The page width is the crop's width
+in CSS pixels: the raster scale is the output resolution, not a part of the
+layout, and dividing the width by it had shrunk the page to a third of the
+crop. And the page grows under a formula that does not fit: the display
+block's own scroll width is the formula's natural width, and the 400 em
+struts of the stretchy delimiters are clipped by KaTeX, so they do not count
+into it. The raster is the page at the raster scale and keeps the page's
+proportions — a cap on the width alone squeezed a wide formula sideways.
+The page keeps room on every side, because Chromium's print layout shrinks
+the content to fit the page: a page exactly as wide as the content squeezed
+the formula by 11 %.
+
+**The render policy is measured, not inherited** (ADR 353). The upstream
+renderer rasterizes a formula at 3× and draws the body at 18 px, and the app
+followed it with a fixed 18 px letter size — on a scanned page, where the
+crop's type is not 18 px, that is a mismatch the model reads. The stand
+compares the policies on the same blocks, and the measurement does not confirm
+the inheritance: on the eleven equations the old build accepted, the app's own
+policy sums to 10.14 and the old render to 10.27, while the picture drawn at
+the crop's own letter size (the crop's letter height divided by the 0.567 em
+the preview page's font measures) sums to 8.67 — it wins on seven of the
+eleven, the equation that scored 0.847 under the app's policy scoring 0.922
+under it, and collapses on two, one of them to 0.016. The letter height is
+measured by the median height of the crop's components, and on a formula whose
+parts differ in height that measurement is not the letter size. A policy that
+is right for most blocks and destroys one is a gamble, and the letter size is a
+gamble the picture makes for every block — so the letter size stays at the
+profile's 18 px (`matchCropGlyph` off) and the raster scale at the upstream's
+1× for text and tables and 3× for formulas. What the measurement did confirm
+is the page width from the crop: a candidate drawn on a page of its own wraps
+where the crop does not, and two layouts read as two texts (ADR 348). The cost
+of the policy follows the picture — on the decisive blocks the 3× render of a
+formula took 235 s per request, the 1× one 93 s.
+
 The upstream's score service takes a `category` (`text` / `formula` / `table`) next
 to the candidate and renders the candidate itself; on the llama.cpp path there is
 no `category` field — the caller supplies the render, so the category becomes the

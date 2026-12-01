@@ -222,9 +222,11 @@ ADR 194), so both tasks judge the same bytes.
 
 The two pictures are read side by side, so the picture is painted on the
 crop's own page: the render policy is profile data (`roles.decision.render`)
-and follows the upstream renderer — the page width comes from the crop, the
-body is 18 px on a 2.0 line height, the raster scale is 1 for text and
-tables and 3 for formulas (ADR 347). The `state` is the block's own text —
+and follows the upstream renderer in the page width, which comes from the crop
+(ADR 347); the letter size and the raster scale are measured against the
+alternatives, not inherited (ADR 353). The picture is never cut: the page grows
+under a formula that does not fit on it, so the candidate does not lose the
+tail of a formula (ADR 352). The `state` is the block's own text —
 the OCR's words as the model reads them — while the picture paints the same
 words in the crop's typography; a state that carried the app's markup (a
 heading's `####`) would name characters the picture does not have, and the
