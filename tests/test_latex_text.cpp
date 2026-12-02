@@ -14,6 +14,8 @@ class TestLatexText : public QObject
 private slots:
     void mathLabelsAreTheFormulaOnes();
     void canonicalFormRemovesTheModelSpacing();
+    void theEquationNumberBecomesATag();
+    void theDisplayWrapperIsCarrierMarkup();
     void soundFormulasAreAccepted();
     void unclosedBraceIsRejected();
     void strayBraceIsRejected();
@@ -47,6 +49,46 @@ void TestLatexText::canonicalFormRemovesTheModelSpacing()
     QCOMPARE(canonical(QStringLiteral("\\frac {1} {2}")), QStringLiteral("\\frac{1}{2}"));
     QCOMPARE(canonical(QStringLiteral("\\tag {3}")), QStringLiteral("\\tag{3}"));
     QCOMPARE(canonical(QStringLiteral("\\left( x \\right)")), QStringLiteral("\\left(x \\right)"));
+}
+
+// The models write the equation number after the formula, with the glue that
+// pushes it to the right margin ("$s = S n - p n$. \hfill(6)"). KaTeX has no
+// \hfill, and the tag puts the number at the right margin anyway: the
+// canonical form is a formula the renderer can draw.
+void TestLatexText::theEquationNumberBecomesATag()
+{
+    QCOMPARE(canonical(QStringLiteral("$s = S n - p n$. \\hfill(6)")), QStringLiteral("s = S n - p n. \\tag{6}"));
+    // The same formula without the glue: the number stands outside the
+    // wrapper, so it is the equation number either way.
+    QCOMPARE(canonical(QStringLiteral("$s = S n - p n$. (6)")), QStringLiteral("s = S n - p n. \\tag{6}"));
+    // The wrapper alone is carrier markup: the formula is what stands inside.
+    QCOMPARE(canonical(QStringLiteral("$x$")), QStringLiteral("x"));
+    // A number that is an argument is content, not the equation number.
+    QCOMPARE(canonical(QStringLiteral("f(2)")), QStringLiteral("f(2)"));
+    QCOMPARE(canonical(QStringLiteral("$f(2)$")), QStringLiteral("f(2)"));
+    // A formula that already carries a tag keeps it.
+    QCOMPARE(canonical(QStringLiteral("s = S n - p n. \\tag{6}")), QStringLiteral("s = S n - p n. \\tag{6}"));
+    // The glue without a number is spacing that cannot be drawn: it goes.
+    QCOMPARE(canonical(QStringLiteral("$s = x$. \\hfill")), QStringLiteral("s = x."));
+    // The gate reads the fill as spacing, not as content.
+    QCOMPARE(withoutFillCommands(QStringLiteral("s = x \\hfill (6)")), QStringLiteral("s = x  (6)"));
+}
+
+// The display wrapper the models write is carrier markup too: the formula is
+// what stands inside it, and the number the book prints after it is the tag.
+void TestLatexText::theDisplayWrapperIsCarrierMarkup()
+{
+    QCOMPARE(canonical(QStringLiteral("\\[x = y\\]")), QStringLiteral("x = y"));
+    QCOMPARE(canonical(QStringLiteral("\\(x = y\\)")), QStringLiteral("x = y"));
+    // The number after the wrapper: the books number their equations with the
+    // chapter dot ("2.69a"), and the tag puts it at the right margin.
+    QCOMPARE(canonical(QStringLiteral("\\[x = y\\]\n(2.69a)")), QStringLiteral("x = y \\tag{2.69a}"));
+    QCOMPARE(canonical(QStringLiteral("\\[x = y\\]\n(2.696)")), QStringLiteral("x = y \\tag{2.696}"));
+    QCOMPARE(canonical(QStringLiteral("\\[x = y\\]\n(2.69б)")), QStringLiteral("x = y \\tag{2.69б}"));
+    // A number inside the math is an argument, not the equation number.
+    QCOMPARE(canonical(QStringLiteral("\\[f(2)\\]")), QStringLiteral("f(2)"));
+    // Two spans are not one formula: the wrapper stays.
+    QCOMPARE(canonical(QStringLiteral("\\[a\\] and \\[b\\]")), QStringLiteral("\\[a\\] and \\[b\\]"));
 }
 
 // A formula the app cannot fault must not be rejected.

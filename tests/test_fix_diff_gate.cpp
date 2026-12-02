@@ -25,6 +25,9 @@ private slots:
     // The tag written the other way and the doubled group are carrier markup
     // too: the reader rewrites them without changing the formula.
     void eqnoAndDoubledGroupAreEquivalent();
+    // The fill commands and the inline wrapper are carrier markup too: the
+    // reader rewrites them without changing the formula.
+    void fillAndWrapperAreEquivalent();
     void codeWhitespaceIsACorrection();
 };
 
@@ -131,6 +134,20 @@ void TestFixDiffGate::eqnoAndDoubledGroupAreEquivalent()
     const Outcome content = fixBlock(QStringLiteral("\\frac{{x}}{2}"), QStringLiteral("\\frac{{y}}{2}"), QStringLiteral("equation"));
     QCOMPARE(content.status, CheckStatus::Fixed);
     QCOMPARE(content.text, QStringLiteral("\\frac{{y}}{2}"));
+}
+
+void TestFixDiffGate::fillAndWrapperAreEquivalent()
+{
+    // The candidate carries the equation number as a tag; the reader rewrote
+    // it with the fill that pushes the number to the right margin. The fill
+    // is spacing the renderer cannot draw — the same formula.
+    const Outcome fill = fixBlock(QStringLiteral("s = S n - p n. \\tag{6}"), QStringLiteral("s = S n - p n. \\hfill (6)"), QStringLiteral("equation"));
+    QCOMPARE(fill.status, CheckStatus::Ok);
+
+    // The inline wrapper is carrier markup: "$x$" and "x" are the same
+    // formula.
+    const Outcome wrapper = fixBlock(QStringLiteral("\\alpha = 1"), QStringLiteral("$\\alpha = 1$"), QStringLiteral("equation"));
+    QCOMPARE(wrapper.status, CheckStatus::Ok);
 }
 
 void TestFixDiffGate::codeWhitespaceIsACorrection()

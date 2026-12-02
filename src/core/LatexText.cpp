@@ -159,6 +159,87 @@ QString unwrapCodeFences(const QString &text)
     return kept.join(QLatin1Char('\n'));
 }
 
+// The commands that only say "space": the models write them to push the
+// equation number to the right margin ("\hfill"). The renderer has no
+// \hfill, and the tag puts the number at the right margin anyway.
+bool isFillCommand(const QString &name)
+{
+    return name == QLatin1String("hfill") || name == QLatin1String("hfil") || name == QLatin1String("hfilneg") || name == QLatin1String("hss");
+}
+
+// The math wrapper the model wrote around the formula: the content is the
+// formula, the wrapper is carrier markup — the same kind as the code fence
+// (ADR 195). The three spellings the models use: "$…$", "\(…\)" and "\[…\]".
+bool splitMathWrapper(const QString &text, QString &content, QString &rest)
+{
+    static const QRegularExpression dollarRe(QStringLiteral(R"(^\$(?!\$)([\s\S]*?)(?<!\$)\$(?!\$))"));
+    static const QRegularExpression displayRe(QStringLiteral(R"(^\\\[([\s\S]*?)\\\])"));
+    static const QRegularExpression inlineRe(QStringLiteral(R"(^\\\(([\s\S]*?)\\\))"));
+
+    for (const QRegularExpression &re : {dollarRe, displayRe, inlineRe}) {
+        const QRegularExpressionMatch match = re.match(text);
+        if (!match.hasMatch())
+            continue;
+        content = match.captured(1);
+        rest = text.mid(match.capturedEnd());
+        return true;
+    }
+    return false;
+}
+
+// A second span in the rest means the text is not one formula.
+bool carriesMath(const QString &text)
+{
+    return text.contains(QLatin1Char('$')) || text.contains(QStringLiteral("\\[")) || text.contains(QStringLiteral("\\]")) || text.contains(QStringLiteral("\\(")) ||
+           text.contains(QStringLiteral("\\)"));
+}
+
+// The equation number of a formula and the fill in front of it: the models
+// write them after the formula ("$s = S n - p n$. \hfill(6)", "\[…\] (2.69a)").
+// The number becomes a tag — the renderer puts it at the right margin, which
+// is what the fill was asking for — and the fill goes: it cannot be drawn.
+QString canonicalEquation(const QString &text)
+{
+    const QString trimmed = text.trimmed();
+    if (trimmed.isEmpty())
+        return trimmed;
+
+    // The wrapper the model wrote around the formula: the content is the
+    // formula, the wrapper is carrier markup.
+    QString content;
+    QString rest;
+    bool wrapped = splitMathWrapper(trimmed, content, rest);
+    QString body = trimmed;
+    int contentEnd = 0;
+    if (wrapped && !carriesMath(rest)) {
+        content = content.trimmed();
+        body = content + rest;
+        contentEnd = content.size();
+    } else {
+        wrapped = false;
+    }
+
+    // The equation number at the end of the formula: a parenthesized number,
+    // with the chapter dot ("2.69a") the printed books number their
+    // equations with.
+    static const QRegularExpression numberRe(QStringLiteral(R"(\(\s*(\d+(?:\.\d+)?[A-Za-zА-Яа-я]?)\s*\)\s*$)"));
+    const QRegularExpressionMatch number = numberRe.match(body);
+    const QString formula = number.hasMatch() ? body.left(number.capturedStart()) : body;
+    const QString numberText = number.hasMatch() ? number.captured(1) : QString();
+
+    // The fill in front of the number says where the number stands: at the
+    // right margin. Without it the number may be an argument ("f(2)").
+    const QString withoutFill = withoutFillCommands(formula);
+    const bool hasFill = withoutFill != formula;
+    const bool numberOutside = wrapped && number.capturedStart() >= contentEnd;
+
+    if (numberText.isEmpty())
+        return withoutFill.trimmed();
+    if (!hasFill && !numberOutside)
+        return body.trimmed();
+    return QStringLiteral("%1 \\tag{%2}").arg(withoutFill.trimmed(), numberText);
+}
+
 }  // namespace
 
 bool isMathLabel(const QString &label)
@@ -166,11 +247,33 @@ bool isMathLabel(const QString &label)
     return mathLabels().contains(label);
 }
 
+QString withoutFillCommands(const QString &text)
+{
+    QString out;
+    out.reserve(text.size());
+    int i = 0;
+    while (i < text.size()) {
+        const QChar c = text.at(i);
+        if (c != QLatin1Char('\\') || i + 1 >= text.size() || !text.at(i + 1).isLetter()) {
+            out.append(c);
+            ++i;
+            continue;
+        }
+        int end = i + 1;
+        while (end < text.size() && text.at(end).isLetter())
+            ++end;
+        if (!isFillCommand(text.mid(i + 1, end - i - 1)))
+            out.append(text.mid(i, end - i));
+        i = end;
+    }
+    return out;
+}
+
 QString canonical(const QString &text)
 {
     static const QRegularExpression spaceBeforeBrace(QStringLiteral("([\\w}\\)])\\s+([{}\\[()])"));
     static const QRegularExpression spaceAfterOpen(QStringLiteral("([\\{\\[(])\\s+"));
-    QString out = unwrapCodeFences(text);
+    QString out = canonicalEquation(unwrapCodeFences(text));
     out.replace(spaceBeforeBrace, QStringLiteral("\\1\\2"));
     out.replace(spaceAfterOpen, QStringLiteral("\\1"));
     out.replace(QStringLiteral("\\tag {"), QStringLiteral("\\tag{"));

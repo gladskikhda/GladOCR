@@ -250,10 +250,14 @@ an old-style decorative by measuring the crop — and the thresholds are to be
 measured per block kind, because a heading is not body text and the text
 threshold of ADR 184 was measured on body text.
 
-## 7. Formulas (ADR 194–196)
+## 7. Formulas (ADR 194–196, 354)
 
 - The canonical LaTeX form is computed at recognition time and carried by the
   block — panel, export, checker and fixer see the same bytes.
+- The canonical form is a formula the renderer can draw: the equation number
+  the models write after the formula becomes a `\tag`, the math wrapper
+  («$…$», «\(…\)», «\[…\]») is carrier markup, and the fill commands
+  (`\hfill` and the like) are dropped — the renderer has none of them.
 - A formula whose LaTeX fails `LatexText::check` is rejected right after
   recognition: status «неверный синтаксис» (red), the panel names what is
   broken, and the block is excluded from verification and fix until it is

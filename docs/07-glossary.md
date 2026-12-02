@@ -1158,7 +1158,9 @@ appendix at the end of this file.
   environments, `\left`/`\right` pairs, math delimiters, a command cut off, a
   missing `\frac`/`\text`/`\sqrt` argument); a failing formula is rejected at
   once — status «неверный синтаксис» (red, `BoxCheckStatus::InvalidSyntax`) —
-  and is excluded from verification and fix until a new recognition.
+  and is excluded from verification and fix until a new recognition. The
+  canonical form is also where the equation number becomes a tag and the fill
+  commands go (ADR 354).
 - **195.** A markdown code fence inside a formula is carrier markup, not
   formula content: it is unwrapped when the formula lands
   (`LatexText::canonical`, together with ADR 194's canonical spacing), and an
@@ -1175,6 +1177,22 @@ appendix at the end of this file.
   bracket, so valid multi-line formulas are no longer flagged broken; syntax
   verdicts are recomputed when a project opens
   (`BoxTransitions::syntaxVerdictRefreshed`).
+- **354.** The canonical form of a formula is a formula the renderer can draw.
+  The models write the equation number after the formula, with the fill that
+  pushes it to the right margin («$s = S n - p n$. \hfill(6)») or behind the
+  display wrapper («\[…\] (2.69a)»): the number becomes a `\tag` — the books
+  number their equations with the chapter dot, and the tag carries the number
+  as it stands — and the wrapper around the formula is carrier markup, like
+  the code fence (ADR 195): all three spellings («$…$», «\(…\)», «\[…\]») are
+  unwrapped in `LatexText::canonical`. The fill commands (`\hfill`, `\hfil`,
+  `\hfilneg`, `\hss`) are dropped, because the renderer has none of them: the
+  formula used to reach the preview, the editor and the export as a red raw
+  text, and the candidate picture of the visual diff (ADR 237) was that same
+  broken picture. The fix gate reads the fill as spacing, not content
+  (`FixDiffGate::mathNormalize`), so a rewrite that only swaps the fill for
+  the tag is not a correction. The number becomes a tag only when it stands
+  outside the wrapper or behind a fill: a parenthesized number that is an
+  argument («f(2)») is content.
 - **206.** The availability guard comes before the work: `updateAvailability()`
   compares its inputs first (document/crop revisions, current page, selection,
   verification filter, busy states, runtime state, model flags) and computes

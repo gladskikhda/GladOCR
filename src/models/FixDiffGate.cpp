@@ -1,5 +1,7 @@
 #include "models/FixDiffGate.h"
 
+#include "core/LatexText.h"
+
 #include <QRegularExpression>
 
 namespace llocr::FixDiffGate {
@@ -130,6 +132,9 @@ QString mathNormalize(const QString &text)
     // x_{1} and x_1 render identically for a single-token script.
     static const QRegularExpression script(QStringLiteral("([_^])\\s*\\{([^{}\\s]+)\\}"));
     out.replace(script, QStringLiteral("\\1\\2"));
+    // The fill commands are spacing, not content: the renderer cannot draw
+    // them, and the tag says where the equation number stands anyway.
+    out = LatexText::withoutFillCommands(out);
     out.remove(QRegularExpression(QStringLiteral("\\s+")));
     // The display wrapper is carrier, not content: "$$x$$" and "\[x\]" are the
     // same formula.
@@ -140,6 +145,11 @@ QString mathNormalize(const QString &text)
         if (match.hasMatch())
             out = match.captured(1);
     }
+    // The inline wrapper is carrier too: "$x$" and "x" are the same formula.
+    static const QRegularExpression inlineDollars(QStringLiteral(R"(^\$([^$]+)\$$)"));
+    const QRegularExpressionMatch inlineMatch = inlineDollars.match(out);
+    if (inlineMatch.hasMatch())
+        out = inlineMatch.captured(1);
     return out;
 }
 

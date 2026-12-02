@@ -28,6 +28,11 @@ inline Problem problemFromInt(int value)
 // The block labels whose text is LaTeX.
 bool isMathLabel(const QString &label);
 
+// A text without the fill commands — the commands that only say "space": the
+// models write them to push the equation number to the right margin
+// ("\hfill"), and the renderer cannot draw them.
+QString withoutFillCommands(const QString &text);
+
 // The canonical form of a formula's text: the OCR models emit spaced LaTeX
 // ("Bi _ {1}"), which every model that reads it takes for noise and every
 // fixer answers with pure spacing churn. The canonical form is what the block
