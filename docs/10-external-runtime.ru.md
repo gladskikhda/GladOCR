@@ -80,14 +80,14 @@
 ## 2. Секреты
 
 API-ключи и токен Hugging Face живут в хранилище секретов ОС
-(`src/config/SecretStore.*`, слой `llocr_config`; ADR 227) — никогда в
+(`src/config/SecretStore.*`, слой `gladocr_config`; ADR 227) — никогда в
 `QSettings`, никогда в командной строке, никогда в логе, никогда в проекте
-`.llocr`. Один интерфейс, три бэкенда, без новых зависимостей:
+`.gladocr`. Один интерфейс, три бэкенда, без новых зависимостей:
 
 | Платформа | Бэкенд | API |
 |----------|---------|-----|
-| macOS | Keychain, универсальные пароли, сервис `org.llocr.app` | Security.framework (`SecItemAdd` / `SecItemCopyMatching` / `SecItemDelete`) |
-| Windows | Диспетчер учётных данных, цель `LLocr:<id>` | `CredWriteW` / `CredReadW` / `CredDeleteW` |
+| macOS | Keychain, универсальные пароли, сервис `org.gladocr.app` | Security.framework (`SecItemAdd` / `SecItemCopyMatching` / `SecItemDelete`) |
+| Windows | Диспетчер учётных данных, цель `GladOCR:<id>` | `CredWriteW` / `CredReadW` / `CredDeleteW` |
 | Linux | Secret Service, `org.freedesktop.secrets` | D-Bus через `Qt6::DBus` (только Linux) |
 
 ### «Нет ключа» и «отказано» — разные ответы (ADR 233)
@@ -115,7 +115,7 @@ API-ключи и токен Hugging Face живут в хранилище се�
 
 Идентичность ad-hoc подписанной dev-сборки — её код-хеш, поэтому пересборка
 теряет каждый записанный ею ключ. `scripts/macos-dev-sign.sh --create` один
-раз подписывает dev-сборку самоподписанным сертификатом "LLocr Dev";
+раз подписывает dev-сборку самоподписанным сертификатом "GladOCR Dev";
 неудачное чтение или запись доходит до UI, а не остаётся пустым полем.
 
 ### Правила хранения

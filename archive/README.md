@@ -30,7 +30,7 @@ model that was wrong for this release is not wrong forever.
 2. Copy its parser from `parsers/` back to `src/parsers/` and add the two lines
    to `src/CMakeLists.txt`.
 3. Register the parser id in `src/parsers/ParserFactory.cpp`.
-4. Add the profile's file to `LLOCR_MODEL_PROFILE_FILES` in `tests/CMakeLists.txt`.
+4. Add the profile's file to `GLADOCR_MODEL_PROFILE_FILES` in `tests/CMakeLists.txt`.
 5. Give the profile a role. The roles are `layout`, `blockRecognition`,
    `decision` and `fix` — see `src/core/ConnectionRole.h`.
 6. Restore the task's settings row in `roleSettings()` in
@@ -132,3 +132,7 @@ thresholds — point it at the visual diff to recalibrate MiniCPM-Jev.
 
 The single-pass controller is in `single-pass/`; the text-decision prompt
 profile and the calibration harness are in `decision-text/`.
+
+> The names inside this archive are the ones the files carried when they were
+> cut. The project they belonged to is now GladOCR (ADR 355); the archive is a
+> frozen snapshot and is not rewritten.

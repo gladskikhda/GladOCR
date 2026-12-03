@@ -10,7 +10,7 @@
   | HTTP          | QNetworkAccessManager           | ✅ used | Requests to the LLM API (async via QFuture/QPromise) |
   | Images        | QImage                          | ✅ used | Loading/displaying                                   |
   | PDF           | **Qt PDF (`QPdfDocument`)**     | ✅ used | Ships with Qt6; no extra native dep (see ADR #7)     |
-  | DjVu input    | **DjVuLibre (`ddjvuapi`)** through `DjVuDocument` | Required dependency | Native page decoding; `DjVuLibre::DjVuLibre` CMake target, GPL-2.0-or-later compatible with LLocr's GPLv3 (ADR 65) |
+  | DjVu input    | **DjVuLibre (`ddjvuapi`)** through `DjVuDocument` | Required dependency | Native page decoding; `DjVuLibre::DjVuLibre` CMake target, GPL-2.0-or-later compatible with GladOCR's GPLv3 (ADR 65) |
   | Box rendering | QML `Repeater` over a list model| ✅ used | Overlay bboxes on the preview (normalized rects); image blocks are movable / resizable / deletable |
   | Export        | Direct writer (TXT/MD) + **preview-pipeline render** for HTML/PDF (`ExportRenderer`, headless WebEngine) + Pandoc for DOCX | ✅ done | HTML/PDF match the Markdown preview (marked + KaTeX); built-in `QPdfWriter` fallback |
   | i18n          | Qt Linguist (`qsTr`/`tr` + `.ts`) | ✅ done | Runtime retranslate; language persisted in `SettingsStore` (`ui/language`) |
@@ -57,7 +57,7 @@
   > tooling — everything is embedded (network via Qt, ZIP + `.tar.gz` via zlib).
   
   ## RAG service (separate process) — deferred (ADR 6), not started
-  A separate local Python service (FastAPI + a vector DB) that LLocr would
+  A separate local Python service (FastAPI + a vector DB) that GladOCR would
   talk to over HTTP. Deferred (ADR 6) — not in the current release scope.
 
   ## Why this choice

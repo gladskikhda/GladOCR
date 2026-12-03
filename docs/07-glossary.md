@@ -135,7 +135,7 @@
   llama.cpp next to `model`/`messages` (DRY params, temperature, max_tokens,
   stream, …). Built-ins are expanded from the model profiles serving the task
   (`ModelProfiles::requestWithMaxOutput`); per-task user copies live in
-  `<AppData>/LLocr/profiles/requestBlock.json`, `requestDecision.json`,
+  `<AppData>/GladOCR/profiles/requestBlock.json`, `requestDecision.json`,
   `requestLayout.json`, `requestFix.json`, merged by `id` (ADR 56); the
   **active profile follows the task's model choice** (blockRecognition:
   `model/recipeId`; decision/layout/fix: `tasks/<task>/requestProfileId`) —
@@ -145,7 +145,7 @@
 - **Launch profile** — a named llama-server command-line preset (ctx-size,
   n-gpu-layers, flags, …) tagged with `os`/`backend`. Built-in presets ship in
   `:/profiles/serverLaunch.json`; per-preset user copies live in
-  `<AppData>/LLocr/profiles/serverLaunch.json` (full copies, so user deletions
+  `<AppData>/GladOCR/profiles/serverLaunch.json` (full copies, so user deletions
   stick). The selection (`launch/profileId`) auto-follows the installed
   runtime backend (ADR 57); `LaunchProfileStore` (QML singleton
   `LaunchProfiles`) owns it. `--model/--mmproj/--alias/--host/--port` are
@@ -179,7 +179,7 @@ appendix at the end of this file.
   interface was sketched, no RAG code exists. (Merges ADR 3.)
 - **7.** PDF input uses Qt PDF (`QPdfDocument`), not MuPDF/Poppler — no extra
   native dependency, bundled with Qt6, adequate at ~150 DPI.
-- **14.** Unit tests live in `tests/` (Qt Test), gated by `LLOCR_BUILD_TESTS`.
+- **14.** Unit tests live in `tests/` (Qt Test), gated by `GLADOCR_BUILD_TESTS`.
 - **50.** `SettingsStore::resetToDefaults()` is table-driven: one
   `SettingDefault{kQSettingsKey, Q_PROPERTY name, QVariant default}` row per
   resettable key, written through `QMetaProperty::write()` so guards,
@@ -202,9 +202,9 @@ appendix at the end of this file.
   `PreparedDjVu` under a short `m_documentLock`, mixed file selections run
   sequentially, and a separate `importing` state drives the spinner and gates
   overlapping operations without touching recognition busy.
-- **69.** DjVu support is optional at configure time (`LLOCR_WITH_DJVU`,
+- **69.** DjVu support is optional at configure time (`GLADOCR_WITH_DJVU`,
   default ON): without DjVuLibre the build warns and continues with
-  `LLOCR_DJVU_AVAILABLE=OFF`, DjVu code compiles behind `LLOCR_HAVE_DJVU`, and
+  `GLADOCR_DJVU_AVAILABLE=OFF`, DjVu code compiles behind `GLADOCR_HAVE_DJVU`, and
   runtime calls return an actionable error (install DjVuLibre and rebuild, or
   convert to PDF); `test_djvu_document`/`test_app_import` build only when DjVu
   is enabled.
@@ -231,24 +231,24 @@ appendix at the end of this file.
 - **95.** An optional-dependency define must not change a class layout:
   `DocumentModel.h` includes `app/DjVuDocument.h` unconditionally (it only
   forward-declares the `ddjvu_*` structs) and declares the DjVu members
-  unconditionally; `LLOCR_HAVE_DJVU` selects only the implementation in the
+  unconditionally; `GLADOCR_HAVE_DJVU` selects only the implementation in the
   .cpp — wrapping members in `#ifdef` is an ODR violation and silent memory
   corruption.
-- **101.** The QML tree is a real Qt module (`qt_add_qml_module`, URI `LLocr`,
-  files globbed with `CONFIGURE_DEPENDS`, served at `qrc:/qt/qml/LLocr/…`,
+- **101.** The QML tree is a real Qt module (`qt_add_qml_module`, URI `GladOCR`,
+  files globbed with `CONFIGURE_DEPENDS`, served at `qrc:/qt/qml/GladOCR/…`,
   which `main.cpp` loads); QML singletons carry `QT_QML_SINGLETON_TYPE`, the
   inert `QML_ELEMENT` macros were removed, and the C++ services stay
-  hand-registered in `main.cpp`. The module is now declared beside the `llocr`
+  hand-registered in `main.cpp`. The module is now declared beside the `gladocr`
   target with the files in `src/qml/` (see ADR 176).
 - **103.** The page owns its text: all writes go through
   `AppController::setPageText()` and all reads through `pageText()`, while
   `PageEditStore` keeps only the revert baseline and the "edited" marker.
   Re-typing the visible text is a no-op, revert restores the recognized text,
   and `ExportController` reads `page.result.text` like everyone else.
-- **106.** The code is split into layer targets linked in order `llocr_core` →
-  `llocr_config` → {`llocr_models`, `llocr_parsers`} → `llocr_runtime` →
-  `llocr_app` → `llocr`; what a layer may use is decided by the link graph
-  (`LaunchProfileStore`/`LaunchParametersModel` sit in `llocr_runtime`,
+- **106.** The code is split into layer targets linked in order `gladocr_core` →
+  `gladocr_config` → {`gladocr_models`, `gladocr_parsers`} → `gladocr_runtime` →
+  `gladocr_app` → `gladocr`; what a layer may use is decided by the link graph
+  (`LaunchProfileStore`/`LaunchParametersModel` sit in `gladocr_runtime`,
   `RequestProfileStore` in config, `ProcessGuard_{win,mac,linux}.cpp` on
   runtime). The tests link the same targets instead of re-listing sources.
 - **117.** One `ProfileStore<T>` template (`app/ProfileStore.h`) owns the
@@ -274,17 +274,17 @@ appendix at the end of this file.
   know their owner, a worker thread keeps its own per-document handle for
   rendering, and shared provider state is guarded (thumbnail cache by its own
   mutex, document by the document lock).
-- **131.** A project is a self-contained `.llocr` ZIP: `project.json` (schema
+- **131.** A project is a self-contained `.gladocr` ZIP: `project.json` (schema
   version 1: sources + ordered pages with text, baseline, boxes,
   `checkStatus`/`correctedText`) plus the embedded original sources.
   `runtime/ZipWriter` writes it, `app/ProjectStore` owns the schema, save is
   GUI snapshot + worker write (atomic tmp+rename) and open extracts into a
   session `QTemporaryDir`, then rebuilds the document through the public
   `DocumentModel` API. App-level settings are not project state.
-- **176.** The QML module is declared beside the `llocr` target and the QML
+- **176.** The QML module is declared beside the `gladocr` target and the QML
   tree lives in `src/qml` — the root-declared module mis-registered the
   metatypes chain per Windows generator, and from `src/` qmlcachegen no longer
-  produces the `llocr_../…` trailing-dot path Win32 can neither create nor
+  produces the `gladocr_../…` trailing-dot path Win32 can neither create nor
   read. `CMakePresets.json` `dev-win` switched to Ninja; from-scratch builds
   pass with both generators.
 - **204.** The project builds with `-Wall -Wextra` (`/W4` on MSVC, the three
@@ -323,6 +323,19 @@ appendix at the end of this file.
   return value keeps a `default` branch — the enum's storage range is wider
   than the enumerator list, so MSVC never sees the switch as exhaustive;
   clang and gcc do not check this.
+- **355.** The project is GladOCR. The name was in six layers at once — the
+  repository, the build, the C++ namespace, the QML module, the application
+  identity and the assets — and they all move together: the project is
+  `GladOCR`, the executable is `gladocr`, the namespace is `gladocr`, the QML
+  module is `GladOCR`, the application is the organization `gladocr` and the
+  application `GladOCR`, and the secret store knows it as `org.gladocr.app`.
+  The break is clean: the new identity does not read the old one, so the
+  settings move, the stored API keys are entered again, the data directory
+  moves with them (the installed runtime and the downloaded models are not
+  found under the new name), and the project file is written and expected as
+  `.gladocr` with the marker `gladocr-project`. The archive is not moved: it
+  is a frozen snapshot of what was cut (ADR 251), and its old names are the
+  historical record. The history is not rewritten either.
 
 ### Runtime & install
 
@@ -408,7 +421,7 @@ appendix at the end of this file.
   (`--model/--mmproj/--alias/--host/--port`, single-sourced) then the active
   profile's rows verbatim; built-in presets in `:/profiles/serverLaunch.json`
   tagged `os`/`backend`, per-preset full user copies in
-  `<AppData>/LLocr/profiles/serverLaunch.json` (deletions stick); the
+  `<AppData>/GladOCR/profiles/serverLaunch.json` (deletions stick); the
   selection `launch/profileId` auto-follows the installed backend;
   `--model/--mmproj/--alias/--host/--port` are never part of a profile, and
   `estimateModelMemory` reads `ctx-size`/`cache-type-*` from the active
@@ -560,7 +573,7 @@ appendix at the end of this file.
   not of the popup — closing the gear popup and opening the gear of another
   task keep it, and the window's Save writes it.)
 - **228.** The external server keeps no process log, so the client keeps the
-  trace: `RequestJournal` (in `llocr_core`) writes one record per HTTP call —
+  trace: `RequestJournal` (in `gladocr_core`) writes one record per HTTP call —
   address, model, request/response sizes, HTTP status, timing, response head —
   and the log window shows it in external mode. The trace lives in memory only
   (the page is the user's document) and never contains the API key.
@@ -850,7 +863,7 @@ appendix at the end of this file.
   (ADR 102) the parser drops a block whose text substantially repeats an
   earlier one (normalized equality or a ≥ 8-word verbatim run covering
   ≥ 60 %), tail-joins a resumed block's unique tail onto the earlier block,
-  and marks survivors `BoundingBox::duplicateSuspect` (persisted in `.llocr`).
+  and marks survivors `BoundingBox::duplicateSuspect` (persisted in `.gladocr`).
   Suspects are verified regardless of the block-type filter; a short-text
   guard keeps titles and captions out of the net.
 - **136.** LFM2.5-VL output fixes (the model is archived, the mechanism
@@ -994,7 +1007,7 @@ appendix at the end of this file.
   `deskewDegrees` ≥ 0.5° signals `skewed` and `AppController` applies it to
   `DocumentPage::skewDegrees`, rendering deskews by smooth white resampling
   (`PageRotation::deskewImage`); the correction accumulates, self-settles
-  below threshold, resets recognition and is saved in `.llocr` next to the
+  below threshold, resets recognition and is saved in `.gladocr` next to the
   rotation. A quarter-turn still waits for a direction source — the layout
   model's rotation tokens (see ADR 245).
 - **245.** Layout rotation tokens reach the page as a one-click suggestion:
@@ -1091,7 +1104,7 @@ appendix at the end of this file.
   effective text. `BoxCheckStatus::ReRecognized` (value 2) was deleted without
   renumbering, removing the amber two-variant state of ADR 153.
 - **165.** A page carries two independent statuses: the persisted
-  `PageRecognitionMode {None, MarkupOnly, RawOcr, MarkupOcr}` (`.llocr` v2;
+  `PageRecognitionMode {None, MarkupOnly, RawOcr, MarkupOcr}` (`.gladocr` v2;
   MarkupOnly becomes MarkupOcr once every non-image block has text) and the
   computed verification aggregate over the enabled block types + duplicate
   suspects — «проверено» only when every subject block has a verdict on its
@@ -1345,7 +1358,7 @@ appendix at the end of this file.
   semantics. (Amended by ADR 344: the read's collectors went with the read
   button, and the remedy's own work list replaced the fix collectors.)
 - **287.** Crops are preprocessed before they reach the model, and the policy
-  is profile data. `models/CropScaling.{h,cpp}` (`llocr_models`) carries two
+  is profile data. `models/CropScaling.{h,cpp}` (`gladocr_models`) carries two
   independent stages. The **glyph stage** (fix/read): the role's
   `cropGlyphHeightByBlock` maps block labels to a target letter height — the
   median height of the letter-like connected components of the crop
@@ -1375,7 +1388,7 @@ appendix at the end of this file.
   `LayoutModel`, `OcrModel` — the ADR 287 stages and `promptBeforeImage`);
   the controllers fill it from their task's `RequestProfileStore`. The wire
   `model` field keeps the connection's name — on a managed server that is
-  the role's alias (`llocr-fix`), which several profiles share and no
+  the role's alias (`gladocr-fix`), which several profiles share and no
   profile lookup can resolve, so keying the stages on it silently switched
   every profile-driven stage off for the managed runtime (the crop stages of
   ADR 287 among them) while the tests, which pass the profile id as
@@ -2086,7 +2099,7 @@ appendix at the end of this file.
   the page: Vditor's locale is bound to the page's beginning.
 
 - **304.** The catalog must reach the app. The Russian strings live in a `.qm`
-  inside the app's resources (`:/i18n/llocr_ru.qm`), and `qt_add_translations()`
+  inside the app's resources (`:/i18n/gladocr_ru.qm`), and `qt_add_translations()`
   puts it there — unless the caller redirects the `.qm` files elsewhere
   (`QM_FILES_OUTPUT_VARIABLE` does exactly that). Then the app loads nothing,
   the whole interface stays in English, and nothing says so: the language
@@ -2745,13 +2758,13 @@ appendix at the end of this file.
 - **45.** The `Authorization` header is dropped on any redirect to a different
   host — otherwise the HF token would leak to the CDN/host the redirect points
   at.
-- **94.** The raw request/response debug dump is opt-in via `LLOCR_RAW_DEBUG=1`
+- **94.** The raw request/response debug dump is opt-in via `GLADOCR_RAW_DEBUG=1`
   (never keyed off the application name, which made it on in every release
   build), and the request body is dumped before the POST so aborted requests
   are recorded too — the dump writes full base64 page images into
   `<AppData>/raw-debug/` unrotated, a privacy and disk-growth hazard. Test:
   `TestOcrModels::rawDebugDumpIsOptIn`.
-- **197.** The `file` field of a `.llocr` manifest is untrusted input: it is
+- **197.** The `file` field of a `.gladocr` manifest is untrusted input: it is
   validated (relative path, no `.`/`..` segment, no drive letter, resolved
   path stays inside the extraction folder) instead of being pasted into the
   extraction path — `QDir::filePath()` neither normalizes `..` nor refuses an
@@ -2770,7 +2783,7 @@ appendix at the end of this file.
   so; a stored key is never shown back — mask plus «Заменить»/«Удалить».
 - **232.** A macOS keychain item belongs to the build that wrote it (ad-hoc
   signature binds the `cdhash`, so a rebuild loses the key): dev builds sign
-  with the self-signed «LLocr Dev» certificate (`scripts/macos-dev-sign.sh`,
+  with the self-signed «GladOCR Dev» certificate (`scripts/macos-dev-sign.sh`,
   wired into the build when the identity exists) and release builds need
   Developer ID. The app tells the truth about failures, verifies a write by
   reading back, and updates an existing item in place instead of
@@ -2816,7 +2829,7 @@ appendix at the end of this file.
   scenario #10.
 - **277.** `ArchiveExtractor::kMaxArchiveBytes = 2 GiB` rejects the archive
   file itself (plus cumulative and per-entry uncompressed limits) before
-  extraction, and `ProjectStore` unpacks `.llocr` with the same limit. A zip
+  extraction, and `ProjectStore` unpacks `.gladocr` with the same limit. A zip
   entry name with `\`, `:`, a control character, an absolute path or `..` is
   rejected, and symlink targets (including pax `linkpath`) pass the same
   check. Security-audit scenario #12.

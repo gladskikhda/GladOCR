@@ -3,7 +3,7 @@
 > Английский оригинал: [docs/17-model-minicpm-jev.md](17-model-minicpm-jev.md)
 
 > Самодостаточное руководство по MiniCPM-OCR Jev в том виде, в каком её
-> использует LLocr: какую задачу она обслуживает, как запустить для неё
+> использует GladOCR: какую задачу она обслуживает, как запустить для неё
 > `llama-server`, как собрать её запросы вручную. Факты — из карточки
 > модели, PR llama.cpp или измерены в этом проекте. Русское зеркало:
 > `docs/17-model-minicpm-jev.ru.md`. OCR-модель, вместе с которой она
@@ -21,12 +21,12 @@ OCR-текст с исходной картинкой?* — и отвечает 
 0 до 1, за один проход forward** (ни одного сгенерированного токена).
 Decision AUROC 93.6 (×100) на JevOCRBench, 91.9–93.4 против разборов
 MiniCPM-OCR 1.0, GLM-OCR, PaddleOCR-VL-1.6 и Xiaomi-OCR — отсюда
-переносимость между парсерами LLocr. Это первая decision-модель
-**визуального диффа** в LLocr: сверка сравнивает кроп с кандидатом,
+переносимость между парсерами GladOCR. Это первая decision-модель
+**визуального диффа** в GladOCR: сверка сравнивает кроп с кандидатом,
 *отрендеренным обратно в картинку*, а не текст кандидата, прочитанным как
 знаки.
 
-Из четырёх задач LLocr она обслуживает **decision** — проход проверки
+Из четырёх задач GladOCR она обслуживает **decision** — проход проверки
 («Проверить»), дефолтной и единственной моделью которого она является
 (ADR 252/254); весь проход едет по протоколу визуального диффа. Другую
 задачу она нести не может (нет `lm_head` — генерация текста отвечает 501),
@@ -76,9 +76,9 @@ Windows, CUDA (платформенный профиль `win-cuda`):
 
 ```bat
 llama-server.exe ^
-  --model "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\openbmb__MiniCPM-OCR-Jev-gguf\MiniCPM-OCR-Jev-Q8_0.gguf" ^
-  --mmproj "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\openbmb__MiniCPM-OCR-Jev-gguf\mmproj-model-f16.gguf" ^
-  --alias llocr-decision ^
+  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\openbmb__MiniCPM-OCR-Jev-gguf\MiniCPM-OCR-Jev-Q8_0.gguf" ^
+  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\openbmb__MiniCPM-OCR-Jev-gguf\mmproj-model-f16.gguf" ^
+  --alias gladocr-decision ^
   --host 127.0.0.1 --port 8081 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn on --ctx-size 16384 --batch-size 2048 --ubatch-size 512
@@ -87,7 +87,7 @@ llama-server.exe ^
 | флаг | значение | слой, который его ставит | зачем |
 | --- | --- | --- | --- |
 | `--model` / `--mmproj` | пути к кванту и проектору | core — настройки запуска задачи | веса; проектор **обязателен** — без него модель не видит изображение |
-| `--alias` | `llocr-decision` | core — `roles.decision.alias` | имя, которое несёт поле `model` запроса |
+| `--alias` | `gladocr-decision` | core — `roles.decision.alias` | имя, которое несёт поле `model` запроса |
 | `--host` / `--port` | `127.0.0.1` / `8081` (дефолт `0` = выбрать автоматически) | core — настройки (`launchHost` / `launchPort`) | локальный сервер |
 | `--parallel` | `1` | policy (`serverLaunch.json`) | один одновременный слот |
 | `--cache-reuse` | `0` | policy | нет окна переиспользования контекста между запросами |
@@ -172,7 +172,7 @@ Jev OCR-текст доходит до шаблона нетронутым («`o
 
 ```json
 {
-  "model": "llocr-decision",
+  "model": "gladocr-decision",
   "state": "<the candidate text, verbatim>",
   "images": ["data:image/png;base64,<crop>", "data:image/png;base64,<render>"],
   "questions": { "match": { "type": "noul" } }
@@ -358,9 +358,9 @@ OCR_TEST, а уверенность модели зависит от письм�
 
 Измерить корпус — три команды: дамп, оценки, кривая:
 
-    build/bin/decision_pair_dump --project corpus.llocr --out pairs --variants app
+    build/bin/decision_pair_dump --project corpus.gladocr --out pairs --variants app
     OCRtest/decision_models/score_pairs.py --pairs pairs --out pairs/scores.json --variants app --text state
-    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.llocr --variant app
+    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.gladocr --variant app
 
 `thresholds.py` читает вердикты, которые ноги исправления оставили на
 проекте (блок, который они подтвердили, несёт верный текст; блок, который они

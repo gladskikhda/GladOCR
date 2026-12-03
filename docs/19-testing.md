@@ -73,7 +73,7 @@ and `test_launch_tab_qml` (the Runtime section without a switch),
 Committed fixtures: `tests/fixtures/djvu/` (synthetic DjVu documents, with
 the generator), `tests/fixtures/exporter-preview/` (fake KaTeX bundle),
 `tests/fixtures/orientation-corpus/` (the OCR_TEST page renders consumed by
-`test_page_orientation` via `LLOCR_CORPUS_RENDERS`; the test skips when
+`test_page_orientation` via `GLADOCR_CORPUS_RENDERS`; the test skips when
 absent). A test class that constructs `SettingsStore` must declare
 `TestSettingsIsolation` (see `AGENTS.md`) — the guard redirects QSettings
 to a temp profile.
@@ -133,12 +133,12 @@ baseline boxes) and point the script constants at it.
 ### The decision stand on a project of your own
 
 The decision thresholds were measured on OCR_TEST, and a threshold belongs to
-the corpus (ADR 348). Three commands measure another one, on a `.llocr`
+the corpus (ADR 348). Three commands measure another one, on a `.gladocr`
 project whose blocks have been through the remedy legs:
 
-    build/bin/decision_pair_dump --project corpus.llocr --out pairs --variants app
+    build/bin/decision_pair_dump --project corpus.gladocr --out pairs --variants app
     OCRtest/decision_models/score_pairs.py --pairs pairs --out pairs/scores.json --variants app --text state
-    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.llocr --variant app
+    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.gladocr --variant app
 
 `decision_pair_dump` (a test helper, not a test) writes the crop and the
 render of every block with their geometry; the `app` variant is the policy the

@@ -416,7 +416,7 @@ remedy → decision of the corrected); see `docs/11-auto-pipeline.md`.
 | Block collection | `src/app/BlockWorkList.{h,cpp}` |
 | Block OCR / layout clients | `src/app/CheckController.{h,cpp}`, `src/models/BlockRecognitionModel.cpp`, `src/app/LayoutController.{h,cpp}` |
 | Availability, facade | `src/app/AvailabilityPresenter.{h,cpp}`, `src/app/AppController.{h,cpp}` |
-| Project `.llocr` | `src/app/ProjectStore.{h,cpp}` |
+| Project `.gladocr` | `src/app/ProjectStore.{h,cpp}` |
 | QML | `src/qml/MainWindow/…`, `src/qml/Settings/…`, `src/qml/RoleProfiles.qml` |
 | Verification settings (filter, budgets) | `src/app/VerificationPromptStore.{h,cpp}` |
 

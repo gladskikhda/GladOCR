@@ -161,7 +161,7 @@ bares corners). The correction composes (the check measures the render as
 it stands) and is **self-stabilizing**: the next check of a straightened
 page measures below the threshold. A recognition the page carried is
 dropped — its blocks were read from the unstraightened pixels. The skew
-rides the `.llocr` project next to the turn.
+rides the `.gladocr` project next to the turn.
 
 ### 4.2 The sideways mark
 
@@ -253,7 +253,7 @@ Corpus: the project's ten rendered pages (prose, two columns, formulas of
 three difficulties, tables of three) × four turns —
 `tests/fixtures/orientation-corpus` (the corpus page renders; the bulk stand data was removed in the Oct-2026 cleanup), gated by
 `test_page_orientation::theCorpusPagesKeepTheirAxis` (requires ≥ 8/10 pages
-read and zero wrong; `LLOCR_CORPUS_RENDERS` points at the renders).
+read and zero wrong; `GLADOCR_CORPUS_RENDERS` points at the renders).
 
 | What | Result |
 | --- | --- |
@@ -299,10 +299,10 @@ closing 6–14 ms, sweep 40–150 ms depending on ink.
   (`WorkPanel`), the manual ±90 buttons with their confirm dialog
   (`PageToolBar`), status lines for straightening and auto-turning in the
   footer.
-* **Persistence** (`.llocr`, backward-compatible): `rotation`, `skewDegrees`,
+* **Persistence** (`.gladocr`, backward-compatible): `rotation`, `skewDegrees`,
   `suggestedTurn`, `userOriented`, `orientationProblem`. `orientationVote`
   is not persisted — it is consumed when the markup lands.
-* **Debug**: set `LLOCR_ORIENTATION_DEBUG=1` to trace the gates, both
+* **Debug**: set `GLADOCR_ORIENTATION_DEBUG=1` to trace the gates, both
   profiles and the decision to stderr.
 * **Calibration stand**: `OCRtest/orientation_eval/` — the 40 stored MinerU
   replies over the corpus's four turns, the user-report replies, the

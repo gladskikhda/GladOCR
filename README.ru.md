@@ -1,4 +1,4 @@
-# LLocr
+# GladOCR
 
 ![Status](https://img.shields.io/badge/status-MVP%20in%20development-orange)
 ![License](https://img.shields.io/badge/license-GPLv3-blue)
@@ -6,7 +6,7 @@
 
 **Кроссплатформенное приложение для OCR на локальных LLM.**
 
-LLocr сам скачивает, устанавливает и запускает локальный сервер llama.cpp
+GladOCR сам скачивает, устанавливает и запускает локальный сервер llama.cpp
 (или подключается к любому OpenAI-совместимому эндпоинту), распознаёт текст
 из изображений, PDF и DjVu, проверяет результат второй моделью и исправляет
 третьей — затем экспортирует в Markdown, TXT, HTML, DOCX и PDF. Всё работает
@@ -47,7 +47,7 @@ LLocr сам скачивает, устанавливает и запускае�
 - **Экспорт** в Markdown / TXT / HTML / DOCX (Pandoc) / PDF (Pandoc или
   встроенный писатель) с областью «Всё / Текущая / диапазон»
 - **Самодостаточные проекты** — всё рабочее состояние (источники, блоки,
-  вердикты, ручные правки) сохраняется в один файл `.llocr` и открывается
+  вердикты, ручные правки) сохраняется в один файл `.gladocr` и открывается
   обратно
 - **Секреты в хранилище ОС** — API-ключи живут в macOS Keychain, Windows
   Credential Manager или Linux Secret Service, но не в файле настроек
@@ -133,7 +133,7 @@ ctest --test-dir build
 
 ## Лицензия
 
-LLocr распространяется под лицензией **GNU General Public License v3.0** —
+GladOCR распространяется под лицензией **GNU General Public License v3.0** —
 см. [LICENSE](LICENSE). Сторонние компоненты собраны в
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) и каталоге [`licenses/`](licenses/);
 библиотеки Qt подключаются **динамически**, как того требует LGPL v3.

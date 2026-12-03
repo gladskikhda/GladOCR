@@ -1,7 +1,7 @@
 # 16. Model manual: Qwen3.5-4B / 9B (fix)
 
 Self-contained manual for the Qwen3.5 pair — the fix task's default family —
-as LLocr uses them: what they serve, what to download, how to launch
+as GladOCR uses them: what they serve, what to download, how to launch
 `llama-server` and how the request is composed, without reading the codebase
 first. Every value is traceable to
 `resources/profiles/models/qwen3.5-4b.json` / `qwen3.5-9b.json`,
@@ -15,7 +15,7 @@ Russian mirror: [`16-model-qwen3.5.ru.md`](16-model-qwen3.5.ru.md).
   purpose instruct VLMs. Apache-2.0 licensed. The MTP drafting head ships
   **inside the -MTP weights** — no separate draft download (unlike Gemma 4,
   whose repo carries a drafter file).
-- Task: **fix** (`roles.fix`; alias `llocr-fix`). The **4B is the task's
+- Task: **fix** (`roles.fix`; alias `gladocr-fix`). The **4B is the task's
   default model** (`"default": true`, ADR 169); the 9B is the same recipe at
   a larger size. The fix task receives one block crop plus the OCR candidate
   and answers the three-verdict contract **OK / FIX / REVIEW** over the
@@ -56,9 +56,9 @@ composed parameters in order:
 
 ```bat
 llama-server.exe ^
-  --model C:\LLocr\models\unsloth__Qwen3.5-4B-MTP-GGUF\Qwen3.5-4B-Q8_0.gguf ^
-  --mmproj C:\LLocr\models\unsloth__Qwen3.5-4B-MTP-GGUF\mmproj-F16.gguf ^
-  --alias llocr-fix --host 127.0.0.1 --port 8080 ^
+  --model C:\GladOCR\models\unsloth__Qwen3.5-4B-MTP-GGUF\Qwen3.5-4B-Q8_0.gguf ^
+  --mmproj C:\GladOCR\models\unsloth__Qwen3.5-4B-MTP-GGUF\mmproj-F16.gguf ^
+  --alias gladocr-fix --host 127.0.0.1 --port 8080 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn on --ctx-size 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 4 --special --temp 0 ^
@@ -77,7 +77,7 @@ else is appended and renumbered.
 | Flag | Value | Layer | Why |
 | --- | --- | --- | --- |
 | `--model` / `--mmproj` | paths | core | weights + projector; **no `--model-draft`** — the MTP head is inside the weights |
-| `--alias` | `llocr-fix` | core | the role's `alias`; the request's `model` field routes on it |
+| `--alias` | `gladocr-fix` | core | the role's `alias`; the request's `model` field routes on it |
 | `--host` / `--port` | `127.0.0.1` / pick one | core | settings defaults (`127.0.0.1`, `0` = auto-pick); a manual command must name a port |
 | `--parallel` | `1` | policy (restated in model) | a single decoding slot; MTP drafting is single-stream |
 | `--cache-reuse` | `0` | policy | context reuse between requests disabled |
@@ -115,7 +115,7 @@ thinking off (the two long strings are verbatim in
 
 ```json
 {
-  "model": "llocr-fix",
+  "model": "gladocr-fix",
   "messages": [
     { "role": "system", "content": "<fix-requests.json → systemPrompt, verbatim>" },
     { "role": "user", "content": [
@@ -144,7 +144,7 @@ follows the image. (`FixModel` keeps the type prompt first in both flag
 states; only the candidate/image order flips.)
 
 Top-level fields (`VisionChatModel::buildRoot`): `model` = the resolved model
-id — the managed server's alias `llocr-fix`, or the external server's model
+id — the managed server's alias `gladocr-fix`, or the external server's model
 name; `messages` as above; then **every** profile request parameter as a
 top-level JSON field, plus two injected ones:
 

@@ -288,7 +288,7 @@ The questions the design left open, settled here:
 - `tests/test_auto_pipeline.cpp` — the auto stage partitions by the action and
   skips the types marked «Ничего».
 - `tests/test_fix_protocol.cpp` — unchanged: the protocols do not move.
-- The Russian catalog (`resources/i18n/llocr_ru.ts`) grows the strings of the
+- The Russian catalog (`resources/i18n/gladocr_ru.ts`) grows the strings of the
   new controls.
 
 ## The documents that follow
@@ -328,4 +328,4 @@ The questions the design left open, settled here:
   `src/qml/BlockNames.qml:9` — and the duplication has already drifted. This
   change touches both lists and may close the gap; it does not require it.
 - **The project file.** The action is a setting of the installation, not data
-  of a document; the schema of `.llocr` does not change.
+  of a document; the schema of `.gladocr` does not change.

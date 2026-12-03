@@ -16,9 +16,9 @@
 - Reuse the configured tree `build/` — do not re-configure from scratch. Build with `cmake --build build -j 8`, test with `ctest --test-dir build`.
 - Sizes, fonts and colors come from `Theme.*` (`src/qml/Theme.qml`) — never a literal color or font size in QML. The new yellow is `Theme.warning` (already in the theme).
 - Comments only where the code cannot be read from its names; no narration, no section banners, no TODO notes.
-- The layer targets stay as they are (`llocr_core` → `llocr_config` → … → `llocr_app` → `llocr`); the tests link the same targets, never a hand-listed copy of the sources.
+- The layer targets stay as they are (`gladocr_core` → `gladocr_config` → … → `gladocr_app` → `gladocr`); the tests link the same targets, never a hand-listed copy of the sources.
 - Every document of the project is bilingual: English primary, `*.ru.md` mirror. The ADR log is updated in `docs/07-glossary.md` **and** `docs/07-glossary.ru.md` (ADR 338–340 are already written and committed).
-- The Russian catalog `resources/i18n/llocr_ru.ts` is refreshed with lupdate and the new words are translated by hand — the shipped app must not fall back to English.
+- The Russian catalog `resources/i18n/gladocr_ru.ts` is refreshed with lupdate and the new words are translated by hand — the shipped app must not fall back to English.
 - The whole verification is `scripts/check.sh` (build → ctest → clang-format → qmllint). It is what CI runs.
 
 ---
@@ -36,7 +36,7 @@
 | `tests/test_block_panel_qml.cpp` | The tests of the panel: the headers, the switch, the statuses, the approve action. |
 | `tests/test_page_status_qml.cpp` | **New** — the tests of the page status (the word and the color for every state). |
 | `tests/CMakeLists.txt` | The registration of the new test. |
-| `resources/i18n/llocr_ru.ts` | The Russian words of the changed strings. |
+| `resources/i18n/gladocr_ru.ts` | The Russian words of the changed strings. |
 
 ---
 
@@ -218,7 +218,7 @@ void TestBlockPanelQml::theStateFollowsTheVerdict()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
 
     QCOMPARE(panel->property("stateColor").value<QColor>(), theme->property("success").value<QColor>());
@@ -691,7 +691,7 @@ void TestBlockPanelQml::theScoreStandsWithItsLayer()
     QVERIFY(original);
     QCOMPARE(original->property("scoreText").toString(), QStringLiteral("90%"));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     QCOMPARE(original->property("scoreColor").value<QColor>(), theme->property("success").value<QColor>());
 
@@ -1053,7 +1053,7 @@ void TestPageStatusQml::initTestCase()
 
     const auto registerFile = [](const QString &path, const char *name) {
         const QUrl url = QUrl::fromLocalFile(path);
-        qmlRegisterSingletonType(url, "LLocr", 1, 0, name);
+        qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
     };
     registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme");
     registerFile(m_qmlRoot + QStringLiteral("/PageStatus.qml"), "PageStatus");
@@ -1064,9 +1064,9 @@ void TestPageStatusQml::initTestCase()
             m_warnings.append(error.toString());
     });
 
-    m_status = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("PageStatus"));
+    m_status = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("PageStatus"));
     QVERIFY(m_status);
-    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(m_theme);
 }
 
@@ -1165,7 +1165,7 @@ target_link_libraries(test_page_status_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_page_status_qml COMMAND test_page_status_qml)
 ```
@@ -1188,7 +1188,7 @@ pragma Singleton
 
 import QtQuick
 
-import LLocr
+import GladOCR
 
 QtObject {
     // The page status (ADR 338): one vocabulary with the block. The
@@ -1309,7 +1309,7 @@ git commit -m "feat: the page speaks the words of the block"
 The catalog is refreshed with lupdate and the new words are translated by hand: the shipped app must not fall back to English.
 
 **Files:**
-- Modify: `resources/i18n/llocr_ru.ts`
+- Modify: `resources/i18n/gladocr_ru.ts`
 - Modify: `docs/09-tasks-and-verification.md` and `docs/09-tasks-and-verification.ru.md` (the block and page statuses are described there — check and keep them in step)
 
 **Interfaces:**
@@ -1322,7 +1322,7 @@ The catalog is refreshed with lupdate and the new words are translated by hand: 
 cmake --build build --target update_translations
 ```
 
-Expected: `resources/i18n/llocr_ru.ts` is rewritten — the new strings appear with an empty translation, the removed ones are gone.
+Expected: `resources/i18n/gladocr_ru.ts` is rewritten — the new strings appear with an empty translation, the removed ones are gone.
 
 - [ ] **Step 2: Translate the changed words by hand**
 
@@ -1358,7 +1358,7 @@ Remove the entries of the words that are gone: `Recognized text (OCR)`, `Correct
 
 ```sh
 cmake --build build -j 8
-grep -c "unfinished" resources/i18n/llocr_ru.ts
+grep -c "unfinished" resources/i18n/gladocr_ru.ts
 ```
 
 Expected: the count is not higher than it was before this change (29 before it — the pre-existing unfinished entries are not this change's business; every *new* entry is translated).
@@ -1380,7 +1380,7 @@ Expected: `OK` — the build, all the tests, clang-format and qmllint are clean.
 - [ ] **Step 6: Commit**
 
 ```sh
-git add resources/i18n/llocr_ru.ts docs/09-tasks-and-verification.md docs/09-tasks-and-verification.ru.md
+git add resources/i18n/gladocr_ru.ts docs/09-tasks-and-verification.md docs/09-tasks-and-verification.ru.md
 git commit -m "docs: the Russian words of the new statuses"
 ```
 

@@ -420,7 +420,7 @@ ADR 339): шапка модуля несёт состояние, переклю�
 | Сбор блоков | `src/app/BlockWorkList.{h,cpp}` |
 | Клиенты распознавания блока / разметки | `src/app/CheckController.{h,cpp}`, `src/models/BlockRecognitionModel.cpp`, `src/app/LayoutController.{h,cpp}` |
 | Доступность, фасад | `src/app/AvailabilityPresenter.{h,cpp}`, `src/app/AppController.{h,cpp}` |
-| Проект `.llocr` | `src/app/ProjectStore.{h,cpp}` |
+| Проект `.gladocr` | `src/app/ProjectStore.{h,cpp}` |
 | QML | `src/qml/MainWindow/…`, `src/qml/Settings/…`, `src/qml/RoleProfiles.qml` |
 | Настройки проверки (фильтр, бюджеты) | `src/app/VerificationPromptStore.{h,cpp}` |
 

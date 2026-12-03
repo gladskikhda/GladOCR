@@ -30,7 +30,7 @@
   26B-A4B нет: модель добавлена под замеры качества владельца, где она
   выиграла fix-стенд (см. дизайн-документ
   `docs/superpowers/specs/2026-11-12-gemma-4-26b-moe-memory-design.md`).
-- Задача: **исправление** (`roles.fix`, алиас `llocr-fix`): на входе кроп
+- Задача: **исправление** (`roles.fix`, алиас `gladocr-fix`): на входе кроп
   одного блока плюс OCR-кандидат, на выходе **OK / FIX / REVIEW** по
   протоколу `full_block` (ADR 192) — `OK` оставляет кандидата, `FIX` несёт
   **полный исправленный блок**, `REVIEW` отдаёт блок человеческим глазам.
@@ -60,7 +60,7 @@ llama.cpp с поддержкой Gemma4 MTP и её ранними исправ
 | 〃 | `mtp-gemma-4-26B-A4B-it.gguf` | q4_0 | — | MTP-драфтер |
 
 - MTP-драфтер лежит в корне репозитория как «smart Q4_0» почти без потерь
-  (в папке `MTP/` репозитория лежат другие точности). LLocr ставит его
+  (в папке `MTP/` репозитория лежат другие точности). GladOCR ставит его
   явно — профиль объявляет файл (`files.mtp`), установка скачивает его из
   того же репозитория и записывает как `launch/draftPath` роли (передаётся
   как `--model-draft`).
@@ -79,10 +79,10 @@ llama.cpp с поддержкой Gemma4 MTP и её ранними исправ
 
 ```bat
 llama-server.exe ^
-  --model C:\LLocr\models\unsloth__gemma-4-E4B-it-qat-GGUF\gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf ^
-  --mmproj C:\LLocr\models\unsloth__gemma-4-E4B-it-qat-GGUF\mmproj-F16.gguf ^
-  --model-draft C:\LLocr\models\unsloth__gemma-4-E4B-it-qat-GGUF\mtp-gemma-4-E4B-it.gguf ^
-  --alias llocr-fix --host 127.0.0.1 --port 8080 ^
+  --model C:\GladOCR\models\unsloth__gemma-4-E4B-it-qat-GGUF\gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf ^
+  --mmproj C:\GladOCR\models\unsloth__gemma-4-E4B-it-qat-GGUF\mmproj-F16.gguf ^
+  --model-draft C:\GladOCR\models\unsloth__gemma-4-E4B-it-qat-GGUF\mtp-gemma-4-E4B-it.gguf ^
+  --alias gladocr-fix --host 127.0.0.1 --port 8080 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn off --ctx-size 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 4 --temp 0 ^
@@ -100,7 +100,7 @@ llama-server.exe ^
 | Флаг | Значение | Слой | Зачем |
 | --- | --- | --- | --- |
 | `--model` / `--mmproj` / `--model-draft` | пути | core | веса, проектор, драфтер (путь драфта из записи установки роли) |
-| `--alias` | `llocr-fix` | core | `alias` роли; по нему маршрутизируется поле `model` запроса |
+| `--alias` | `gladocr-fix` | core | `alias` роли; по нему маршрутизируется поле `model` запроса |
 | `--host` / `--port` | `127.0.0.1` / выбрать любой | core | настройки по умолчанию (`127.0.0.1`, `0` = выбрать автоматически); ручная команда должна назвать порт |
 | `--parallel` | `1` | policy (повторено в модели) | один слот декодирования; MTP-драфтинг однопоточный |
 | `--cache-reuse` | `0` | policy | переиспользование контекста между запросами отключено |
@@ -134,10 +134,10 @@ llama-server.exe ^
 
 ```bat
 llama-server.exe ^
-  --model C:\LLocr\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf ^
-  --mmproj C:\LLocr\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mmproj-F16.gguf ^
-  --model-draft C:\LLocr\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mtp-gemma-4-26B-A4B-it.gguf ^
-  --alias llocr-fix --host 127.0.0.1 --port 8080 ^
+  --model C:\GladOCR\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf ^
+  --mmproj C:\GladOCR\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mmproj-F16.gguf ^
+  --model-draft C:\GladOCR\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mtp-gemma-4-26B-A4B-it.gguf ^
+  --alias gladocr-fix --host 127.0.0.1 --port 8080 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers auto --flash-attn on --ctx-size 8192 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --temp 0 ^
@@ -196,7 +196,7 @@ llama-server.exe ^
 
 ```json
 {
-  "model": "llocr-fix",
+  "model": "gladocr-fix",
   "messages": [
     { "role": "system", "content": "<fix-requests.json → systemPrompt, verbatim>" },
     { "role": "user", "content": [
@@ -225,7 +225,7 @@ llama-server.exe ^
 флага).
 
 Поля верхнего уровня (`VisionChatModel::buildRoot`): `model` = вычисленный id
-модели — алиас управляемого сервера `llocr-fix` или имя модели внешнего
+модели — алиас управляемого сервера `gladocr-fix` или имя модели внешнего
 сервера; `messages` как выше; затем **каждый** параметр запроса профиля как
 JSON-поле верхнего уровня, плюс два подставленных:
 

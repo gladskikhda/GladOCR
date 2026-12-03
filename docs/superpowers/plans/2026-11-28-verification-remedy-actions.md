@@ -16,9 +16,9 @@
 - Reuse the ready-made tree `build/win-msvc2022` — do not re-configure from scratch. Build with `build\build-win.bat`, test with `build\run-ctest.bat -R <name> --output-on-failure` (both scripts live in `build/`; they set the Qt DLLs on PATH).
 - Sizes, fonts and colors come from `Theme.*` (`src/qml/Theme.qml`) — never a literal color or font size in QML.
 - Comments only where the code cannot be read from its names; no narration, no section banners, no TODO notes (AGENTS.md rule 7).
-- The layer targets stay as they are (`llocr_core` → `llocr_config` → … → `llocr_app` → `llocr`); the tests link the same targets, never a hand-listed copy of the sources.
+- The layer targets stay as they are (`gladocr_core` → `gladocr_config` → … → `gladocr_app` → `gladocr`); the tests link the same targets, never a hand-listed copy of the sources.
 - Every document of the project is bilingual: English primary, `*.ru.md` mirror. The ADR log is updated in `docs/07-glossary.md` **and** `docs/07-glossary.ru.md`.
-- The Russian catalog `resources/i18n/llocr_ru.ts` is refreshed with lupdate (`cmake --build build/win-msvc2022 --target update_translations`) and the new words are translated by hand — the shipped app must not fall back to English.
+- The Russian catalog `resources/i18n/gladocr_ru.ts` is refreshed with lupdate (`cmake --build build/win-msvc2022 --target update_translations`) and the new words are translated by hand — the shipped app must not fall back to English.
 - The role of the check scope keeps its name `checkEnabled`: a required `enabled` would shadow `Item::enabled` and switch the row off exactly when its type is unchecked.
 - The whole verification is `scripts/check.sh` (build → ctest → clang-format → qmllint) — on Windows: `build\build-win.bat`, `build\run-ctest.bat`, then clang-format over the changed files and qmllint over the changed QML.
 
@@ -46,7 +46,7 @@
 | `tests/test_availability_presenter.cpp` | The count on the button. |
 | `tests/test_settings_window_qml.cpp` | The table of the settings page and the session snapshot. |
 | `tests/CMakeLists.txt` | The registration of the new test. |
-| `resources/i18n/llocr_ru.ts` | The Russian words of the changed strings. |
+| `resources/i18n/gladocr_ru.ts` | The Russian words of the changed strings. |
 | `docs/07-glossary.md` / `.ru.md` | ADR 343–346. |
 | `docs/09-tasks-and-verification.md` / `.ru.md` | §5, §9, §10 — the read, the header, the settings. |
 | `docs/11-auto-pipeline.md` / `.ru.md` | The remedy stage of the pipeline. |
@@ -66,7 +66,7 @@ The store already holds the check scope of every type. It gains the action of ev
 **Interfaces:**
 - Consumes: nothing (the first task of the change).
 - Produces:
-  - `enum class llocr::BlockRemedyAction { Nothing = 0, Fix = 1, Read = 2 };` in `src/core/BlockRemedyAction.h`. The number is the index of the segment in the settings page.
+  - `enum class gladocr::BlockRemedyAction { Nothing = 0, Fix = 1, Read = 2 };` in `src/core/BlockRemedyAction.h`. The number is the index of the segment in the settings page.
   - `VerificationBlock::action` — `BlockRemedyAction`, default `BlockRemedyAction::Fix`.
   - `VerificationBlocksModel::ActionRole` — the role name `"action"`, the value is the int of the enum.
   - `VerificationBlocksModel::setAction(int row, int action)`, `setAllActions(int action)`, `actionAt(int row)`, and the properties `nothingCount`, `fixCount`, `readCount` (all `NOTIFY countsChanged`).
@@ -206,7 +206,7 @@ Create `src/core/BlockRemedyAction.h`:
 ```cpp
 #pragma once
 
-namespace llocr {
+namespace gladocr {
 
 // What the remedy does with a block of a given type (ADR 343): nothing, the
 // fix protocol or the read protocol. The number is the index of the segment
@@ -217,7 +217,7 @@ enum class BlockRemedyAction {
     Read = 2,
 };
 
-}  // namespace llocr
+}  // namespace gladocr
 ```
 
 - [ ] **Step 4: The model and the store**
@@ -720,12 +720,12 @@ The remedy is two legs: the fix leg and the read leg. The order is a fact of the
 - Create: `src/app/RemedyLegs.h`, `src/app/RemedyLegs.cpp`
 - Create: `tests/test_remedy_legs.cpp`
 - Modify: `tests/CMakeLists.txt`
-- Modify: `src/CMakeLists.txt` (the new app-layer files must be registered in the `llocr_app` target for the link)
+- Modify: `src/CMakeLists.txt` (the new app-layer files must be registered in the `gladocr_app` target for the link)
 
 **Interfaces:**
 - Consumes: `BlockWorkList::RemedyWork`, `BlockWorkList::RemedyLeg` (Task 2).
 - Produces:
-  - `class llocr::RemedyLegs` — the constructor takes a `BlockWorkList::RemedyWork`; `takeNext(Leg &leg)` hands out the next leg and removes it from the plan; `hasNext()` says whether one is left; `dropPending()` forgets the leg that had not started (the stop).
+  - `class gladocr::RemedyLegs` — the constructor takes a `BlockWorkList::RemedyWork`; `takeNext(Leg &leg)` hands out the next leg and removes it from the plan; `hasNext()` says whether one is left; `dropPending()` forgets the leg that had not started (the stop).
   - `struct RemedyLegs::Leg { BlockWorkList::RemedyLeg protocol; QList<BlockWorkList::Task> tasks; };`
 
 - [ ] **Step 1: Write the failing test**
@@ -737,7 +737,7 @@ Create `tests/test_remedy_legs.cpp`:
 
 #include "app/RemedyLegs.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 
@@ -831,7 +831,7 @@ qt_add_executable(test_remedy_legs test_remedy_legs.cpp)
 
 target_link_libraries(test_remedy_legs PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_remedy_legs COMMAND test_remedy_legs)
 ```
@@ -856,7 +856,7 @@ Create `src/app/RemedyLegs.h`:
 
 #include "app/BlockWorkList.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The legs of one remedy run and their order (ADR 344): the fix leg first,
 // the read leg second. The class is the plan, not the runner: it says what
@@ -882,7 +882,7 @@ private:
     QList<Leg> m_legs;
 };
 
-}  // namespace llocr
+}  // namespace gladocr
 ```
 
 Create `src/app/RemedyLegs.cpp`:
@@ -890,7 +890,7 @@ Create `src/app/RemedyLegs.cpp`:
 ```cpp
 #include "app/RemedyLegs.h"
 
-namespace llocr {
+namespace gladocr {
 
 RemedyLegs::RemedyLegs(const BlockWorkList::RemedyWork &work)
 {
@@ -908,7 +908,7 @@ bool RemedyLegs::takeNext(Leg &leg)
     return true;
 }
 
-}  // namespace llocr
+}  // namespace gladocr
 ```
 
 - [ ] **Step 5: Run the test to verify it passes**
@@ -1002,8 +1002,8 @@ the signal:
 
 ```cpp
 signals:
-    void blockFixed(int pageIndex, int boxIndex, const llocr::CheckResult &result);
-    void blockRead(int pageIndex, int boxIndex, const llocr::CheckResult &result);
+    void blockFixed(int pageIndex, int boxIndex, const gladocr::CheckResult &result);
+    void blockRead(int pageIndex, int boxIndex, const gladocr::CheckResult &result);
     // The whole remedy is done: both legs, the last one answered.
     void remedyFinished();
 ```
@@ -1080,7 +1080,7 @@ void RemedyQueue::aborted()
 - [ ] **Step 3: Build and run the suites around the change**
 
 ```bat
-build\build-win.bat --target llocr_app
+build\build-win.bat --target gladocr_app
 build\run-ctest.bat -R "test_remedy_legs|test_verification_queue|test_verification_prompts|test_fix_protocol|test_auto_pipeline" --output-on-failure
 ```
 
@@ -1235,7 +1235,7 @@ The single-block actions stay as they are — `fixSelectedBlock()` and `readSele
 - [ ] **Step 5: Run the test to verify it passes**
 
 ```bat
-build\build-win.bat --target test_availability_presenter llocr_app
+build\build-win.bat --target test_availability_presenter gladocr_app
 build\run-ctest.bat -R "test_availability_presenter|test_verification_queue|test_auto_pipeline" --output-on-failure
 ```
 
@@ -1879,7 +1879,7 @@ Two details of the stage that the plan does not leave open — decide them, do n
 - [ ] **Step 2: Build and run the pipeline suite**
 
 ```bat
-build\build-win.bat --target llocr_app
+build\build-win.bat --target gladocr_app
 build\run-ctest.bat -R test_auto_pipeline --output-on-failure
 ```
 
@@ -1910,7 +1910,7 @@ The scope read is gone from the header: the toolbar no longer offers «Расп�
 - [ ] **Step 1: Confirm each candidate has no production caller**
 
 ```bat
-cd C:\Users\gladskih\Documents\GitHub\LLocr
+cd C:\Users\gladskih\Documents\GitHub\GladOCR
 git grep -n "readBlocks\|hasReadResults\|readableBoxes\|pageCheckStarted" -- src tests
 ```
 
@@ -1939,7 +1939,7 @@ Expected: PASS. The eight failures of the machine's baseline (the editor/preview
 - [ ] **Step 5: Clean the leftover artifact**
 
 ```bat
-rm -- "C:\Users\gladskih\Documents\GitHub\LLocr\build\task5-deps.txt"
+rm -- "C:\Users\gladskih\Documents\GitHub\GladOCR\build\task5-deps.txt"
 ```
 
 Expected: the file is gone (it is a dependency dump in the ignored build directory; if the launcher refuses it, leave it and say so in the report).
@@ -1960,7 +1960,7 @@ git commit -m "refactor: the scope read leaves no dead code"
 - Modify: `docs/09-tasks-and-verification.md`, `docs/09-tasks-and-verification.ru.md` (§5, §9, §10)
 - Modify: `docs/11-auto-pipeline.md`, `docs/11-auto-pipeline.ru.md` (the remedy stage)
 - Modify: `docs/04-components.md`, `docs/04-components.ru.md` (the «Проверка» section; the reasoning levels are corrected there)
-- Modify: `resources/i18n/llocr_ru.ts`
+- Modify: `resources/i18n/gladocr_ru.ts`
 
 - [ ] **Step 1: The ADR log**
 
@@ -2023,7 +2023,7 @@ In `docs/04-components.md` §4.x (the «Проверка» section, and the mirr
 cmake --build build/win-msvc2022 --target update_translations
 ```
 
-Expected: `resources/i18n/llocr_ru.ts` is rewritten — the new strings appear with an empty translation, the removed ones are gone.
+Expected: `resources/i18n/gladocr_ru.ts` is rewritten — the new strings appear with an empty translation, the removed ones are gone.
 
 Translate the new words by hand (the shipped app must not fall back to English):
 
@@ -2060,7 +2060,7 @@ The strings of the removed button stay in the catalog only where they are still 
 - [ ] **Step 6: Commit**
 
 ```bat
-git add docs/07-glossary.md docs/07-glossary.ru.md docs/09-tasks-and-verification.md docs/09-tasks-and-verification.ru.md docs/11-auto-pipeline.md docs/11-auto-pipeline.ru.md docs/04-components.md docs/04-components.ru.md resources/i18n/llocr_ru.ts
+git add docs/07-glossary.md docs/07-glossary.ru.md docs/09-tasks-and-verification.md docs/09-tasks-and-verification.ru.md docs/11-auto-pipeline.md docs/11-auto-pipeline.ru.md docs/04-components.md docs/04-components.ru.md resources/i18n/gladocr_ru.ts
 git commit -m "docs: the remedy takes its action per block type"
 ```
 

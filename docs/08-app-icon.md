@@ -1,6 +1,6 @@
 # 08. Application Icon (cross-platform)
 
-This document explains how the LLocr application icon is provided and how to
+This document explains how the GladOCR application icon is provided and how to
 produce/regenerate the required assets for each operating system.
 
 ## Status
@@ -9,9 +9,9 @@ The icon is **wired in** for all three target OSes:
 
 | OS       | What is used                                    | Where it lands                  |
 | -------- | ----------------------------------------------- | ------------------------------- |
-| Windows  | `resources/icons/llocr.ico`                     | embedded as an executable resource (`llocr.rc`) |
-| macOS    | `resources/icons/llocr.icns`                    | `.app/Contents/Resources/llocr.icns` (+ `Info.plist`) |
-| Linux    | `resources/icons/hicolor/**/llocr.png`           | installation into the freedesktop `hicolor` theme (+ `.desktop`) |
+| Windows  | `resources/icons/gladocr.ico`                     | embedded as an executable resource (`gladocr.rc`) |
+| macOS    | `resources/icons/gladocr.icns`                    | `.app/Contents/Resources/gladocr.icns` (+ `Info.plist`) |
+| Linux    | `resources/icons/hicolor/**/gladocr.png`           | installation into the freedesktop `hicolor` theme (+ `.desktop`) |
 
 Every platform also gets a **runtime window/taskbar icon** from embedded
 multi-size PNGs via `QGuiApplication::setWindowIcon()` (see `src/main.cpp`).
@@ -24,20 +24,20 @@ to the standard SVG namespace (`http://www.w3.org/2000/svg`).
 
 Generated raster assets (committed so builds / CI need no converter tooling):
 
-- `resources/icons/llocr-*.png` — multi-size RGBA PNGs for the window icon
+- `resources/icons/gladocr-*.png` — multi-size RGBA PNGs for the window icon
   (16, 24, 32, 48, 64, 128, 256, 512, 1024).
-- `resources/icons/llocr.ico` — Windows icon (Vista+ PNG-compressed entries:
+- `resources/icons/gladocr.ico` — Windows icon (Vista+ PNG-compressed entries:
   16/24/32/48/64/128/256).
-- `resources/icons/llocr.icns` — macOS icon container (PNG entries for
+- `resources/icons/gladocr.icns` — macOS icon container (PNG entries for
   16/32/64/128/256/512/1024).
-- `resources/icons/hicolor/<size>/apps/llocr.png` — freedesktop icon theme set.
+- `resources/icons/hicolor/<size>/apps/gladocr.png` — freedesktop icon theme set.
 
 ## How the runtime icon is applied
 
 In `src/main.cpp` a `QIcon` is built with one file per size and passed to
 `app.setWindowIcon(...)`. Qt then picks the crispest matching size for the
 window system on each platform (taskbar, Alt-tab, WM). The PNGs are embedded via
-the `app_icons` resource (`:/icons/llocr-*.png`).
+the `app_icons` resource (`:/icons/gladocr-*.png`).
 
 ## macOS
 
@@ -46,24 +46,24 @@ windows do not usually draw a title-bar icon, so during development the window
 icon is only visible where Qt exposes it.
 
 **Real .app bundle (Dock + Finder).** To get the icon in the Dock and Finder,
-build the application as a macOS bundle with the `LLOCR_MACOS_APP_BUNDLE` option:
+build the application as a macOS bundle with the `GLADOCR_MACOS_APP_BUNDLE` option:
 
 ```sh
 cmake -S . -B build-bundle -G "Unix Makefiles" \
   -DCMAKE_PREFIX_PATH=~/Qt/6.10.3/macos \
-  -DLLOCR_MACOS_APP_BUNDLE=ON
+  -DGLADOCR_MACOS_APP_BUNDLE=ON
 cmake --build build-bundle -j 8
 ```
 
-The result is `build-bundle/bin/llocr.app` with:
+The result is `build-bundle/bin/gladocr.app` with:
 
-- `Contents/MacOS/llocr`
-- `Contents/Resources/llocr.icns`
-- `Contents/Info.plist` containing `CFBundleIconFile` = `llocr.icns`
+- `Contents/MacOS/gladocr`
+- `Contents/Resources/gladocr.icns`
+- `Contents/Info.plist` containing `CFBundleIconFile` = `gladocr.icns`
 
-Run with `open build-bundle/bin/llocr.app` (or `.../MacOS/llocr`).
+Run with `open build-bundle/bin/gladocr.app` (or `.../MacOS/gladocr`).
 
-> The option is **OFF by default** so the existing `build/bin/llocr` development
+> The option is **OFF by default** so the existing `build/bin/gladocr` development
 > workflow is unchanged. Enable it only when you want a distributable `.app`.
 
 For an installer (a signed/notarization `.dmg` is a later release-step), run
@@ -75,17 +75,17 @@ bundle's `Resources` folder.
 The ico is embedded into the executable via a Windows `.rc` resource:
 
 ```
-IDI_ICON1 ICON "llocr.ico"
+IDI_ICON1 ICON "gladocr.ico"
 ```
 
-When `src/CMakeLists.txt` is configured on `WIN32`, `llocr.rc` is added to the
+When `src/CMakeLists.txt` is configured on `WIN32`, `gladocr.rc` is added to the
 target sources and the Resource compiler (`rc.exe` from MSVC on the
 MSVC2022 64-bit kit) embeds it. Explorer then shows the icon for the `.exe`.
-(The MinGW alternative `windres` is not used: LLocr builds Windows with
+(The MinGW alternative `windres` is not used: GladOCR builds Windows with
 MSVC 2022 64-bit — ADR 54.) If the Windows resource compiler cannot
-resolve `llocr.ico` (some MSVC `rc` builds resolve relative to the working
-directory), replace `"llocr.ico"` in `llocr.rc` with the full path to
-`resources/icons/llocr.ico`.
+resolve `gladocr.ico` (some MSVC `rc` builds resolve relative to the working
+directory), replace `"gladocr.ico"` in `gladocr.rc` with the full path to
+`resources/icons/gladocr.ico`.
 
 ## Linux
 
@@ -96,13 +96,13 @@ Two pieces combine:
    environments find the matching size:
 
    ```cmake
-   install(FILES resources/icons/hicolor/<size>/apps/llocr.png
+   install(FILES resources/icons/hicolor/<size>/apps/gladocr.png
            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/<size>/apps)
    ```
 
-   and the `.desktop` entry template `resources/icons/llocr.desktop.in` is
-   `configure_file`d (substituting `@LLOCR_EXECUTABLE@`) into
-   `${CMAKE_INSTALL_DATADIR}/applications/llocr.desktop`.
+   and the `.desktop` entry template `resources/icons/gladocr.desktop.in` is
+   `configure_file`d (substituting `@GLADOCR_EXECUTABLE@`) into
+   `${CMAKE_INSTALL_DATADIR}/applications/gladocr.desktop`.
 
 2. **Manual alternative.** If you do not use `cmake --install`, copy the same
    files yourself:
@@ -110,13 +110,13 @@ Two pieces combine:
    ```sh
    install -d /usr/share/applications
    # for each size dir under resources/icons/hicolor:
-   install resources/icons/hicolor/<size>/apps/llocr.png \
+   install resources/icons/hicolor/<size>/apps/gladocr.png \
        /usr/share/icons/hicolor/<size>/apps/
    ```
 
    If the freedesktop icon is not picked up (for example because your desktop
-   caches icon themes), place `llocr.png` next to the binary or point
-   `Icon=` in `llocr.desktop` at an absolute PNG path.
+   caches icon themes), place `gladocr.png` next to the binary or point
+   `Icon=` in `gladocr.desktop` at an absolute PNG path.
 
 ## Regenerating the raster assets
 
@@ -126,8 +126,8 @@ scripts in `tools/`:
 - `tools/rasterize_icon/main.cpp` — a tiny Qt program that renders an SVG to
   PNGs with `QSvgRenderer` (QtSvg). Build/run against the installed Qt
   frameworks to produce `icon-<N>.png` files.
-- `tools/make_ico.py` — assembles `llocr.ico` from PNG entries (Python stdlib).
-- `tools/make_icns.py` — assembles `llocr.icns` from PNG entries (Python stdlib).
+- `tools/make_ico.py` — assembles `gladocr.ico` from PNG entries (Python stdlib).
+- `tools/make_icns.py` — assembles `gladocr.icns` from PNG entries (Python stdlib).
 
 These are only needed when the icon design changes; they are not part of the
 normal `cmake --build` (the PNG/ICO/ICNS already-rendered files are committed).

@@ -1,6 +1,6 @@
 # 13. MinerU2.5-Pro-2605-1.2B
 
-> Self-sufficient manual for MinerU2.5-Pro-2605-1.2B as LLocr uses it: which
+> Self-sufficient manual for MinerU2.5-Pro-2605-1.2B as GladOCR uses it: which
 > tasks it serves, how to launch `llama-server` for it, how to compose its
 > requests by hand. Russian mirror: `docs/13-model-mineru.ru.md`.
 
@@ -11,7 +11,7 @@ document-parsing VLM trained on the two-step mineru-vl-utils protocol:
 layout detection over the 1036²-squashed page, then per-block transcription
 by type. No single-shot page mode exists in its prompt set.
 
-Of LLocr's four tasks (`docs/09-tasks-and-verification.md`) it serves two,
+Of GladOCR's four tasks (`docs/09-tasks-and-verification.md`) it serves two,
 and it is the **default model for both** (ADR 252):
 
 | task | role in the app | parser |
@@ -46,7 +46,7 @@ Without the mmproj the model sees no image (the profile's own note). The
 app installs the files via Settings → Models; on disk the repo lands as
 `<modelsDir>/mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF/…` — the `/` of the
 repo id becomes `__` (`ModelInstallTransaction::repoDirName`). The default
-models dir is `<AppData>/llocr/LLM OCR/models`
+models dir is `<AppData>/gladocr/GladOCR/models`
 (`QStandardPaths::AppDataLocation` + `models`).
 
 ## 3. Launching llama-server
@@ -66,9 +66,9 @@ Windows, CUDA (the `win-cuda` platform profile), layout role:
 
 ```bat
 llama-server.exe ^
-  --model "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
-  --mmproj "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
-  --alias llocr-layout ^
+  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
+  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
+  --alias gladocr-layout ^
   --host 127.0.0.1 --port 8081 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn on --ctx-size 16384 ^
@@ -76,7 +76,7 @@ llama-server.exe ^
 ```
 
 For the blockRecognition role everything above is identical except
-`--alias llocr-blockrecognition`. The app's default port is `0`
+`--alias gladocr-blockrecognition`. The app's default port is `0`
 (auto-pick); `8081` stands for any free port. macOS Metal and Linux CUDA
 run the same flags; Windows/Linux Vulkan set `--flash-attn off`
 (experimental there); the `cpu` profile drops `--n-gpu-layers`, sets
@@ -86,7 +86,7 @@ run the same flags; Windows/Linux Vulkan set `--flash-attn off`
 | --- | --- | --- | --- |
 | `--model` | path to the quant | core — the task's launch settings | the weights |
 | `--mmproj` | path to the projector | core — the task's launch settings | vision projector, mandatory |
-| `--alias` | `llocr-layout` / `llocr-blockrecognition` | core — `roles.<task>.alias` | the name the request's `model` field carries |
+| `--alias` | `gladocr-layout` / `gladocr-blockrecognition` | core — `roles.<task>.alias` | the name the request's `model` field carries |
 | `--host` | `127.0.0.1` | core — settings (`launchHost`) | local server |
 | `--port` | `8081` (default `0` = auto) | core — settings (`launchPort`) | |
 | `--parallel` | `1` | policy (`serverLaunch.json`) | one concurrent slot |
@@ -126,7 +126,7 @@ image is 1036², the prompt is `roles.layout.prompts[0]`:
 
 ```json
 {
-  "model": "llocr-layout",
+  "model": "gladocr-layout",
   "messages": [
     { "role": "system", "content": "You are a helpful assistant." },
     { "role": "user", "content": [
@@ -153,7 +153,7 @@ image is 1036², the prompt is `roles.layout.prompts[0]`:
 
 ```json
 {
-  "model": "llocr-blockrecognition",
+  "model": "gladocr-blockrecognition",
   "messages": [
     { "role": "system", "content": "You are a helpful assistant." },
     { "role": "user", "content": [

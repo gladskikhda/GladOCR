@@ -250,7 +250,7 @@ Postponed deliberately (the next step, not a defect):
   closed.
 * **A second markup after stop.** A repeated markup pass (for a turned page)
   starts even after the run was stopped.
-* **The location hints in `resources/i18n/llocr_ru.ts`** diverge from
+* **The location hints in `resources/i18n/gladocr_ru.ts`** diverge from
   `lupdate` across the whole file (a long-standing divergence, not a
   consequence of the auto mode); the lookup goes by context and text, and
   `lrelease` builds the file.

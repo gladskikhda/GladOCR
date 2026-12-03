@@ -28,7 +28,7 @@
 > **QML — настоящий модуль** (`qt_add_qml_module` в `src/CMakeLists.txt`,
 > ADR 101): список файлов собирается глобом с `CONFIGURE_DEPENDS` (больше не
 > ручной список на 49 строк), файлы компилируются `qmlcachegen` и адресуются
-> как `qrc:/qt/qml/LLocr/…`. Двум QML-синглтонам (`Theme`, `BlockNames`)
+> как `qrc:/qt/qml/GladOCR/…`. Двум QML-синглтонам (`Theme`, `BlockNames`)
 > нужно `QT_QML_SINGLETON_TYPE` в CMake *и* `pragma Singleton` в файле —
 > без свойства сгенерированный `qmldir` перечисляет их как обычные типы
 > компонентов, и любой `Theme.accent` читается в рантайме как `undefined`.
@@ -62,8 +62,8 @@
 > (видны в run env) в `DYLD_*` для запускаемого процесса.
 >   1. **Лаунчер dev-сборки (этот репозиторий, автоматически):**
 >      `src/CMakeLists.txt` добавляет шаг POST_BUILD (не-bundle macOS),
->      превращающий результат сборки `bin/llocr` в скрипт-обёртку: он
->      перезапускает настоящий бинарник (`bin/llocr.real`, лежит рядом) с
+>      превращающий результат сборки `bin/gladocr` в скрипт-обёртку: он
+>      перезапускает настоящий бинарник (`bin/gladocr.real`, лежит рядом) с
 >      `env -u DYLD_FRAMEWORK_PATH -u DYLD_LIBRARY_PATH`. dyld этого потомка
 >      разрешает Qt 6.10.3 через `LC_RPATH` бинарника, так что Run из Qt
 >      Creator просто работает. Пересоздаётся при каждой сборке.
@@ -71,7 +71,7 @@
 >      Приложение печатает фактически загруженную QtCore на старте
 >      (`runtime Qt: <ver> <libs path>`), так что любой регресс смешивания
 >      виден мгновенно.
->   3. **Релиз**: hardened-бандл `.app` (`-DLLOCR_MACOS_APP_BUNDLE=ON` +
+>   3. **Релиз**: hardened-бандл `.app` (`-DGLADOCR_MACOS_APP_BUNDLE=ON` +
 >      `cmake --install`); macdeployqt копирует фреймворки в бандл
 >      (install names переписываются), а hardened runtime вырезает `DYLD_*`.
 >   Задать `DYLD_FRAMEWORK_PATH` в project/kit env Qt Creator НЕ помогает:
@@ -108,14 +108,14 @@
 ## DjVuLibre (опционально, включает ввод DjVu)
 
 Ввод DjVu использует **C API декодирования DjVuLibre**, а не консольный
-конвертер. CMake LLocr **не** скачивает, не клонирует, не собирает и не
+конвертер. CMake GladOCR **не** скачивает, не клонирует, не собирает и не
 устанавливает DjVuLibre. Когда зависимость отсутствует (или настроена не
 полностью), CMake печатает **предупреждение** и собирается **без** поддержки
 DjVu: `DjVuDocument.cpp` и DjVu-ветки `DocumentModel` исключаются из
 компиляции, `test_djvu_document` и `test_app_import` пропускаются, а открытие
 файла `.djvu` в приложении сообщает об ошибке и подсказывает, как включить
 поддержку (ADR 69; жёсткое требование ADR 65 отменено). Передайте
-`-DLLOCR_WITH_DJVU=OFF`, чтобы явно пропустить поиск зависимости и
+`-DGLADOCR_WITH_DJVU=OFF`, чтобы явно пропустить поиск зависимости и
 предупреждение.
 
 ### macOS и Linux
@@ -145,7 +145,7 @@ arm64 против x86_64 в Homebrew на macOS).
 `make`, `make install` для релизных архивов; Git-чекинты вместо
 `./configure` используют `./autogen.sh` и требуют Autotools. Задайте
 `--prefix` на локальный каталог установки зависимости и затем предъявите
-эту установку LLocr. JPEG нужен для нечастых DjVu-файлов с JPEG-кодированием;
+эту установку GladOCR. JPEG нужен для нечастых DjVu-файлов с JPEG-кодированием;
 TIFF используется некоторыми upstream-утилитами. Следуйте требованиям
 именно того upstream-релиза, который собираете. Предпочитайте сборки
 с разделяемыми библиотеками; резервный путь через raw-библиотеку не выводит
@@ -183,7 +183,7 @@ vcpkg остаётся документированным источником z
    Перенацеливание этого устаревшего решения под MSVC 2022 **здесь не было
    проверено сборкой**; это требования подготовки, а не проверенная сборка
    одной командой.
-4. Предоставьте LLocr заголовки и реальные пути `.lib`, как описано ниже.
+4. Предоставьте GladOCR заголовки и реальные пути `.lib`, как описано ниже.
    Одна DLL — это не пакет разработки. Не используйте 32-битную или MinGW
    `.a`-библиотеку с набором MSVC x64 Qt этого приложения.
 
@@ -193,7 +193,7 @@ vcpkg остаётся документированным источником z
 
 | Переменная | Значение |
 | --- | --- |
-| `LLOCR_WITH_DJVU` | Опция сборки (по умолчанию `ON`): искать DjVuLibre и включить ввод DjVu; при отсутствии зависимости — автоматическая деградация с предупреждением. `OFF` полностью пропускает поиск |
+| `GLADOCR_WITH_DJVU` | Опция сборки (по умолчанию `ON`): искать DjVuLibre и включить ввод DjVu; при отсутствии зависимости — автоматическая деградация с предупреждением. `OFF` полностью пропускает поиск |
 | `DJVULIBRE_ROOT` | Необязательный префикс зависимости; также обходит pkg-config на Unix |
 | `DJVULIBRE_INCLUDE_DIR` | Каталог, **содержащий** `libdjvu/ddjvuapi.h`, а не сам каталог `libdjvu`; корень upstream-исходников подходит |
 | `DJVULIBRE_LIBRARY_RELEASE` | Полный путь к Release-библиотеке (на Windows — библиотека импорта `.lib`) |
@@ -211,7 +211,7 @@ vcpkg остаётся документированным источником z
 нужно обновить/очистить.
 
 Пример **подготовленной раскладки** (создайте её из собственной сборки x64;
-LLocr эти файлы не устанавливает и их существование не предполагает):
+GladOCR эти файлы не устанавливает и их существование не предполагает):
 
 ```text
 C:/deps/djvulibre/include/libdjvu/ddjvuapi.h
@@ -235,7 +235,7 @@ cmake -S . -B build/Desktop_Qt_6_10_3_MSVC2022_64bit_Debug ^
 
 ### Развёртывание и проверка в рантайме
 
-На Windows сборка `llocr` копирует соответствующую DLL DjVuLibre рядом с
+На Windows сборка `gladocr` копирует соответствующую DLL DjVuLibre рядом с
 исполняемым файлом после линковки (`copy_if_different`). Debug использует
 Debug-DLL; Release/RelWithDebInfo/MinSizeRel используют Release, с тем же
 резервом одной библиотеки, что и при линковке. Поиск DLL проверяет каталог
@@ -248,7 +248,7 @@ Debug-DLL; Release/RelWithDebInfo/MinSizeRel используют Release, с т
 
 Qt DLL и любые дополнительные динамические зависимости DjVuLibre всё ещё
 нужно разворачивать или держать доступными на `PATH`. Тесты, собранные без
-сборки `llocr`, тоже нуждаются в DLL DjVuLibre на `PATH` или рядом с их
+сборки `gladocr`, тоже нуждаются в DLL DjVuLibre на `PATH` или рядом с их
 исполняемым файлом. Для Debug-сборки с примерной подготовленной раскладкой
 используйте:
 
@@ -266,22 +266,22 @@ DLL с одинаковым базовым именем. Для пакетиру
 точно той поставляемой версии и любых патчей; см. `THIRD_PARTY_NOTICES.md`.
 
 После подготовки зависимости перегенерируйте существующую сборку, затем
-соберите `llocr`, `test_document_model` и `test_djvu_document`. Цели,
+соберите `gladocr`, `test_document_model` и `test_djvu_document`. Цели,
 зависящие от DjVu (`test_djvu_document`, `test_app_import`), существуют
 только при включённой поддержке DjVu. Например, в среде MSVC:
 
 ```bat
-cmake --build build/Desktop_Qt_6_10_3_MSVC2022_64bit_Debug --target llocr test_document_model test_djvu_document
+cmake --build build/Desktop_Qt_6_10_3_MSVC2022_64bit_Debug --target gladocr test_document_model test_djvu_document
 ctest --test-dir build/Desktop_Qt_6_10_3_MSVC2022_64bit_Debug -R "^test_(djvu_document|document_model)$" --output-on-failure
 ```
 
 Проверено на этой машине под Windows с MSVC x64, Qt 6.10.3 и DjVuLibre
-3.5.30: `llocr` собирается, и все 27 целей CTest проходят, включая 29
+3.5.30: `gladocr` собирается, и все 27 целей CTest проходят, включая 29
 проверок DjVu. Локальный префикс зависимости —
 `build/deps/djvulibre-msvc-x64` (заголовки в `include`, библиотеки импорта
 в `lib/Debug` и `lib/Release`, DLL в `bin/Debug` и `bin/Release`). Debug-DLL
 была скопирована рядом с
-`build/Desktop_Qt_6_10_3_MSVC2022_64bit_Debug/bin/llocr.exe`. Рецепты
+`build/Desktop_Qt_6_10_3_MSVC2022_64bit_Debug/bin/gladocr.exe`. Рецепты
 локальной сборки и происхождение — в `build/deps/DJVULIBRE-HANDOFF.md`
 (неконтролируемые артефакты сборки, свежий чекаут их не поставляет). Эта
 сборка зависимости использует локальную обёртку CMake, а не старое
@@ -296,7 +296,7 @@ upstream-решение Visual Studio. Сборки macOS/Linux и релизн�
 - [Пакет разработки Debian](https://packages.debian.org/stable/libdjvulibre-dev)
 
 ## Сборка под Windows (MSVC 2022 64-bit)
-Qt поставляет отдельные бинарники Windows под каждый тулчейн. LLocr
+Qt поставляет отдельные бинарники Windows под каждый тулчейн. GladOCR
 использует **Qt WebEngine** (предпросмотр Markdown), а модуль предоставляется
 только в пакете **MSVC 2022 64-bit** — MinGW-сборки него нет. Пакеты Qt
 лежат в одной папке версии: `C:/Qt/6.10.3/msvc2022_64` (с WebEngine) и
@@ -314,7 +314,7 @@ ZLIB (распаковка ZIP/gzip в `ArchiveExtractor`) разрешаетс�
 `THIRD_PARTY_NOTICES.md`.
 
 ### Windows: настройка vcpkg + zlib (первый раз, в Qt Creator)
-На Windows LLocr нужен ZLIB на этапе конфигурации
+На Windows GladOCR нужен ZLIB на этапе конфигурации
 (`find_package(ZLIB REQUIRED)`), и с исходниками он **не** поставляется.
 На новой машине настройте его один раз так:
 
@@ -345,7 +345,7 @@ toolchain vcpkg). Инкрементальные сборки переиспол
 ```bat
 :: In an “MSVC … x64 Developer Command Prompt” (vcvars64.bat):
 cmake --preset dev-win             :: configure (skip if the tree exists)
-cmake --build --preset dev-win     :: build llocr + tests
+cmake --build --preset dev-win     :: build gladocr + tests
 set PATH=C:\Qt\6.10.3\msvc2022_64\bin;%PATH%   :: Qt DLLs for running tests
 ctest --test-dir build\win-msvc2022 -j 4
 ```
@@ -353,8 +353,8 @@ ctest --test-dir build\win-msvc2022 -j 4
 В Qt Creator набор «Desktop Qt 6.10.3 MSVC2022 64bit» работает со своим
 генератором **NMake Makefiles JOM**, а `dev-win` использует **Ninja** — оба
 собираются с чистого дерева после relayout по ADR 176 (QML-модуль объявлен
-рядом с целью `llocr`, а дерево QML живёт в `src/qml/`; до этого свежие
-сборки падали с «dependent 'src\llocr_autogen\timestamp' does not exist»).
+рядом с целью `gladocr`, а дерево QML живёт в `src/qml/`; до этого свежие
+сборки падали с «dependent 'src\gladocr_autogen\timestamp' does not exist»).
 Старые деревья `build/Desktop_Qt_6_10_3_MSVC2022_64bit_*` снова собираются
 после `cmake .` внутри них.
 
@@ -364,7 +364,7 @@ ctest --test-dir build\win-msvc2022 -j 4
 cmake --build build -j 8            # app + tests
 ctest --test-dir build              # all unit tests (base + runtime suite)
 # run the app:
-./build/bin/llocr                   # (exact binary name per platform)
+./build/bin/gladocr                   # (exact binary name per platform)
 ```
 Юнит-тесты зарегистрированы в `tests/CMakeLists.txt`, включая
 `test_document_model` и `test_djvu_document` (оба компилируют
@@ -395,7 +395,7 @@ ctest --test-dir build              # all unit tests (base + runtime suite)
 Дайте dev-сборке стабильную идентичность — один раз:
 
 ```sh
-scripts/macos-dev-sign.sh --create   # self-signed "LLocr Dev" in its own keychain
+scripts/macos-dev-sign.sh --create   # self-signed "GladOCR Dev" in its own keychain
 ```
 
 Скрипт создаёт сертификат с расширенным назначением ключа для подписи кода
@@ -413,7 +413,7 @@ Developer ID: дистрибуция и так подписывается (§ Д
 **Ключ, записанный прежней сборкой, остаётся привязанным к ней.** Его читают
 ещё раз — Keychain запрашивает разрешение, и «Always Allow» добавляет
 текущую сборку к элементу, — либо он удаляется в Keychain Access (элемент
-`org.llocr.app` / `provider/apiKey`) и вводится заново. Дальше стабильная
+`org.gladocr.app` / `provider/apiKey`) и вводится заново. Дальше стабильная
 идентичность его удерживает.
 
 Пока элемент недостижим, приложение сообщает об этом вместо тихого отказа:
@@ -428,11 +428,11 @@ Keychain отвергает ключ, приложение сообщает об
 
 ## Каталоги данных (управляемый рантайм и модели)
 Управляемый рантайм, модели, кэш и журналы живут под платформенным корнем
-app-data (по умолчанию `<AppData>/LLocr/`, переопределяется через
+app-data (по умолчанию `<AppData>/GladOCR/`, переопределяется через
 `runtime/rootDir` и `runtime/modelsDir`):
 
 ```
-<AppData>/LLocr/
+<AppData>/GladOCR/
 ├── runtime/
 │   ├── .install.lock                       # QLockFile (installs)
 │   ├── staging/<uuid>/                     # temporary extraction
@@ -471,7 +471,7 @@ app-data (по умолчанию `<AppData>/LLocr/`, переопределяе
 - Переменные окружения: ни одна не требуется. Для загрузок приложение
   следует платформенным настройкам прокси
   (`QNetworkProxyFactory::useSystemConfiguration()`). Существует один
-  **опциональный** (opt-in) отладочный переключатель: `LLOCR_RAW_DEBUG=1`
+  **опциональный** (opt-in) отладочный переключатель: `GLADOCR_RAW_DEBUG=1`
   заставляет OCR-модель писать каждое тело запроса и каждый сырой ответ
   модели дословно в `<AppLocalDataDir>/raw-debug/` (по файлу на запрос,
   без ротации). Тело запроса содержит полное изображение страницы в base64,
@@ -480,7 +480,7 @@ app-data (по умолчанию `<AppData>/LLocr/`, переопределяе
 
 ## Структура репозитория (текущая)
 ```
-LLocr/
+GladOCR/
 ├── CMakeLists.txt
 ├── src/
 │   ├── main.cpp
@@ -518,9 +518,9 @@ LLocr/
 │   │   └── Setup/       # StepWelcome, StepRuntime, StepModel, StepLaunch, StepDone
 │   ├── preview/      # marked + KaTeX + preview.html (Markdown preview)
 │   ├── models/       # default-presets.json (built-in preset catalog)
-│   ├── icons/         # app-icon.svg + llocr-*.png + llocr.ico / llocr.icns +
-│   │                  #   hicolor/** (Linux) + llocr.rc (Win) + llocr.desktop.in
-│   └── i18n/          # llocr_ru.ts (compiled/embedded by qt_add_translations)
+│   ├── icons/         # app-icon.svg + gladocr-*.png + gladocr.ico / gladocr.icns +
+│   │                  #   hicolor/** (Linux) + gladocr.rc (Win) + gladocr.desktop.in
+│   └── i18n/          # gladocr_ru.ts (compiled/embedded by qt_add_translations)
 ├── tests/            # document/DjVu + base + runtime suites; mock_llama_server helper
 ├── docs/
 └── AGENTS.md

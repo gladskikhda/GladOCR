@@ -1,7 +1,7 @@
 # 01. Project Overview
 
 ## Idea
-LLocr provides a convenient interface to:
+GladOCR provides a convenient interface to:
 - connect to an **OpenAI-compatible LLM endpoint** (Ollama, LM Studio,
   llama.cpp server, or any hosted OpenAI-compatible API);
 - perform OCR on images and PDFs using multimodal LLMs;
@@ -48,7 +48,7 @@ LLocr provides a convenient interface to:
 
 ## Local runtime & models (the managed runtime)
 Besides connecting to an existing OpenAI-compatible server (`External`),
-LLocr can **own the whole runtime** (`Managed` mode):
+GladOCR can **own the whole runtime** (`Managed` mode):
 
 - **First-run wizard** (`Setup/` steps Intro → mode → Hardware and models →
   Check, ADR 170) drives a clean profile from scratch to a recognized
@@ -65,7 +65,7 @@ LLocr can **own the whole runtime** (`Managed` mode):
   from `lfs.oid`), picks a managed model from the **preset catalog**, imports a
   custom catalog, or points at a local `.gguf`. Presets bundle a pre-verified
   `model + mmproj + parser + prompt + ctx-size` pair.
-- **Recognition:** for a managed task LLocr automatically starts `llama-server`
+- **Recognition:** for a managed task GladOCR automatically starts `llama-server`
   on localhost, waits for `/health`, queries `/v1/models`, and resolves the
   connection — recognition and manual Start/Stop/Restart go through the single
   `RuntimeController` facade.

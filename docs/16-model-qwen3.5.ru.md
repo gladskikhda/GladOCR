@@ -3,7 +3,7 @@
 > Английский оригинал: [docs/16-model-qwen3.5.md](16-model-qwen3.5.md)
 
 Самодостаточное руководство по паре Qwen3.5 — семейству-дефолту задачи
-исправления — в том виде, в каком их использует LLocr: что они обслуживают,
+исправления — в том виде, в каком их использует GladOCR: что они обслуживают,
 что скачивать, как запустить `llama-server` и как собирается запрос, без
 предварительного чтения кодовой базы. Каждое значение прослеживается до
 `resources/profiles/models/qwen3.5-4b.json` / `qwen3.5-9b.json`,
@@ -17,7 +17,7 @@
   instruct VLM. Лицензия Apache-2.0. Драфтящая голова MTP едет **внутри
   весов -MTP** — отдельного скачивания драфта нет (в отличие от Gemma 4,
   чей репозиторий несёт файл драфтера).
-- Задача: **исправление** (`roles.fix`; алиас `llocr-fix`). **4B — дефолтная
+- Задача: **исправление** (`roles.fix`; алиас `gladocr-fix`). **4B — дефолтная
   модель задачи** (`"default": true`, ADR 169); 9B — тот же рецепт большего
   размера. Задача исправления получает кроп одного блока плюс OCR-кандидат
   и отвечает трёхвердиктным контрактом **OK / FIX / REVIEW** по протоколу
@@ -57,9 +57,9 @@
 
 ```bat
 llama-server.exe ^
-  --model C:\LLocr\models\unsloth__Qwen3.5-4B-MTP-GGUF\Qwen3.5-4B-Q8_0.gguf ^
-  --mmproj C:\LLocr\models\unsloth__Qwen3.5-4B-MTP-GGUF\mmproj-F16.gguf ^
-  --alias llocr-fix --host 127.0.0.1 --port 8080 ^
+  --model C:\GladOCR\models\unsloth__Qwen3.5-4B-MTP-GGUF\Qwen3.5-4B-Q8_0.gguf ^
+  --mmproj C:\GladOCR\models\unsloth__Qwen3.5-4B-MTP-GGUF\mmproj-F16.gguf ^
+  --alias gladocr-fix --host 127.0.0.1 --port 8080 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn on --ctx-size 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 4 --special --temp 0 ^
@@ -78,7 +78,7 @@ llama-server.exe ^
 | Флаг | Значение | Слой | Зачем |
 | --- | --- | --- | --- |
 | `--model` / `--mmproj` | пути | core | веса + проектор; **`--model-draft` нет** — MTP-голова внутри весов |
-| `--alias` | `llocr-fix` | core | `alias` роли; по нему маршрутизируется поле `model` запроса |
+| `--alias` | `gladocr-fix` | core | `alias` роли; по нему маршрутизируется поле `model` запроса |
 | `--host` / `--port` | `127.0.0.1` / выбрать любой | core | настройки по умолчанию (`127.0.0.1`, `0` = выбрать автоматически); ручная команда должна назвать порт |
 | `--parallel` | `1` | policy (повторено в модели) | один слот декодирования; MTP-драфтинг однопоточный |
 | `--cache-reuse` | `0` | policy | переиспользование контекста между запросами отключено |
@@ -116,7 +116,7 @@ llama-server.exe ^
 
 ```json
 {
-  "model": "llocr-fix",
+  "model": "gladocr-fix",
   "messages": [
     { "role": "system", "content": "<fix-requests.json → systemPrompt, verbatim>" },
     { "role": "user", "content": [
@@ -146,7 +146,7 @@ llama-server.exe ^
 кандидат и изображение.)
 
 Поля верхнего уровня (`VisionChatModel::buildRoot`): `model` = вычисленный id
-модели — алиас управляемого сервера `llocr-fix` или имя модели внешнего
+модели — алиас управляемого сервера `gladocr-fix` или имя модели внешнего
 сервера; `messages` как выше; затем **каждый** параметр запроса профиля как
 JSON-поле верхнего уровня, плюс два подставленных:
 

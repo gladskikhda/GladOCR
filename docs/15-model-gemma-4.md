@@ -26,7 +26,7 @@ Russian mirror: [`15-model-gemma-4.ru.md`](15-model-gemma-4.ru.md).
   **0.164** — no card benchmark for the 26B-A4B: the model was added for the
   owner's quality measurements, where it won the fix stand (see the design
   doc `docs/superpowers/specs/2026-11-12-gemma-4-26b-moe-memory-design.md`).
-- Task: **fix** (`roles.fix`, alias `llocr-fix`): one block crop plus the OCR
+- Task: **fix** (`roles.fix`, alias `gladocr-fix`): one block crop plus the OCR
   candidate in, **OK / FIX / REVIEW** out over the `full_block` protocol
   (ADR 192) — `OK` keeps the candidate, `FIX` carries the **complete
   corrected block**, `REVIEW` hands the block to human eyes. The same model
@@ -56,7 +56,7 @@ carries **b12137** — `n-gpu-layers auto` needs b12100+, older builds parse
 | 〃 | `mtp-gemma-4-26B-A4B-it.gguf` | q4_0 | — | MTP drafter |
 
 - The MTP drafter sits at the repo root as a near-lossless "smart Q4_0" (the
-  repo's `MTP/` folder holds other precisions). LLocr installs explicitly —
+  repo's `MTP/` folder holds other precisions). GladOCR installs explicitly —
   the profile declares the file (`files.mtp`), the install downloads it from
   the same repo and records it as the role's `launch/draftPath`
   (passed as `--model-draft`).
@@ -75,10 +75,10 @@ the composed parameters in order:
 
 ```bat
 llama-server.exe ^
-  --model C:\LLocr\models\unsloth__gemma-4-E4B-it-qat-GGUF\gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf ^
-  --mmproj C:\LLocr\models\unsloth__gemma-4-E4B-it-qat-GGUF\mmproj-F16.gguf ^
-  --model-draft C:\LLocr\models\unsloth__gemma-4-E4B-it-qat-GGUF\mtp-gemma-4-E4B-it.gguf ^
-  --alias llocr-fix --host 127.0.0.1 --port 8080 ^
+  --model C:\GladOCR\models\unsloth__gemma-4-E4B-it-qat-GGUF\gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf ^
+  --mmproj C:\GladOCR\models\unsloth__gemma-4-E4B-it-qat-GGUF\mmproj-F16.gguf ^
+  --model-draft C:\GladOCR\models\unsloth__gemma-4-E4B-it-qat-GGUF\mtp-gemma-4-E4B-it.gguf ^
+  --alias gladocr-fix --host 127.0.0.1 --port 8080 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn off --ctx-size 16384 ^
   --spec-type draft-mtp --spec-draft-n-max 4 --temp 0 ^
@@ -95,7 +95,7 @@ a model entry replaces a same-named platform/policy one (`flash-attn off`,
 | Flag | Value | Layer | Why |
 | --- | --- | --- | --- |
 | `--model` / `--mmproj` / `--model-draft` | paths | core | weights, projector, drafter (the draft path from the role's install record) |
-| `--alias` | `llocr-fix` | core | the role's `alias`; the request's `model` field routes on it |
+| `--alias` | `gladocr-fix` | core | the role's `alias`; the request's `model` field routes on it |
 | `--host` / `--port` | `127.0.0.1` / pick one | core | settings defaults (`127.0.0.1`, `0` = auto-pick); a manual command must name a port |
 | `--parallel` | `1` | policy (restated in model) | a single decoding slot; MTP drafting is single-stream |
 | `--cache-reuse` | `0` | policy | context reuse between requests disabled |
@@ -128,10 +128,10 @@ composed like the E4B one:
 
 ```bat
 llama-server.exe ^
-  --model C:\LLocr\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf ^
-  --mmproj C:\LLocr\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mmproj-F16.gguf ^
-  --model-draft C:\LLocr\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mtp-gemma-4-26B-A4B-it.gguf ^
-  --alias llocr-fix --host 127.0.0.1 --port 8080 ^
+  --model C:\GladOCR\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf ^
+  --mmproj C:\GladOCR\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mmproj-F16.gguf ^
+  --model-draft C:\GladOCR\models\unsloth__gemma-4-26B-A4B-it-qat-GGUF\mtp-gemma-4-26B-A4B-it.gguf ^
+  --alias gladocr-fix --host 127.0.0.1 --port 8080 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers auto --flash-attn on --ctx-size 8192 ^
   --spec-type draft-mtp --spec-draft-n-max 2 --temp 0 ^
@@ -189,7 +189,7 @@ thinking off (the two long strings are verbatim in
 
 ```json
 {
-  "model": "llocr-fix",
+  "model": "gladocr-fix",
   "messages": [
     { "role": "system", "content": "<fix-requests.json → systemPrompt, verbatim>" },
     { "role": "user", "content": [
@@ -217,7 +217,7 @@ and the gemma profiles do not set it, so the candidate follows the image
 (`FixModel` keeps the type prompt first in both flag states).
 
 Top-level fields (`VisionChatModel::buildRoot`): `model` = the resolved model
-id — the managed server's alias `llocr-fix`, or the external server's model
+id — the managed server's alias `gladocr-fix`, or the external server's model
 name; `messages` as above; then **every** profile request parameter as a
 top-level JSON field, plus two injected ones:
 

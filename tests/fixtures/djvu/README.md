@@ -1,6 +1,6 @@
 # Synthetic DjVu test fixtures
 
-These images were authored for LLocr tests, not copied from upstream samples.
+These images were authored for GladOCR tests, not copied from upstream samples.
 The seven `.djvu` files total 1,256 bytes. Tests read these committed files;
 no encoder, Python, external executable, or network access is needed at runtime.
 

@@ -1,10 +1,10 @@
-- # LLocr — Context for AI Agents
+- # GladOCR — Context for AI Agents
 
   > Read this file first. It describes the project and points to where details live.
 
   ## What it is
 
-  **LLocr** is a cross-platform desktop application for OCR based on local LLMs.
+  **GladOCR** is a cross-platform desktop application for OCR based on local LLMs.
   It runs a managed local llama.cpp server (or connects to an
   OpenAI-compatible endpoint) and recognizes text from images, PDFs and DjVu
   files through **four model tasks** — page markup (`layout`), block OCR
@@ -19,7 +19,7 @@
   - **PDF input:** Qt PDF module (`QPdfDocument`) — see ADR 7.
   - **DjVu input:** optional DjVuLibre C API (`DjVuDocument`), `.djvu` / `.djv`;
     see ADR 69 and `docs/06-dev-setup.md`. Without the dependency CMake
-    warns and builds without DjVu (option `LLOCR_WITH_DJVU`); opening `.djvu`
+    warns and builds without DjVu (option `GLADOCR_WITH_DJVU`); opening `.djvu`
     reports an actionable error at runtime. Windows needs an MSVC x64 build
     (`DJVULIBRE_ROOT`) and the matching DjVuLibre DLL alongside the executable
     or on PATH; do not assume a vcpkg port exists. `test_djvu_document` (and
@@ -122,7 +122,7 @@
 
   ```sh
   # from the repo root:
-  cmake --build build -j 8   # build llocr + tests
+  cmake --build build -j 8   # build gladocr + tests
   ctest --test-dir build      # run unit tests
   ```
 
@@ -134,20 +134,20 @@
     The full map of the 79 test targets by domain is `docs/19-testing.md`.
   * The QML tree is a real module (`qt_add_qml_module`, ADR 101): new `.qml`
     files are globbed, `qmlcachegen` runs, and the files live at
-    `qrc:/qt/qml/LLocr/…`. The C++ singletons are still registered by hand in
+    `qrc:/qt/qml/GladOCR/…`. The C++ singletons are still registered by hand in
     `main.cpp`; the `QML_ELEMENT`/`QML_SINGLETON` macros were removed from the
     five classes that carried them (they would make `qmltyperegistrar` emit a
     default-constructor call for classes that have none) and come back with the
     `create()` factories. See `.qmllint.ini` for what the lint gates.
-  * The C++ code is split into **layer targets** (ADR 106): `llocr_core` →
-    `llocr_config` → {`llocr_models`, `llocr_parsers`} → `llocr_runtime` →
-    `llocr_app` → `llocr`. A layer can only use what it links, and the tests
+  * The C++ code is split into **layer targets** (ADR 106): `gladocr_core` →
+    `gladocr_config` → {`gladocr_models`, `gladocr_parsers`} → `gladocr_runtime` →
+    `gladocr_app` → `gladocr`. A layer can only use what it links, and the tests
     link the same targets — never a hand-listed copy of the sources. Each layer
     owns a directory of the same name under `src/`, and the include root is
     `src/`, so an include's spelling already names the layer it comes from. Note
-    `LaunchProfileStore` lives in `llocr_runtime` (it needs the release
+    `LaunchProfileStore` lives in `gladocr_runtime` (it needs the release
     catalog and a QML list model), while `RequestProfileStore` is in
-    `llocr_config`.
+    `gladocr_config`.
 
   If a clean (from-scratch) configure is needed, do it manually (not via preset):
 
@@ -180,7 +180,7 @@
   ```bat
   :: In an “MSVC … x64 Developer Command Prompt” (or after vcvars64.bat):
   cmake --preset dev-win             :: configure (skip if the tree exists)
-  cmake --build --preset dev-win     :: build llocr + tests
+  cmake --build --preset dev-win     :: build gladocr + tests
   :: Before running tests, put the Qt DLLs on PATH (the exes need them):
   set PATH=C:\Qt\6.10.3\msvc2022_64\bin;%PATH%
   ctest --test-dir build\win-msvc2022 -j 4
@@ -200,7 +200,7 @@
     transitive MinGW headers); the Job-Object flag is
     `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (there is no `…_KILL_ON_CLOSE` in the
     SDK).
-  - `LLOCR_MOCK_SERVER` is injected as `$<TARGET_FILE:mock_llama_server>` so
+  - `GLADOCR_MOCK_SERVER` is injected as `$<TARGET_FILE:mock_llama_server>` so
     the `.exe` suffix resolves; never hardcode `…/bin/mock_llama_server`.
   - Path comparisons must normalize `/` vs `\` (`QDir::fromNativeSeparators` +
     `QDir::cleanPath`) — `QDir::separator()` is `\` on Windows.
@@ -210,7 +210,7 @@
   - A test class that constructs `SettingsStore` must declare
     `TestSettingsIsolation m_settingsIsolation;` (from `tests/testsettings.h`)
     as its **first** member. Without it `makeSettings()` falls back to the
-    real `llocr` / `LLM OCR` identity, and the test overwrites the user's
+    real `gladocr` / `GladOCR` identity, and the test overwrites the user's
     actual profile (`runtime/rootDir`, `runtime/modelsDir`, …) with paths
     inside a self-deleting `QTemporaryDir` — the app then "forgets" the
     installed runtime and models on every start (the Sep-2026
@@ -253,7 +253,7 @@
     (ADR 193/268).
   - **Working end-to-end today:** images/PDF/DjVu import → markup and block
     recognition → verification → fix/read → export (TXT/MD/HTML/DOCX/PDF)
-    with All/Current/range scope → self-contained `.llocr` projects (ADR 131);
+    with All/Current/range scope → self-contained `.gladocr` projects (ADR 131);
     managed llama.cpp runtime install + model management in one «Модели»
     window (ADR 168); external mode with per-task endpoints and OS-store keys
     (`docs/10-external-runtime.md`); orientation correction

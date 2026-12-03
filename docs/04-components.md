@@ -281,7 +281,7 @@ Three options handled by `UiController` (a QML singleton), selected in
   The decoder is a **required link-time dependency**, not an external `ddjvu`
   process or a Qt image plugin. QML does not access the library directly.
   CMake links `DjVuLibre::DjVuLibre` into every target compiling
-  `DocumentModel.cpp`: `llocr`, `test_document_model`, and
+  `DocumentModel.cpp`: `gladocr`, `test_document_model`, and
   `test_djvu_document`, plus the `test_app_import` controller integration test.
   See ADR 65 and [dependency setup](06-dev-setup.md#djvulibre-optional-enables-djvu-input).
   `.djvu` and `.djv` files share the image/PDF opening and drag-and-drop path.
@@ -407,7 +407,7 @@ Window position / size / visibility are persisted via `WindowSettings.qml`
 
 ## 4.12 Tests
 Unit tests live under `tests/` (Qt Test) and are all registered in
-`tests/CMakeLists.txt`; built when `LLOCR_BUILD_TESTS=ON` (default).
+`tests/CMakeLists.txt`; built when `GLADOCR_BUILD_TESTS=ON` (default).
 
 Base suite (stages 1–3):
 - `test_det_parser`, `test_pagemodel`, `test_settings_store`, `test_exporter`.
@@ -455,13 +455,13 @@ QML suite:
 ## 4.13 RAG service — deferred (ADR 6), not started
 - A separate Python process (FastAPI + Chroma/Qdrant) is the sketch; nothing
   is built.
-- LLocr would send recognized text for indexing over HTTP.
+- GladOCR would send recognized text for indexing over HTTP.
 - **Deferred (ADR 6)** — not in the current release scope; there is no
   interface stub in the backend yet.
 
 ## 4.14 Internationalization (i18n)
 - UI strings use `qsTr`/`tr`; a Russian translation lives in
-  `resources/i18n/llocr_ru.ts` and is compiled/embedded via
+  `resources/i18n/gladocr_ru.ts` and is compiled/embedded via
   `qt_add_translations` (Qt LinguistTools). ✅
 - Language is selected in **Settings → Interface** (System / English / Русский),
   persisted via `SettingsStore` (`ui/language`), and applied at runtime by the
@@ -483,7 +483,7 @@ QML suite:
   the editor (ADR 294). ✅
 
 ## 4.16 Local runtime (managed llama.cpp)
-The managed-runtime layer (`src/runtime/`) lets LLocr start, own and stop a
+The managed-runtime layer (`src/runtime/`) lets GladOCR start, own and stop a
 local **`llama-server`** process (the former local-runtime plan, stages A–H,
 complete; the decisions are recorded as ADRs in `docs/07-glossary.md`).
 
@@ -491,7 +491,7 @@ complete; the decisions are recorded as ADRs in `docs/07-glossary.md`).
   (`tasks/<role>/runtimeMode`, ADR 318): the first-run wizard writes it for all
   four tasks at once, and the task table's «Runtime» segmented toggle changes
   it per task afterwards. In `External` nothing is launched; the task talks to an
-  existing OpenAI-compatible endpoint. In `Managed` LLocr starts the server
+  existing OpenAI-compatible endpoint. In `Managed` GladOCR starts the server
   itself — the managed tasks share one llama-server. ✅
 - **`RuntimeController`** (QML singleton `Runtime`, created in `main.cpp`, ADR 36)
   is the facade: `ensureConnectionReady()`, `cancelPendingStart()`,
@@ -619,7 +619,7 @@ left at any moment, and the wizard comes back on the next start until it is
 finished (ADR 308). A step can't be left forward until its condition holds; the
 ✕ sets `setupDismissed = true`. The output options are not a wizard step: they
 live in **Settings → Output** (ADR 308). All strings are `qsTr` and translated
-in `llocr_ru.ts`. ✅
+in `gladocr_ru.ts`. ✅
 
 ## 4.19 UI sketch (G-UI)
 Once the runtime is wired, the main window surfaces its state:
@@ -665,9 +665,9 @@ Once the runtime is wired, the main window surfaces its state:
   and the model
   files on disk. ✅
 
-## 4.20 Project file (`.llocr`)
+## 4.20 Project file (`.gladocr`)
 The whole working state can be saved to and reopened from a single
-self-contained **`.llocr`** file (File menu: «Open project…», «Save project»
+self-contained **`.gladocr`** file (File menu: «Open project…», «Save project»
 `Ctrl+S`, «Save project as…» `Ctrl+Shift+S`; ADR 131). ✅
 
 - **Format** — a store-only ZIP holding `project.json` (schema version 1,
@@ -708,7 +708,7 @@ and the QML bindings are unchanged — the split is invisible to the UI.
 - **`BlockInspector`** — the selected block: the two text layers with their
   verdicts, the diff between them, the block's place in the page text and the
   paint of the selected range.
-- **`ProjectController`** — the `.llocr` file: reading, writing, the busy flag,
+- **`ProjectController`** — the `.gladocr` file: reading, writing, the busy flag,
   the path and the restoration of the document (§4.20).
 - **`AvailabilityPresenter`** — the availability matrix: the twenty flags of
   the toolbar and the panel, the fingerprint that guards the recomputation
@@ -774,7 +774,7 @@ a `Deps` struct (references and providers), the idiom of the layer.
   `::Unclear`), the marker of the page in the list turns **red**, and the
   status line names the reason («страница лежит боком… поверните вручную» /
   «ориентация не определяется»). The mark lives with the page: it survives
-  the save and the reopen (`.llocr`, §4.20) and goes away when the user turns
+  the save and the reopen (`.gladocr`, §4.20) and goes away when the user turns
   the page by hand.
   A measured skew of half a degree or more is **applied** before the text is
   read (ADR 244): the check emits `skewed(index, degrees)`, the page carries
@@ -784,7 +784,7 @@ a `Deps` struct (references and providers), the idiom of the layer.
   self-stabilizing: the next check of a straightened page measures less than
   the threshold and says nothing. A recognition the page carried is dropped —
   the blocks were read from the unstraightened pixels — and the skew travels
-  with the page in the `.llocr` project next to the turn. The quarter turn of
+  with the page in the `.gladocr` project next to the turn. The quarter turn of
   a sideways page still waits for the picture: the direction is not the
   picture's to tell. What the picture lacks, the **layout models supply**
   (ADR 245): the markup pass keeps the rotation token every block carries
@@ -796,7 +796,7 @@ a `Deps` struct (references and providers), the idiom of the layer.
   the user turns: measured on the corpus, the tokens name the right
   direction in 14 of 20 sideways pages — far from the bar an automatic turn
   would need, and a wrong one is costlier than no answer (ADR 242). The
-  suggestion rides the `.llocr` project with the mark and dies with any
+  suggestion rides the `.gladocr` project with the mark and dies with any
   turn of the page.
 - The check is a setting (**Settings → Output → «Check the page
   orientation»**, on by default).

@@ -79,14 +79,14 @@ travels in `ResolvedConnection::error` and the request does not go out (§2).
 ## 2. Secrets
 
 API keys and the Hugging Face token live in the OS secret store
-(`src/config/SecretStore.*`, layer `llocr_config`; ADR 227) — never in
-`QSettings`, never on a command line, never in a log, never in a `.llocr`
+(`src/config/SecretStore.*`, layer `gladocr_config`; ADR 227) — never in
+`QSettings`, never on a command line, never in a log, never in a `.gladocr`
 project. One interface, three backends, no new dependencies:
 
 | Platform | Backend | API |
 |----------|---------|-----|
-| macOS | Keychain, generic passwords, service `org.llocr.app` | Security.framework (`SecItemAdd` / `SecItemCopyMatching` / `SecItemDelete`) |
-| Windows | Credential Manager, target `LLocr:<id>` | `CredWriteW` / `CredReadW` / `CredDeleteW` |
+| macOS | Keychain, generic passwords, service `org.gladocr.app` | Security.framework (`SecItemAdd` / `SecItemCopyMatching` / `SecItemDelete`) |
+| Windows | Credential Manager, target `GladOCR:<id>` | `CredWriteW` / `CredReadW` / `CredDeleteW` |
 | Linux | Secret Service, `org.freedesktop.secrets` | D-Bus through `Qt6::DBus` (Linux only) |
 
 ### Missing and refused are different answers (ADR 233)
@@ -113,7 +113,7 @@ so the reason is visible where the key is edited.
 
 The identity of an ad-hoc signed dev build is its code hash, so a rebuild
 loses every key it wrote. `scripts/macos-dev-sign.sh --create` signs the dev
-build once with a self-signed "LLocr Dev" certificate; a failed read or write
+build once with a self-signed "GladOCR Dev" certificate; a failed read or write
 reaches the UI, never an empty field.
 
 ### Storage rules

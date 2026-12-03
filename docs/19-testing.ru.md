@@ -75,7 +75,7 @@ Per-task рантайм (ADR 318) покрыт тремя новыми целя�
 (синтетические DjVu-документы, вместе с генератором),
 `tests/fixtures/exporter-preview/` (фальшивый бандл KaTeX),
 `tests/fixtures/orientation-corpus/` (рендеры страниц OCR_TEST, которые
-потребляет `test_page_orientation` через `LLOCR_CORPUS_RENDERS`; при их
+потребляет `test_page_orientation` через `GLADOCR_CORPUS_RENDERS`; при их
 отсутствии тест пропускается). Тестовый класс, который конструирует
 `SettingsStore`, должен объявить `TestSettingsIsolation` (см. `AGENTS.md`)
 — защитник перенаправляет QSettings во временный профиль.
@@ -139,11 +139,11 @@ Python + конфиги, запускаемые против настоящег�
 
 Пороги проверки измерены на OCR_TEST, а порог принадлежит корпусу
 (ADR 348). Другая корпусная выборка измеряется тремя командами — на
-`.llocr`-проекте, чьи блоки прошли ноги исправления:
+`.gladocr`-проекте, чьи блоки прошли ноги исправления:
 
-    build/bin/decision_pair_dump --project corpus.llocr --out pairs --variants app
+    build/bin/decision_pair_dump --project corpus.gladocr --out pairs --variants app
     OCRtest/decision_models/score_pairs.py --pairs pairs --out pairs/scores.json --variants app --text state
-    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.llocr --variant app
+    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.gladocr --variant app
 
 `decision_pair_dump` (вспомогательная программа, не тест) выгружает кроп и
 рендер каждого блока вместе с геометрией; вариант `app` — это та политика,

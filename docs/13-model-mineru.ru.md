@@ -3,7 +3,7 @@
 > Английский оригинал: [docs/13-model-mineru.md](13-model-mineru.md)
 
 > Самодостаточное руководство по MinerU2.5-Pro-2605-1.2B в том виде, в
-> каком его использует LLocr: какие задачи он обслуживает, как запустить
+> каком его использует GladOCR: какие задачи он обслуживает, как запустить
 > для него `llama-server`, как собрать его запросы вручную. Русское
 > зеркало: `docs/13-model-mineru.ru.md`.
 
@@ -15,7 +15,7 @@ mineru-vl-utils: детекция разметки по странице, сжа
 транскрипция блоков по типам. Одношагового страничного режима в её наборе
 промптов нет.
 
-Из четырёх задач LLocr (`docs/09-tasks-and-verification.md`) он обслуживает
+Из четырёх задач GladOCR (`docs/09-tasks-and-verification.md`) он обслуживает
 две, и для **обеих он модель по умолчанию** (ADR 252):
 
 | задача | роль в приложении | парсер |
@@ -52,7 +52,7 @@ GGUF-упаковка; оригинальные веса — `opendatalab/MinerU
 ложится как `<modelsDir>/mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF/…` —
 `/` в id репозитория превращается в `__`
 (`ModelInstallTransaction::repoDirName`). Каталог моделей по умолчанию —
-`<AppData>/llocr/LLM OCR/models` (`QStandardPaths::AppDataLocation` +
+`<AppData>/gladocr/GladOCR/models` (`QStandardPaths::AppDataLocation` +
 `models`).
 
 ## 3. Запуск llama-server
@@ -73,9 +73,9 @@ Windows, CUDA (платформенный профиль `win-cuda`), роль l
 
 ```bat
 llama-server.exe ^
-  --model "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
-  --mmproj "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
-  --alias llocr-layout ^
+  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
+  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
+  --alias gladocr-layout ^
   --host 127.0.0.1 --port 8081 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn on --ctx-size 16384 ^
@@ -83,7 +83,7 @@ llama-server.exe ^
 ```
 
 Для роли blockRecognition всё то же самое, кроме
-`--alias llocr-blockrecognition`. Порт приложения по умолчанию — `0`
+`--alias gladocr-blockrecognition`. Порт приложения по умолчанию — `0`
 (автовыбор); `8081` здесь стоит вместо любого свободного порта. macOS Metal
 и Linux CUDA гоняют те же флаги; Windows/Linux Vulkan ставят
 `--flash-attn off` (там он экспериментальный); профиль `cpu` выбрасывает
@@ -93,7 +93,7 @@ llama-server.exe ^
 | --- | --- | --- | --- |
 | `--model` | путь к квантизации | базовый — настройки запуска задачи | веса |
 | `--mmproj` | путь к проектору | базовый — настройки запуска задачи | vision-проектор, обязателен |
-| `--alias` | `llocr-layout` / `llocr-blockrecognition` | базовый — `roles.<task>.alias` | имя, которое несёт поле `model` запроса |
+| `--alias` | `gladocr-layout` / `gladocr-blockrecognition` | базовый — `roles.<task>.alias` | имя, которое несёт поле `model` запроса |
 | `--host` | `127.0.0.1` | базовый — настройки (`launchHost`) | локальный сервер |
 | `--port` | `8081` (по умолчанию `0` = авто) | базовый — настройки (`launchPort`) | |
 | `--parallel` | `1` | политика (`serverLaunch.json`) | один слот конкурентности |
@@ -134,7 +134,7 @@ data URL. Сборщик (`VisionChatModel::buildRoot`) всегда пишет
 
 ```json
 {
-  "model": "llocr-layout",
+  "model": "gladocr-layout",
   "messages": [
     { "role": "system", "content": "You are a helpful assistant." },
     { "role": "user", "content": [
@@ -162,7 +162,7 @@ data URL. Сборщик (`VisionChatModel::buildRoot`) всегда пишет
 
 ```json
 {
-  "model": "llocr-blockrecognition",
+  "model": "gladocr-blockrecognition",
   "messages": [
     { "role": "system", "content": "You are a helpful assistant." },
     { "role": "user", "content": [

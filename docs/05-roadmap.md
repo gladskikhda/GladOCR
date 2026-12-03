@@ -42,7 +42,7 @@ Status legend: ✅ done · 🟡 partial · ⬜ todo
 ## Stage 4 — RAG (when ready) — ⬜ DEFERRED (ADR 6), NOT STARTED
 - [ ] Backend **interface stub** for RAG.
 - [ ] Python indexing service + search (FastAPI + Chroma/Qdrant).
-- [ ] LLocr ↔ RAG integration over HTTP.
+- [ ] GladOCR ↔ RAG integration over HTTP.
 
 ## Local-runtime plan — stages A–H ✅ COMPLETE
 The former plan document was removed after
@@ -82,6 +82,6 @@ runtime/model components in `docs/04-components.md` (§4.16, §4.17).
 2. **Common recognition settings**: do not enable service blocks by choice.
 
 Beyond the backlog: the local-runtime plan (stages A–H) is complete, the
-working state persists with the document (`.llocr`, ADR 131), and RAG stays
+working state persists with the document (`.gladocr`, ADR 131), and RAG stays
 deferred (ADR 6). Unit tests for the provider/network path and the installers
 remain under Stage 5.

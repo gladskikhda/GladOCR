@@ -1,7 +1,7 @@
 # Third-Party Notices
 
-LLocr is licensed under the **GNU General Public License v3.0**. This document
-lists the third-party software that LLocr uses, bundles, or links against, and
+GladOCR is licensed under the **GNU General Public License v3.0**. This document
+lists the third-party software that GladOCR uses, bundles, or links against, and
 the licenses that govern it. Each component's full license text is kept in the
 [`licenses/`](licenses/) directory.
 
@@ -24,7 +24,7 @@ the licenses that govern it. Each component's full license text is kept in the
 
 - **Project:** Qt (https://www.qt.io/)
 - **License:** GNU Lesser General Public License v3.0 (LGPL-3.0)
-- **Module of Qt:** LLocr links against `Qt6::Core`, `Qt6::Gui`, `Qt6::Network`,
+- **Module of Qt:** GladOCR links against `Qt6::Core`, `Qt6::Gui`, `Qt6::Network`,
   `Qt6::Concurrent`, `Qt6::Qml`, `Qt6::Quick`, `Qt6::QuickControls2`,
   `Qt6::Pdf`, and `Qt6::WebEngineQuick`.
 - **Usage:** Qt libraries are linked **dynamically**, as required by the LGPL v3.
@@ -50,8 +50,8 @@ the licenses that govern it. Each component's full license text is kept in the
 
 - **Project:** Chromium (https://www.chromium.org/)
 - **License:** BSD 3-Clause
-- **Usage:** Chromium is bundled inside Qt WebEngine, which LLocr uses for the
-  Markdown/LaTeX preview. LLocr does not install Chromium separately.
+- **Usage:** Chromium is bundled inside Qt WebEngine, which GladOCR uses for the
+  Markdown/LaTeX preview. GladOCR does not install Chromium separately.
 - **Copyright:** Copyright 2015 The Chromium Authors / Google LLC and contributors.
 - **License text:** [`licenses/Chromium-LICENSE.txt`](licenses/Chromium-LICENSE.txt)
 
@@ -106,7 +106,7 @@ the licenses that govern it. Each component's full license text is kept in the
 - **Source of the library:** resolved by `find_package(ZLIB REQUIRED)`. On
   **Windows** it comes from **vcpkg** (triplet `x64-windows`, currently
   v1.3.x at `C:/vcpkg/installed/x64-windows`); on macOS/Linux the system zlib
-  is used. It is **not** bundled into the LLocr source tree.
+  is used. It is **not** bundled into the GladOCR source tree.
 - **Copyright:** Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler.
 - **License text:** [`licenses/zlib-LICENSE.txt`](licenses/zlib-LICENSE.txt)
 
@@ -120,11 +120,11 @@ the licenses that govern it. Each component's full license text is kept in the
   (`GPL-2.0-or-later`), not GPL-2.0-only. The public
   [`libdjvu/ddjvuapi.h`](https://github.com/DjVuLibre/djvulibre/blob/master/libdjvu/ddjvuapi.h)
   explicitly grants the later-version option. This permits use under GPLv3
-  in the combined LLocr application; LLocr remains GPLv3.
+  in the combined GladOCR application; GladOCR remains GPLv3.
 - **Usage:** Required native decoding dependency of `DjVuDocument`, used by
   `DocumentModel` for DjVu input. Linked through `DjVuLibre::DjVuLibre`;
   library source/binaries are not bundled in this repository or downloaded
-  by LLocr's CMake configuration.
+  by GladOCR's CMake configuration.
 - **Acquisition:** Unix development packages expose `ddjvuapi.pc`; Windows
   uses a separately supplied MSVC x64 DLL plus its `.lib` import library.
   No vcpkg port is assumed: the checked `djvulibre` and `libdjvu` port paths
@@ -136,7 +136,7 @@ the licenses that govern it. Each component's full license text is kept in the
   exact version distributed.
 - **License text:** [`licenses/DjVuLibre-COPYING`](licenses/DjVuLibre-COPYING),
   from upstream `COPYING` (GPLv2 text; the later-version grant is in the
-  source headers). LLocr's GPLv3 text is in [`LICENSE`](LICENSE).
+  source headers). GladOCR's GPLv3 text is in [`LICENSE`](LICENSE).
 - **Distribution:** Shipping a DLL does not avoid GPL obligations. Include
   the applicable license/copyright notices and fulfill the corresponding
   source obligations for the exact distributed library, including patches

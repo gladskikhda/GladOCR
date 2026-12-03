@@ -2,29 +2,29 @@
 
 ## Layers
 ```
-   llocr (executable: main.cpp + resources + the QML module)
+   gladocr (executable: main.cpp + resources + the QML module)
      │
-   llocr_app            AppController · Recognition/Export/Verification
+   gladocr_app            AppController · Recognition/Export/Verification
      │                  controllers · DocumentModel · models (page/box)
-     │                  ProfileStorage is below, in llocr_config
-   llocr_runtime        RuntimeController · RuntimeInstaller · ModelInstaller
+     │                  ProfileStorage is below, in gladocr_config
+   gladocr_runtime        RuntimeController · RuntimeInstaller · ModelInstaller
      │                  ModelInstallTransaction · LlamaServerProcess ·
      │                  DownloadTask/Manager/Group · ArchiveExtractor ·
      │                  InstallTransaction · ReleaseCatalog · ModelCatalog ·
      │                  ModelRegistry · ModelPresetCatalog · ProcessGuard ·
      │                  SingleInstanceGuard · LaunchProfileStore
      │           ┌──────┴───────┐
-   llocr_models      llocr_parsers
+   gladocr_models      gladocr_parsers
    OcrModel adapters ·  IOutputParser · one parser per model · BlockStyle
    CropScaling
      │           └──────┬───────┘
-   llocr_config       SettingsStore · RequestProfileStore · ProfileStorage ·
+   gladocr_config       SettingsStore · RequestProfileStore · ProfileStorage ·
      │                RequestParametersModel · RuntimePaths
-   llocr_core         OcrResult/OcrRequest/ConnectionConfig · LlamaClient ·
+   gladocr_core         OcrResult/OcrRequest/ConnectionConfig · LlamaClient ·
                       RequestProfile · LaunchProfile · ValueParsing
 ```
 The C++ layers are **CMake targets** (ADR 106), not a convention: a layer can
-only use the ones it links. The QML UI sits on top of the `llocr` executable and
+only use the ones it links. The QML UI sits on top of the `gladocr` executable and
 reaches the C++ services through the singletons `main.cpp` registers:
 
 ```
@@ -274,7 +274,7 @@ in `docs/04-components.md`, the decisions as ADRs in `docs/07-glossary.md`).
   ADR 208), the block's place in the page text and the paint of the selected
   range. The selection and the memos are its own; the document belongs to the
   controller, and the two meet through injected providers.
-- **ProjectController** — the `.llocr` file: reading, writing, the busy flag,
+- **ProjectController** — the `.gladocr` file: reading, writing, the busy flag,
   the path and the restoration of the document it reads (ADR 131, ADR 213).
 - **AvailabilityPresenter** — the availability matrix: the twenty flags, the
   fingerprint that guards the recomputation (ADR 208) and the toolbar scope.

@@ -1,6 +1,6 @@
 # 17. MiniCPM-OCR Jev
 
-> Self-sufficient manual for MiniCPM-OCR Jev as LLocr uses it: which task it
+> Self-sufficient manual for MiniCPM-OCR Jev as GladOCR uses it: which task it
 > serves, how to launch `llama-server` for it, how to compose its requests by
 > hand. Facts are from the model card, the llama.cpp PR, or measured in this
 > project. Russian mirror: `docs/17-model-minicpm-jev.ru.md`. The OCR model it
@@ -16,12 +16,12 @@ OCR text and the image that candidate paints, it answers one question — *is th
 OCR text consistent with the original image?* — with **P(consistent), a score from
 0 to 1, in a single forward pass** (no generated tokens). Decision AUROC 93.6 (×100)
 on JevOCRBench, 91.9–93.4 against the parses of MiniCPM-OCR 1.0, GLM-OCR,
-PaddleOCR-VL-1.6 and Xiaomi-OCR — hence the generalization across LLocr's parsers.
-It is the first **visual-diff** decision model in LLocr: the check compares the crop
+PaddleOCR-VL-1.6 and Xiaomi-OCR — hence the generalization across GladOCR's parsers.
+It is the first **visual-diff** decision model in GladOCR: the check compares the crop
 with the candidate *rendered back into an image*, not the candidate text read as
 characters.
 
-Of LLocr's four tasks it serves **decision** — the verification pass («Проверить»),
+Of GladOCR's four tasks it serves **decision** — the verification pass («Проверить»),
 of which it is the default and only model (ADR 252/254); the whole pass runs the
 visual-diff protocol. It can serve no other task (no `lm_head` — text generation
 answers 501), and the orientation check does not use the decision model at all
@@ -65,9 +65,9 @@ profile** (same file, keyed by os + backend) and the **model layer**
 
 ```bat
 llama-server.exe ^
-  --model "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\openbmb__MiniCPM-OCR-Jev-gguf\MiniCPM-OCR-Jev-Q8_0.gguf" ^
-  --mmproj "C:\Users\me\AppData\Roaming\llocr\LLM OCR\models\openbmb__MiniCPM-OCR-Jev-gguf\mmproj-model-f16.gguf" ^
-  --alias llocr-decision ^
+  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\openbmb__MiniCPM-OCR-Jev-gguf\MiniCPM-OCR-Jev-Q8_0.gguf" ^
+  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\openbmb__MiniCPM-OCR-Jev-gguf\mmproj-model-f16.gguf" ^
+  --alias gladocr-decision ^
   --host 127.0.0.1 --port 8081 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
   --n-gpu-layers 99 --flash-attn on --ctx-size 16384 --batch-size 2048 --ubatch-size 512
@@ -76,7 +76,7 @@ llama-server.exe ^
 | flag | value | layer that sets it | why |
 | --- | --- | --- | --- |
 | `--model` / `--mmproj` | paths to the quant and the projector | core — the task's launch settings | the weights; the projector is **mandatory** — without it the model sees no image |
-| `--alias` | `llocr-decision` | core — `roles.decision.alias` | the name the request's `model` field carries |
+| `--alias` | `gladocr-decision` | core — `roles.decision.alias` | the name the request's `model` field carries |
 | `--host` / `--port` | `127.0.0.1` / `8081` (default `0` = auto-pick) | core — settings (`launchHost` / `launchPort`) | local server |
 | `--parallel` | `1` | policy (`serverLaunch.json`) | one concurrent slot |
 | `--cache-reuse` | `0` | policy | no context-reuse window between requests |
@@ -156,7 +156,7 @@ request struct is `DecisionRequest` in `src/core/DecisionRequest.h`):
 
 ```json
 {
-  "model": "llocr-decision",
+  "model": "gladocr-decision",
   "state": "<the candidate text, verbatim>",
   "images": ["data:image/png;base64,<crop>", "data:image/png;base64,<render>"],
   "questions": { "match": { "type": "noul" } }
@@ -338,9 +338,9 @@ therefore rejects every heading and every fragment the document has: 28 of the
 
 Measuring a corpus takes three commands — the dump, the scores, the curve:
 
-    build/bin/decision_pair_dump --project corpus.llocr --out pairs --variants app
+    build/bin/decision_pair_dump --project corpus.gladocr --out pairs --variants app
     OCRtest/decision_models/score_pairs.py --pairs pairs --out pairs/scores.json --variants app --text state
-    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.llocr --variant app
+    OCRtest/decision_models/thresholds.py --pairs pairs --project corpus.gladocr --variant app
 
 `thresholds.py` reads the verdicts the remedy legs left on the project (a block
 they confirmed carries the right text, a block they changed carries a wrong

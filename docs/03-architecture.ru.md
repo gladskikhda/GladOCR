@@ -4,30 +4,30 @@
 
 ## Слои
 ```
-   llocr (executable: main.cpp + resources + the QML module)
+   gladocr (executable: main.cpp + resources + the QML module)
      │
-   llocr_app            AppController · Recognition/Export/Verification
+   gladocr_app            AppController · Recognition/Export/Verification
      │                  controllers · DocumentModel · models (page/box)
-     │                  ProfileStorage is below, in llocr_config
-   llocr_runtime        RuntimeController · RuntimeInstaller · ModelInstaller
+     │                  ProfileStorage is below, in gladocr_config
+   gladocr_runtime        RuntimeController · RuntimeInstaller · ModelInstaller
      │                  ModelInstallTransaction · LlamaServerProcess ·
      │                  DownloadTask/Manager/Group · ArchiveExtractor ·
      │                  InstallTransaction · ReleaseCatalog · ModelCatalog ·
      │                  ModelRegistry · ModelPresetCatalog · ProcessGuard ·
      │                  SingleInstanceGuard · LaunchProfileStore
      │           ┌──────┴───────┐
-   llocr_models      llocr_parsers
+   gladocr_models      gladocr_parsers
    OcrModel adapters ·  IOutputParser · one parser per model · BlockStyle
    CropScaling
      │           └──────┬───────┘
-   llocr_config       SettingsStore · RequestProfileStore · ProfileStorage ·
+   gladocr_config       SettingsStore · RequestProfileStore · ProfileStorage ·
      │                RequestParametersModel · RuntimePaths
-   llocr_core         OcrResult/OcrRequest/ConnectionConfig · LlamaClient ·
+   gladocr_core         OcrResult/OcrRequest/ConnectionConfig · LlamaClient ·
                       RequestProfile · LaunchProfile · ValueParsing
 ```
 Слои C++ — это **цели CMake** (ADR 106), а не соглашение: слой может
 использовать только те, с которыми он линкуется. QML-интерфейс располагается
-поверх исполняемого файла `llocr` и обращается к C++-сервисам через
+поверх исполняемого файла `gladocr` и обращается к C++-сервисам через
 синглтоны, регистрируемые в `main.cpp`:
 
 ```
@@ -294,7 +294,7 @@ ensureConnectionReady() → ResolvedConnection → ConnectionConfig → OcrReque
   в тексте страницы и подсветка выбранного диапазона. Выбор и заметки — его
   собственные; документ принадлежит контроллеру, и встречаются они через
   внедрённые провайдеры.
-- **ProjectController** — файл `.llocr`: чтение, запись, флаг занятости,
+- **ProjectController** — файл `.gladocr`: чтение, запись, флаг занятости,
   путь и восстановление прочитанного документа (ADR 131, ADR 213).
 - **AvailabilityPresenter** — матрица доступности: двадцать флагов,
   отпечаток, охраняющий пересчёт (ADR 208), и область действия панели
