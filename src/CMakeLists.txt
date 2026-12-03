@@ -363,6 +363,8 @@ qt_add_library(gladocr_app STATIC
     app/ExportController.cpp
     app/UiController.h
     app/UiController.cpp
+    app/WindowPlacement.h
+    app/WindowPlacement.cpp
     app/PdfDocument.h
     app/PdfDocument.cpp
 )

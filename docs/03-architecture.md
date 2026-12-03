@@ -351,7 +351,9 @@ in `docs/04-components.md`, the decisions as ADRs in `docs/07-glossary.md`).
   (`qrc:/preview/export.html`: marked + DOMPurify + KaTeX) to produce the
   formatted HTML sections for export and to print PDF via `printToPdf`;
   UI-thread only, callback-based (ADR 63).
-- **WindowSettings** (QML) — persists window position/size/visibility.
+- **WindowSettings** (QML) — persists window position/size/visibility;
+  **WindowPlacement** (app layer) — the rules that keep the window and its
+  title bar on a screen.
 
 ## Data flow (OCR)
 ```

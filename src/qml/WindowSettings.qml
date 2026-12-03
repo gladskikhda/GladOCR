@@ -22,17 +22,19 @@ Item
 
     Component.onCompleted:
     {
-        lastWindowed = Qt.rect(window.x, window.y, window.width, window.height)
-        if (Settings.windowWidth && Settings.windowHeight)
-        {
-            var pos = visiblePosition(Settings.windowX, Settings.windowY,
-                                      Settings.windowWidth, Settings.windowHeight);
-            window.x = pos.x;
-            window.y = pos.y;
-            window.width = Settings.windowWidth;
-            window.height = Settings.windowHeight;
-            window.visibility = Settings.windowState;
-        }
+        lastWindowed = Qt.rect(window.x, window.y, window.width, window.height);
+        // The placement rules live in WindowPlacement: they work on the native
+        // frame, which is where the title bar is, and the QML coordinates are
+        // the client area inside it.
+        const rect = (Settings.windowWidth > 0 && Settings.windowHeight > 0)
+            ? WindowPlacement.restore(window, Settings.windowX, Settings.windowY,
+                                      Settings.windowWidth, Settings.windowHeight)
+            : WindowPlacement.firstStart(window, window.width, window.height);
+        window.x = rect.x;
+        window.y = rect.y;
+        window.width = rect.width;
+        window.height = rect.height;
+        window.visibility = Settings.windowState;
         _restoring = false
     }
 
@@ -54,56 +56,6 @@ Item
         onTriggered: saveSettings()
     }
 
-    function visiblePosition(x, y, w, h) {
-        const screens = Application.screens;
-        if (screens.length === 0)
-            return { x: x, y: y }; // nothing to validate against
-
-        const band = Math.min(48, h);
-
-        for (var i = 0; i < screens.length; i++) {
-            const s = screens[i];
-            if (overlaps(x, y, w, band, s.virtualX, s.virtualY, s.width, s.height))
-                return { x: x, y: y };
-        }
-
-        const cx = x + w / 2;
-        const cy = y + h / 2;
-        let pick = screens[0];
-        let pickD = distToRect(cx, cy, pick.virtualX, pick.virtualY,
-                               pick.width, pick.height);
-        for (var j = 1; j < screens.length; j++) {
-            const s = screens[j];
-            const d = distToRect(cx, cy, s.virtualX, s.virtualY, s.width, s.height);
-            if (d < pickD) {
-                pickD = d;
-                pick = s;
-            }
-        }
-        const grab = 60;
-        const nx = clamp(cx - w / 2, pick.virtualX - w + grab,
-                         pick.virtualX + pick.width - grab);
-        const ny = clamp(cy - h / 2, pick.virtualY - band + grab,
-                         pick.virtualY + pick.height - grab);
-        console.log("WindowSettings: saved position (" + x + "," + y + ") is off-screen; "
-                    + "repositioning to (" + nx + "," + ny + ")");
-        return { x: nx, y: ny };
-    }
-
-    function overlaps(x, y, w, h, rx, ry, rw, rh) {
-        return x < rx + rw && x + w > rx && y < ry + rh && y + h > ry;
-    }
-
-    function clamp(v, lo, hi) {
-        return Math.max(lo, Math.min(hi, v));
-    }
-
-    function distToRect(px, py, rx, ry, rw, rh) {
-        const dx = Math.max(0, Math.max(rx - px, px - (rx + rw)));
-        const dy = Math.max(0, Math.max(ry - py, py - (ry + rh)));
-        return dx * dx + dy * dy;
-    }
-
     function trackWindowed() {
         if (window.visibility === ApplicationWindow.Windowed)
             lastWindowed = Qt.rect(window.x, window.y, window.width, window.height)
@@ -111,9 +63,14 @@ Item
 
     function saveSettings() {
         if (window.visibility === ApplicationWindow.Windowed) {
-            lastWindowed = Qt.rect(window.x, window.y, window.width, window.height)
-            Settings.windowX = window.x;
-            Settings.windowY = window.y;
+            lastWindowed = Qt.rect(window.x, window.y, window.width, window.height);
+            // A position the user cannot reach is not persisted: the stored
+            // coordinates stay at the last one that could be used, so the
+            // window cannot come back off the screen.
+            if (WindowPlacement.isReachable(window)) {
+                Settings.windowX = window.x;
+                Settings.windowY = window.y;
+            }
             Settings.windowWidth = window.width;
             Settings.windowHeight = window.height;
             Settings.windowState = window.visibility;

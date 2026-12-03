@@ -2772,6 +2772,29 @@ appendix at the end of this file.
   it: the upstream's 1× for every type is cheaper (110 s against 174 s per
   request) and worse.
 
+- **358.** The window is placed by its frame, not by its client area. The QML
+  `Window.x/y` is the origin of the client area, while the native frame — the
+  title bar and the border around it — sits outside it: a window at (0,0)
+  has its title bar above the screen. The first launch put it exactly there,
+  because the settings carried a default size, so the restore path of
+  `WindowSettings` ran on a fresh profile as well and took the default
+  coordinates (0,0) for the position; the guard of ADR 55 did not catch it —
+  it measured a band of the *client* area against the screens, and (0,0)
+  overlaps every screen. The rules moved to `WindowPlacement` (`src/app/`),
+  where the frame is what they work on: the margins between the frame and the
+  client area come from `QWindow::frameGeometry()`, so they are the
+  platform's own and not a constant that a title bar of another height would
+  break. The first start centers the frame on the primary screen, a saved
+  position is kept while the title bar still reaches a screen, a position
+  that reaches no screen is moved onto the nearest one (ADR 55), and the size
+  is fitted to the screen as well: a window saved on a large screen and
+  restored on a small one is shrunk instead of hanging over the edge. A
+  position that reaches no screen is not persisted either — the stored
+  coordinates stay at the last one that could be used, so a window that slid
+  off the screen does not come back off it. The settings carry a zero size
+  while no geometry was stored: that is what tells the first start from a
+  restore.
+
 ### Security & secrets
 
 - **33.** ⛔ No automatic attach to a process listening on the configured

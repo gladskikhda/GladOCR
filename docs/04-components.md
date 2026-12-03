@@ -403,7 +403,12 @@ i.e. the user's edit when present, else the raw recognition.
 
 ## 4.11 Window settings
 Window position / size / visibility are persisted via `WindowSettings.qml`
-(writing to `SettingsStore` `ui/windowX|Y|Width|Height|State`). ✅
+(writing to `SettingsStore` `ui/windowX|Y|Width|Height|State`). ✅ The
+placement rules live in `WindowPlacement` (`src/app/`): they work on the
+native frame, so the title bar stays on the screen — the first start centers
+the window on the primary screen, a saved position that reaches no screen is
+moved onto the nearest one, and a position that reaches no screen is not
+persisted (ADR 358).
 
 ## 4.12 Tests
 Unit tests live under `tests/` (Qt Test) and are all registered in

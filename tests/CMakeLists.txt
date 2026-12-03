@@ -585,6 +585,29 @@ target_link_libraries(test_request_profile PRIVATE
 )
 add_test(NAME test_request_profile COMMAND test_request_profile)
 
+# The window placement: the rules that keep the window and its title bar on a
+# screen. They run on plain data, so the test needs no display.
+qt_add_executable(test_window_placement test_window_placement.cpp)
+
+target_link_libraries(test_window_placement PRIVATE
+    Qt6::Test
+    gladocr_app
+)
+add_test(NAME test_window_placement COMMAND test_window_placement)
+
+# The same placement through the QML: the window is handed to the rules from
+# the QML, and the stored geometry comes back through the settings. The file
+# is read from the source tree, so the test covers the shipped QML.
+qt_add_executable(test_window_settings_qml test_window_settings_qml.cpp)
+
+target_link_libraries(test_window_settings_qml PRIVATE
+    Qt6::Test
+    Qt6::Quick
+    Qt6::QuickControls2
+    gladocr_app
+)
+add_test(NAME test_window_settings_qml COMMAND test_window_settings_qml)
+
 qt_add_executable(test_request_budget test_request_budget.cpp)
 
 target_link_libraries(test_request_budget PRIVATE

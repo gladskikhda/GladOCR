@@ -377,7 +377,9 @@ ensureConnectionReady() → ResolvedConnection → ConnectionConfig → OcrReque
   предпросмотра (`qrc:/preview/export.html`: marked + DOMPurify + KaTeX),
   чтобы получить форматированные HTML-секции для экспорта и напечатать PDF
   через `printToPdf`; только UI-поток, на колбэках (ADR 63).
-- **WindowSettings** (QML) — сохраняет положение/размер/видимость окна.
+- **WindowSettings** (QML) — сохраняет положение/размер/видимость окна;
+  **WindowPlacement** (слой приложения) — правила, которые держат окно и его
+  заголовок на экране.
 
 ## Поток данных (OCR)
 ```

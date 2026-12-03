@@ -744,9 +744,11 @@ void SettingsStore::setWindowY(int winY)
     emit windowYChanged();
 }
 
+// A zero size means the window was never positioned: the settings carry no
+// geometry yet, and the first start places the window itself.
 int SettingsStore::windowWidth() const
 {
-    return m_settings.value(kWindowWidth, 1360).toInt();
+    return m_settings.value(kWindowWidth, 0).toInt();
 }
 
 void SettingsStore::setWindowWidth(int winWidth)
@@ -759,7 +761,7 @@ void SettingsStore::setWindowWidth(int winWidth)
 
 int SettingsStore::windowHeight() const
 {
-    return m_settings.value(kWindowHeight, 820).toInt();
+    return m_settings.value(kWindowHeight, 0).toInt();
 }
 
 void SettingsStore::setWindowHeight(int winHeight)

@@ -13,6 +13,7 @@
 #include "app/ProblemLog.h"
 #include "app/UiController.h"
 #include "app/VerificationPromptStore.h"
+#include "app/WindowPlacement.h"
 #include "config/RequestProfileStore.h"
 #include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
@@ -90,10 +91,11 @@ void connectShutdownHandlers(QGuiApplication &app,
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &gladocr::ModelInstaller::shutdown);
 }
 
-void setupQmlEngine(QQmlApplicationEngine &engine, gladocr::AppController &appController, gladocr::UiController &uiController)
+void setupQmlEngine(QQmlApplicationEngine &engine, gladocr::AppController &appController, gladocr::UiController &uiController, gladocr::WindowPlacement &windowPlacement)
 {
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Controller", &appController);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &uiController);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "WindowPlacement", &windowPlacement);
     // The editor wrapper instantiates its bridge per view; a bare type name
     // inside WebChannel.registeredObjects resolves to null.
     qmlRegisterType<gladocr::EditorBridge>("GladOCR", 1, 0, "EditorBridge");
@@ -190,6 +192,7 @@ int main(int argc, char *argv[])
     appController.setProblemLog(&problemLog);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Log", &problemLog);
     gladocr::UiController uiController(settingsStore);
+    gladocr::WindowPlacement windowPlacement;
 
     QQmlApplicationEngine engine;
 
@@ -201,7 +204,7 @@ int main(int argc, char *argv[])
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &appController, &gladocr::AppController::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &problemLog, &gladocr::ProblemLog::retranslate);
 
-    setupQmlEngine(engine, appController, uiController);
+    setupQmlEngine(engine, appController, uiController, windowPlacement);
     // A missing catalog leaves the whole interface in English: the app says
     // so in its log rather than failing quietly.
     QObject::connect(&i18n, &gladocr::I18n::catalogMissing, &problemLog, [&problemLog]() {
