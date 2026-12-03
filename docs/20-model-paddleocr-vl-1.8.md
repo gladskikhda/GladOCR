@@ -209,7 +209,17 @@ architecture as the archived 1.6 profile:
 The requirement that follows: **2.44 GiB** of VRAM for the BF16 quant
 (`docs/18-memory-estimate.md` §6).
 
-## 7. Known limitations
+## 7. What the table stand measured
+
+The table stand (`OCRtest/tables/`) sent the eight Russian tables of the
+orientation corpus to the four recognition models with the app's own table
+prompt and scored the expected cell texts (137, read by hand).
+PaddleOCR-VL-1.8 carried **91 %** of them — the best of the four: MinerU
+90 %, Granite Vision 5.0 85 %, GLM-OCR 78 %. The per-table numbers and the
+replies are in `OCRtest/tables/report.md`; the manual that reads them is
+`docs/21-model-granite-vision.md` (ADR 361).
+
+## 8. Known limitations
 
 - **No layout.** The layout model of the upstream pipeline (PP-DocLayoutV4) is
   not part of the GGUF; the markup pass stays with MinerU. The layout gains of
@@ -218,13 +228,15 @@ The requirement that follows: **2.44 GiB** of VRAM for the BF16 quant
   small enough that this rarely matters.
 - The chart and the spotting prompts are not wired (§4).
 
-## 8. Links
+## 9. Links
 
 - Model card: <https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8>
 - GGUF: <https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF>
 - Technical report: <https://arxiv.org/abs/2612.04209>
 - The archived 1.6 manual: `archive/models/docs/25-paddleocr-vl.md`
 - Related manuals: `13-model-mineru.md` (the layout task and the default
-  recognition model), `09-tasks-and-verification.md` (the four tasks and the
-  pipeline), `18-memory-estimate.md` (what VRAM the server needs).
+  recognition model), `21-model-granite-vision.md` (the table stand and the
+  table model the app cannot yet route to), `09-tasks-and-verification.md`
+  (the four tasks and the pipeline), `18-memory-estimate.md` (what VRAM the
+  server needs).
 - Russian mirror: `docs/20-model-paddleocr-vl-1.8.ru.md`.

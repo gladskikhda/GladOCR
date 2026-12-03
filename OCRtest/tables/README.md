@@ -49,8 +49,9 @@ broken and shared between neighbouring tables).
 The expected cell texts (137 of them) are read by hand from the crops. A
 model's reply is scored by the share of those texts it carries — the
 comparison is by text, so a table that comes back as HTML, as OTSL or as
-Markdown is scored the same way. The dashes of the scan (`−`, `–`, `—`) are
-normalized before the comparison.
+Markdown is scored the same way. The dashes of the scan (`−`, `–`, `—`), the
+spaces and the hyphens of the printed line breaks go away before the
+comparison: a word broken across the lines of the page is not a model error.
 
 ## Running it
 
@@ -72,4 +73,4 @@ the cache.
 The machine that measured the results had no usable GPU (Metal runs out of
 memory), so the stand ran on the CPU: `--device none --n-gpu-layers 0`. The
 replies are the same, the speed is not — the vision encoder of a 4B model on
-ten CPU threads takes minutes per crop.
+eight CPU threads takes minutes per crop.

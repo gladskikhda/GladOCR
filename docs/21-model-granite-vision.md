@@ -169,9 +169,11 @@ HTML (`serializeHtml`, ADR 225).
 
 The tile budget is what makes the model slow on the CPU: every 384×384 tile
 is a separate SigLIP2 pass. The measured prompt evaluation of a small crop
-was **118.8 s for 461 tokens (3.88 tok/s)** on ten CPU threads, while the
-generation ran at 27 tok/s. The vision encoder, not the decoder, is the
-bottleneck.
+was **118.8 s for 461 tokens (3.88 tok/s)** on four CPU threads (llama.cpp's
+default), while the generation ran at 27 tok/s. The vision encoder, not the
+decoder, is the bottleneck — and the cost grows with the area of the crop:
+the stand's biggest table (1415×1520 px) took 4.5 minutes of prompt
+evaluation and then generated at 14 tok/s.
 
 ## 6. Memory
 
@@ -221,7 +223,34 @@ sends each crop to the models of the app's catalog, so that the question
 - the machine: the CPU only (the GPU of the test machine cannot host the
   models), one crop at a time, greedy decoding.
 
-The numbers and the replies are in `OCRtest/tables/report.md`.
+### The results
+
+| Model | thermo-functions | phase-equilibrium | boundary-layers | thermodynamic-values | indices | dimensionless-numbers | reaction-values | physical-constants | mean |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Granite Vision 5.0 4B, Q4_K_M | 75 % | 83 % | 69 % | 100 % | 90 % | 88 % | 85 % | 87 % | **85 %** |
+| PaddleOCR-VL-1.8, bf16 | 88 % | 87 % | 94 % | 100 % | 100 % | 84 % | 92 % | 87 % | **91 %** |
+| MinerU2.5-Pro, Q8_0 | 94 % | 87 % | 62 % | 92 % | 100 % | 92 % | 100 % | 93 % | **90 %** |
+| GLM-OCR, Q8_0 | 69 % | 80 % | 75 % | 83 % | 90 % | 84 % | 69 % | 73 % | **78 %** |
+
+**Granite Vision does not win.** On this corpus it comes third — behind
+PaddleOCR-VL-1.8 (91 %) and MinerU (90 %), ahead of GLM-OCR (78 %) — and it is
+by far the slowest of the four: **36 minutes** for the eight tables against
+6.5 for MinerU and 5.5 for GLM-OCR (the CPU, eight threads, greedy decoding).
+
+The one table it wins is the easiest one — `thermodynamic-values`, plain text
+and symbols, 100 %, the same as PaddleOCR. Where the tables get hard it
+loses: `boundary-layers` (merged cells, a two-level header, heavy formulas)
+gives it 69 % and `thermo-functions` (derivatives as formulas) 75 %. The
+table it is best on is the table the app's own markup pass has no trouble
+with.
+
+The consequence for the catalog: a table-only Granite Vision would have to be
+**routed to and paid for — six times the time — to be worse than the models
+the app already runs** (ADR 361). The model keeps its place in the
+groundwork until the routing mechanism exists, and this measurement says the
+mechanism alone would not be enough to justify it on Russian tables.
+
+The replies of every run are in `OCRtest/tables/report.md`.
 
 ## 8. Known limitations
 
