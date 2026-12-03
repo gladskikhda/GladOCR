@@ -10,11 +10,11 @@
 
 Значок **подключён** для всех трёх целевых ОС:
 
-| ОС       | Что используется                                 | Куда попадает                  |
-| -------- | ------------------------------------------------ | ------------------------------ |
-| Windows  | `resources/icons/gladocr.ico`                      | встроен как ресурс исполняемого файла (`gladocr.rc`) |
-| macOS    | `resources/icons/gladocr.icns`                     | `.app/Contents/Resources/gladocr.icns` (+ `Info.plist`) |
-| Linux    | `resources/icons/hicolor/**/gladocr.png`           | установка в тему значков freedesktop `hicolor` (+ `.desktop`) |
+| ОС      | Что используется                         | Куда попадает                                                 |
+| ------- | ---------------------------------------- | ------------------------------------------------------------- |
+| Windows | `resources/icons/gladocr.ico`            | встроен как ресурс исполняемого файла (`gladocr.rc`)          |
+| macOS   | `resources/icons/gladocr.icns`           | `.app/Contents/Resources/gladocr.icns` (+ `Info.plist`)       |
+| Linux   | `resources/icons/hicolor/**/gladocr.png` | установка в тему значков freedesktop `hicolor` (+ `.desktop`) |
 
 Каждая платформа также получает **значок окна/панели задач в рантайме** из
 встроенных PNG нескольких размеров через `QGuiApplication::setWindowIcon()`

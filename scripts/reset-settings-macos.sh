@@ -3,6 +3,7 @@
 # Qt образует defaults-домен "com.gladocr.GladOCR" (и "com.<org>.<app>" для
 # тестовых org), поэтому чистятся ВСЕ домены/plists, содержащие "gladocr":
 # настройки, корень рантайма с моделями, кэши, WebEngine, saved state.
+# Заодно вычищается старая локация org "llocr" (прежнее имя приложения).
 # POSIX sh (работает и под sh, и под bash).
 #
 # Использование: reset-settings-macos.sh [-y]

@@ -428,11 +428,11 @@ Keychain отвергает ключ, приложение сообщает об
 
 ## Каталоги данных (управляемый рантайм и модели)
 Управляемый рантайм, модели, кэш и журналы живут под платформенным корнем
-app-data (по умолчанию `<AppData>/GladOCR/`, переопределяется через
+app-data (по умолчанию `<AppData>/gladocr/GladOCR/`, переопределяется через
 `runtime/rootDir` и `runtime/modelsDir`):
 
 ```
-<AppData>/GladOCR/
+<AppData>/gladocr/GladOCR/
 ├── runtime/
 │   ├── .install.lock                       # QLockFile (installs)
 │   ├── staging/<uuid>/                     # temporary extraction

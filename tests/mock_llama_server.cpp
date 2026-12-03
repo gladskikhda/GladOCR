@@ -24,8 +24,8 @@
 //   GLADOCR_MOCK_ARGV_FILE         append the spawn's argv, one token per line
 //   GLADOCR_MOCK_VERSION_DELAY_MS  delay the --version/--help answer by N ms
 //   GLADOCR_MOCK_REQUIRE_BEARER    enforce auth even without --api-key: "argv"
-//                                requires the token the spawn was given, any
-//                                other value requires that exact token
+//                                  requires the token the spawn was given, any
+//                                  other value requires that exact token
 
 #include <QCoreApplication>
 #include <QFile>

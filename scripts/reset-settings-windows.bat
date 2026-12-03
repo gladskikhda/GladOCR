@@ -3,6 +3,7 @@ setlocal EnableExtensions
 rem Полный сброс настроек GladOCR на Windows (Qt: org "gladocr", app "GladOCR").
 rem Удаляет: QSettings (HKCU\Software\gladocr*), корень рантайма с моделями,
 rem кэши, данные WebEngine и следы тестовых org-идентификаторов.
+rem Заодно вычищается старая локация org "llocr" (прежнее имя приложения).
 rem
 rem Использование: reset-settings-windows.bat [-y]
 
@@ -12,6 +13,12 @@ set OLDORG=llocr
 tasklist /FI "IMAGENAME eq gladocr.exe" 2>nul | find /I "gladocr.exe" >nul
 if not errorlevel 1 (
     echo Ошибка: GladOCR запущен. Закройте приложение и повторите.
+    exit /b 1
+)
+
+tasklist /FI "IMAGENAME eq llocr.exe" 2>nul | find /I "llocr.exe" >nul
+if not errorlevel 1 (
+    echo Ошибка: старая версия LLocr запущена. Закройте приложение и повторите.
     exit /b 1
 )
 

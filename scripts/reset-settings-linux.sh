@@ -2,6 +2,7 @@
 # Полный сброс настроек GladOCR на Linux (Qt: org "gladocr", app "GladOCR").
 # Удаляет: QSettings, корень рантайма с моделями, кэши, данные WebEngine
 # и следы тестовых org-идентификаторов (gladocr_test, gladocr-test, ...).
+# Заодно вычищается старая локация org "llocr" (прежнее имя приложения).
 # POSIX sh (работает и под sh, и под bash).
 #
 # Использование: reset-settings-linux.sh [-y]

@@ -402,11 +402,11 @@ until it exits.
 
 ## Data directories (managed runtime & models)
 The managed runtime, models, cache and logs live under the platform app-data
-root (default `<AppData>/GladOCR/`, overridable via `runtime/rootDir` and
-`runtime/modelsDir`):
+root (default `<AppData>/gladocr/GladOCR/`, overridable via `runtime/rootDir`
+and `runtime/modelsDir`):
 
 ```
-<AppData>/GladOCR/
+<AppData>/gladocr/GladOCR/
 ├── runtime/
 │   ├── .install.lock                       # QLockFile (installs)
 │   ├── staging/<uuid>/                     # temporary extraction

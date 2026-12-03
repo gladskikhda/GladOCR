@@ -7,11 +7,11 @@ produce/regenerate the required assets for each operating system.
 
 The icon is **wired in** for all three target OSes:
 
-| OS       | What is used                                    | Where it lands                  |
-| -------- | ----------------------------------------------- | ------------------------------- |
-| Windows  | `resources/icons/gladocr.ico`                     | embedded as an executable resource (`gladocr.rc`) |
-| macOS    | `resources/icons/gladocr.icns`                    | `.app/Contents/Resources/gladocr.icns` (+ `Info.plist`) |
-| Linux    | `resources/icons/hicolor/**/gladocr.png`           | installation into the freedesktop `hicolor` theme (+ `.desktop`) |
+| OS      | What is used                             | Where it lands                                                   |
+| ------- | ---------------------------------------- | ---------------------------------------------------------------- |
+| Windows | `resources/icons/gladocr.ico`            | embedded as an executable resource (`gladocr.rc`)                |
+| macOS   | `resources/icons/gladocr.icns`           | `.app/Contents/Resources/gladocr.icns` (+ `Info.plist`)          |
+| Linux   | `resources/icons/hicolor/**/gladocr.png` | installation into the freedesktop `hicolor` theme (+ `.desktop`) |
 
 Every platform also gets a **runtime window/taskbar icon** from embedded
 multi-size PNGs via `QGuiApplication::setWindowIcon()` (see `src/main.cpp`).

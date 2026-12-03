@@ -13,11 +13,11 @@
      │                  InstallTransaction · ReleaseCatalog · ModelCatalog ·
      │                  ModelRegistry · ModelPresetCatalog · ProcessGuard ·
      │                  SingleInstanceGuard · LaunchProfileStore
-     │           ┌──────┴───────┐
+     │          ┌──────┴───────┐
    gladocr_models      gladocr_parsers
    OcrModel adapters ·  IOutputParser · one parser per model · BlockStyle
    CropScaling
-     │           └──────┬───────┘
+     │          └──────┬───────┘
    gladocr_config       SettingsStore · RequestProfileStore · ProfileStorage ·
      │                RequestParametersModel · RuntimePaths
    gladocr_core         OcrResult/OcrRequest/ConnectionConfig · LlamaClient ·

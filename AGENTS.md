@@ -131,7 +131,7 @@
   * Every test has a `TIMEOUT` and a headless platform by default, applied
     directory-wide at the end of `tests/CMakeLists.txt` (ADR 99) — a hung
     `waitForStarted()` fails the run instead of blocking `ctest` forever.
-    The full map of the 79 test targets by domain is `docs/19-testing.md`.
+    The full map of the 84 test targets by domain is `docs/19-testing.md`.
   * The QML tree is a real module (`qt_add_qml_module`, ADR 101): new `.qml`
     files are globbed, `qmlcachegen` runs, and the files live at
     `qrc:/qt/qml/GladOCR/…`. The C++ singletons are still registered by hand in
