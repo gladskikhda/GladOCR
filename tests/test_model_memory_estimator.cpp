@@ -8,7 +8,7 @@
 
 #include "runtime/ModelMemoryEstimator.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // Minimal GGUF v3 header writer for a few integer hyperparameters.
 // Layout: "GGUF", version(u32), tensor_count(u64), metadata_kv_count(u64),

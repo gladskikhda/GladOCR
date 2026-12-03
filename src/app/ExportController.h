@@ -12,7 +12,7 @@
 #include "config/SettingsStore.h"
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Owns the export pipeline: page collection, the pandoc/built-in writer path
 // and the rendered HTML/PDF path with fallback. Reads the document through
@@ -66,4 +66,4 @@ private:
     bool m_exporting = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

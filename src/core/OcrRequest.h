@@ -6,7 +6,7 @@
 
 #include "core/RequestProfile.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct OcrRequest {
     QImage image;
@@ -16,4 +16,4 @@ struct OcrRequest {
     QList<RequestParameter> parameters;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

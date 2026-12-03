@@ -5010,7 +5010,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::CandidateRenderer</name>
+    <name>gladocr::CandidateRenderer</name>
     <message>
         <location filename="../../src/app/CandidateRenderer.cpp" line="+115"/>
         <source>The candidate render timed out.</source>
@@ -5059,7 +5059,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::ConnectionProbe</name>
+    <name>gladocr::ConnectionProbe</name>
     <message>
         <location filename="../../src/runtime/ConnectionProbe.cpp" line="+47"/>
         <source>No server address</source>
@@ -5082,7 +5082,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::ExportRenderer</name>
+    <name>gladocr::ExportRenderer</name>
     <message>
         <location filename="../../src/app/ExportRenderer.cpp" line="-14"/>
         <source>Export rendering timed out.</source>
@@ -5113,7 +5113,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::InstallTransaction</name>
+    <name>gladocr::InstallTransaction</name>
     <message>
         <location filename="../../src/runtime/InstallTransaction.cpp" line="+45"/>
         <source>Cannot tell which build is in use — nothing was removed. Install or activate a build first.</source>
@@ -5121,7 +5121,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::InstalledFilesModel</name>
+    <name>gladocr::InstalledFilesModel</name>
     <message numerus="yes">
         <location filename="../../src/runtime/InstalledFilesModel.cpp" line="+80"/>
         <source>Used by %n task(s)</source>
@@ -5138,7 +5138,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::ModelInstallTransaction</name>
+    <name>gladocr::ModelInstallTransaction</name>
     <message>
         <location filename="../../src/runtime/ModelInstallTransaction.cpp" line="-245"/>
         <source>Looking up %1 …</source>
@@ -5203,7 +5203,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::ModelInstaller</name>
+    <name>gladocr::ModelInstaller</name>
     <message>
         <location filename="../../src/runtime/ModelInstaller.cpp" line="+284"/>
         <location line="+151"/>
@@ -5267,7 +5267,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::RuntimeController</name>
+    <name>gladocr::RuntimeController</name>
     <message>
         <location filename="../../src/runtime/RuntimeController.cpp" line="+652"/>
         <source>Another LLocr instance is already running</source>
@@ -5525,7 +5525,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::RuntimeInstaller</name>
+    <name>gladocr::RuntimeInstaller</name>
     <message>
         <location filename="../../src/runtime/RuntimeInstaller.cpp" line="+30"/>
         <source>Windows</source>
@@ -5684,7 +5684,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::SelfTestController</name>
+    <name>gladocr::SelfTestController</name>
     <message>
         <source>Self-test is available only in Managed mode</source>
         <translation type="vanished">Самопроверка доступна только в управляемом режиме</translation>
@@ -5718,7 +5718,7 @@
     </message>
 </context>
 <context>
-    <name>llocr::SingleInstanceGuard</name>
+    <name>gladocr::SingleInstanceGuard</name>
     <message>
         <location filename="../../src/runtime/SingleInstanceGuard.cpp" line="+18"/>
         <source>Another LLocr instance is already running; local server operations are disabled.</source>

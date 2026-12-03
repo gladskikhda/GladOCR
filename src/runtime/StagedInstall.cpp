@@ -3,7 +3,7 @@
 #include <QDir>
 #include <QFileInfo>
 
-namespace llocr {
+namespace gladocr {
 
 StagedInstall::StagedInstall(const QString &stagingPath, const QString &finalDir) : m_stagingPath(stagingPath), m_finalPath(finalDir)
 {
@@ -63,4 +63,4 @@ void StagedInstall::discard()
         dir.removeRecursively();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

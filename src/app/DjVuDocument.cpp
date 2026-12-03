@@ -9,7 +9,7 @@
 #include <QMutex>
 #include <QThread>
 
-namespace llocr {
+namespace gladocr {
 namespace {
 constexpr qint64 kDecodeTimeoutMs = 30000;
 constexpr qint64 kMaxRenderPixels = 16000000;
@@ -197,4 +197,4 @@ QImage DjVuDocument::render(int index, const QSize &size, QString *error)
     return image;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

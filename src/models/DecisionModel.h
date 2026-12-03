@@ -12,7 +12,7 @@
 #include "core/DecisionResult.h"
 #include "core/LlamaClient.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The decision-model client: one /v1/systemone request per block (ADR 147).
 // The endpoint is a llama.cpp extension — an OpenAI-compatible server that
@@ -40,4 +40,4 @@ private:
     std::shared_ptr<LlamaClient> m_activeClient = std::make_shared<LlamaClient>();
 };
 
-}  // namespace llocr
+}  // namespace gladocr

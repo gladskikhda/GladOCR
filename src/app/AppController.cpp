@@ -43,7 +43,7 @@ constexpr int kPageTextCoalesceWindowMs = 300;
 
 }  // namespace
 
-namespace llocr {
+namespace gladocr {
 
 AppController::AppController(SettingsStore &settings,
                              RuntimeController &runtime,
@@ -2493,4 +2493,4 @@ QString AppController::encodePreviewMarkdown(int pageIndex, const QString &markd
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

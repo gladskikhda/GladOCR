@@ -6,7 +6,7 @@
 
 #include "app/DocumentModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RequestProfileStore;
 class VerificationPromptStore;
@@ -110,4 +110,4 @@ private:
     Deps m_deps;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

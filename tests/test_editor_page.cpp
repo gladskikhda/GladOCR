@@ -10,7 +10,7 @@
 
 #include "app/EditorBridge.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // The WYSIWYG editor page, loaded for real: editor.html must pull the
 // vendored Vditor bundle from qrc, compile the Lute WASM under the page CSP

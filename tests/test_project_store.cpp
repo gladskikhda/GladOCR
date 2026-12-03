@@ -12,7 +12,7 @@
 #include "runtime/ArchiveExtractor.h"
 #include "runtime/ZipWriter.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

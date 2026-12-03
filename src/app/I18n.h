@@ -4,7 +4,7 @@
 
 class QTranslator;
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 
@@ -39,4 +39,4 @@ private:
     QTranslator *m_qtTranslator = nullptr;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

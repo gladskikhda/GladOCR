@@ -2,7 +2,7 @@
 
 #include "core/PageIndex.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -125,4 +125,4 @@ QList<FreeSlot> slotsAfterMove(const QList<FreeSlot> &freed, int from, int to)
     return out;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

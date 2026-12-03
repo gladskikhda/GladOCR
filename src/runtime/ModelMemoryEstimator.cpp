@@ -21,7 +21,7 @@
 
 #include "runtime/ModelMemoryEstimator.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -711,4 +711,4 @@ qint64 systemPhysicalRamBytes()
 #endif
 }
 
-}  // namespace llocr
+}  // namespace gladocr

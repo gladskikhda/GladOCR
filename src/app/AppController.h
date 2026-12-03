@@ -47,7 +47,7 @@
 #include "parsers/ParserOptions.h"
 #include "runtime/RuntimeController.h"
 
-namespace llocr {
+namespace gladocr {
 
 class AutoFixStage;
 class AutoMarkupStage;
@@ -714,4 +714,4 @@ private:
     void notifyPageListGrown();
 };
 
-}  // namespace llocr
+}  // namespace gladocr

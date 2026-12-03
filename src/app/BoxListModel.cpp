@@ -3,7 +3,7 @@
 #include "core/ServiceLabels.h"
 #include "parsers/BlockStyle.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -219,4 +219,4 @@ bool BoxListModel::isImageBox(int index) const
     return label == QLatin1String("image") || label == QLatin1String("chart");
 }
 
-}  // namespace llocr
+}  // namespace gladocr

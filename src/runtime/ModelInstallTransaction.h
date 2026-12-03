@@ -15,7 +15,7 @@
 
 class QJsonObject;
 
-namespace llocr {
+namespace gladocr {
 
 class InstalledState;
 
@@ -59,7 +59,7 @@ signals:
     void busyChanged(bool busy);
     void progressChanged(double progress);
     void statusMessageChanged(const QString &message);
-    void installedListReplaced(const QList<llocr::ModelEntry> &installed);
+    void installedListReplaced(const QList<gladocr::ModelEntry> &installed);
 
 private:
     struct InstallPlan {
@@ -116,4 +116,4 @@ private:
     QList<ModelEntry> m_installed;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

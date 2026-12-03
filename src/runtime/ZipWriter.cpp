@@ -7,7 +7,7 @@
 
 #include <zlib.h>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -272,4 +272,4 @@ bool ZipWriter::finish(QString *error)
     return true;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

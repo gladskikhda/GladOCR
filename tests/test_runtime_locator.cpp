@@ -8,7 +8,7 @@
 #include "runtime/RuntimeLocator.h"
 #include "runtime/ServerCapabilities.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // Path to the mock_llama_server test double, injected by tests/CMakeLists.txt
 // as a compile definition (GLADOCR_MOCK_SERVER).

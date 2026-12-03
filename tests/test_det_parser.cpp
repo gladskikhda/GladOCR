@@ -13,7 +13,7 @@
 #include "parsers/RawParser.h"
 #include "parsers/TableLimits.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 class TestDetParser : public QObject
 {

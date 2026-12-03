@@ -7,7 +7,7 @@
 #include "app/DocumentModel.h"
 #include "app/PageRotation.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

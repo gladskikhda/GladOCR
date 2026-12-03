@@ -9,7 +9,7 @@
 #include "models/CropScaling.h"
 #include "models/FixModel.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

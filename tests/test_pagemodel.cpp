@@ -3,7 +3,7 @@
 
 #include "app/PageListModel.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // Verification of PageListModel: move ordering, selection and the page-range
 // field, including the beginMoveRows()/endMoveRows() signalling that keeps

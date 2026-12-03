@@ -20,7 +20,7 @@
 #include "runtime/HardwareInfo.h"
 #include "runtime/HttpClient.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -553,4 +553,4 @@ QStringList ReleaseCatalog::backendsFor(const PlatformInfo &info)
     return {QStringLiteral("cpu"), QStringLiteral("vulkan"), QStringLiteral("cuda")};
 }
 
-}  // namespace llocr
+}  // namespace gladocr

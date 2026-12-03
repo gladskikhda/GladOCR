@@ -12,7 +12,7 @@
 #include "config/SettingsStore.h"
 #include "runtime/HttpClient.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -125,4 +125,4 @@ void ConnectionProbe::finish(bool ok, const QString &error)
     emit probeFinished();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

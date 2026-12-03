@@ -7,7 +7,7 @@
 
 #include "core/ModelProfiles.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Crop preprocessing before the image is encoded into a request (ADR 287).
 // The profile decides per role which stages run: the glyph stage stretches a
@@ -38,4 +38,4 @@ int estimateVisionTokens(const QSize &pixelSize);
 // unlike a measured height, 0 never scales the crop.
 int cropGlyphHeight(const QImage &crop);
 
-}  // namespace llocr
+}  // namespace gladocr

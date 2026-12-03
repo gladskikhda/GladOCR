@@ -9,7 +9,7 @@
 #include <QMetaProperty>
 #include <QUrl>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -1556,4 +1556,4 @@ void SettingsStore::setSelectedQuant(const QString &profileId, const QString &qu
         m_settings.setValue(key, quantId);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

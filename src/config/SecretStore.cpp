@@ -5,7 +5,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -190,4 +190,4 @@ SecretStore::Status SecretStore::lastStatus()
     return g_lastStatus;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

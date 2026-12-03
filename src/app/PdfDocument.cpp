@@ -5,7 +5,7 @@
 #include <QPdfDocumentRenderOptions>
 #include <QThread>
 
-namespace llocr {
+namespace gladocr {
 
 PdfDocument::~PdfDocument()
 {
@@ -56,4 +56,4 @@ QImage PdfDocument::render(int index, const QSize &size)
     return m_document->render(index, size, options);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

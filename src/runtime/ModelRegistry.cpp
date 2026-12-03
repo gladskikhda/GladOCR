@@ -15,7 +15,7 @@
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelRegistry.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -452,4 +452,4 @@ QString ModelRegistry::canonicalPath(const QString &p)
     return QFileInfo(p).canonicalFilePath();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

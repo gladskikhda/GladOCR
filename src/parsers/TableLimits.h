@@ -1,6 +1,6 @@
 #pragma once
 
-namespace llocr {
+namespace gladocr {
 
 // A hallucinating model — or a page whose printed markers it transcribes —
 // can repeat table markers with huge values; the formatter's grid is bounded
@@ -8,4 +8,4 @@ namespace llocr {
 constexpr int kMaxTableColumns = 512;
 constexpr int kMaxTableRows = 4096;
 
-}  // namespace llocr
+}  // namespace gladocr

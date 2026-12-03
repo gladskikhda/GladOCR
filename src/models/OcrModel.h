@@ -14,7 +14,7 @@
 #include "core/OcrRequest.h"
 #include "core/OcrResult.h"
 
-namespace llocr {
+namespace gladocr {
 
 class OcrModel
 {
@@ -55,4 +55,4 @@ private:
     std::shared_ptr<LlamaClient> m_activeClient = std::make_shared<LlamaClient>();
 };
 
-}  // namespace llocr
+}  // namespace gladocr

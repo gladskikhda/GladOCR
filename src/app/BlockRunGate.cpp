@@ -2,7 +2,7 @@
 
 #include "app/BlockQueue.h"
 
-namespace llocr {
+namespace gladocr {
 
 void BlockRunGate::setExternalBusy(std::function<bool()> busy)
 {
@@ -23,4 +23,4 @@ void BlockRunGate::release(BlockQueue *owner)
         m_holder.clear();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -2,7 +2,7 @@
 
 #include <QCoreApplication>
 
-namespace llocr {
+namespace gladocr {
 
 StatusMessage StatusMessage::literal(const QString &text)
 {
@@ -83,4 +83,4 @@ bool StatusMessage::operator==(const StatusMessage &other) const
     return text() == other.text();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

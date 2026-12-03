@@ -5,7 +5,7 @@
 
 #include "runtime/ServerCapabilities.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct ProbeResult {
     bool ok = false;
@@ -34,4 +34,4 @@ private:
     static ProbeResult probeImpl(const QString &binaryPath, int timeoutMs);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

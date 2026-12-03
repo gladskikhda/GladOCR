@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 struct ConnectionConfig {
     QString baseUrl = QStringLiteral("http://localhost:8080");  ///< Without trailing slash.
@@ -12,4 +12,4 @@ struct ConnectionConfig {
     int responseTimeoutMs = 300000;                             ///< Whole request, headers to last byte.
 };
 
-}  // namespace llocr
+}  // namespace gladocr

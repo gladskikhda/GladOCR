@@ -1,6 +1,6 @@
 #pragma once
 
-namespace llocr {
+namespace gladocr {
 
 // What the remedy does with a block of a given type (ADR 343): nothing, the
 // fix protocol or the read protocol. The number is the index of the segment
@@ -11,4 +11,4 @@ enum class BlockRemedyAction {
     Read = 2,
 };
 
-}  // namespace llocr
+}  // namespace gladocr

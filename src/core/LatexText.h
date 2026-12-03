@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr::LatexText {
+namespace gladocr::LatexText {
 
 // What is wrong with a formula's LaTeX. Only the kinds the app can establish
 // without a LaTeX engine: a formula that fails one of them certainly cannot
@@ -48,4 +48,4 @@ QString canonical(const QString &text);
 // What is wrong with the text, Problem::None when it is sound.
 Problem check(const QString &text);
 
-}  // namespace llocr::LatexText
+}  // namespace gladocr::LatexText

@@ -6,7 +6,7 @@
 
 class QJsonObject;
 
-namespace llocr {
+namespace gladocr {
 
 namespace ProfileStorage {
 
@@ -25,4 +25,4 @@ bool writeEnvelope(const QString &path, int schemaVersion, const QJsonObject &bo
 
 }  // namespace ProfileStorage
 
-}  // namespace llocr
+}  // namespace gladocr

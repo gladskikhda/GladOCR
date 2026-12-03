@@ -5,7 +5,7 @@
 
 #include "app/Exporter.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 /**
  * @brief Unit tests for the Exporter rendering + format mapping.

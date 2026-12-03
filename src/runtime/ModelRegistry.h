@@ -6,7 +6,7 @@
 
 #include <functional>
 
-namespace llocr {
+namespace gladocr {
 
 struct ReconcileResult;
 struct ReconcileSelections;
@@ -83,4 +83,4 @@ public:
     static constexpr int kSchemaVersion = 1;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

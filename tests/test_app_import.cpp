@@ -53,7 +53,7 @@
 #include "testsettings.h"
 #include "textpage.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 constexpr int kImportTimeoutMs = 10000;
@@ -3408,11 +3408,11 @@ private slots:
 
         qmlRegisterSingletonInstance("LLocr", 1, 0, "Controller", &controller);
         qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", m_settings.get());
-        llocr::UiController uiController(*m_settings);
+        gladocr::UiController uiController(*m_settings);
         qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", &uiController);
         // The WYSIWYG tab instantiates its bridge (main.cpp registers the
         // type; this engine has no main.cpp registration cascade).
-        qmlRegisterType<llocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
+        qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
         // A disk-loaded WorkPanel.qml reaches the QML singletons through the
         // LLocr module; the engine here has no main.cpp registration cascade,
         // so the five module singletons are registered from their source files.

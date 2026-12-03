@@ -6,7 +6,7 @@
 
 #include "core/PageIndex.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Per-page side data (edit baselines, "edited" markers) follows the document's
 // page indices, so it has to move with removePage()/movePage().
@@ -30,4 +30,4 @@ template <typename T> inline QHash<int, T> remapHashAfterMove(const QHash<int, T
     return out;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

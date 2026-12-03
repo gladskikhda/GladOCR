@@ -2,7 +2,7 @@
 
 #include "core/ModelProfiles.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

@@ -4,7 +4,7 @@
 
 #include <QRegularExpression>
 
-namespace llocr::FixDiffGate {
+namespace gladocr::FixDiffGate {
 
 namespace {
 
@@ -188,4 +188,4 @@ Outcome fixBlock(const QString &candidate, const QString &body, const QString &b
     return outcome;
 }
 
-}  // namespace llocr::FixDiffGate
+}  // namespace gladocr::FixDiffGate

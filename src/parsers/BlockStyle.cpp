@@ -7,7 +7,7 @@
 #include <QJsonValue>
 #include <QStringList>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -140,4 +140,4 @@ BlockStyleInfo BlockStyleMap::styleForLabel(const QString &label, const QString 
     return m_default.value(label, {BlockStyle::PlainText, 0});
 }
 
-}  // namespace llocr
+}  // namespace gladocr

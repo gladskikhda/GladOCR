@@ -5,7 +5,7 @@
 #include <QNetworkProxyFactory>
 #include <QTimer>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -161,4 +161,4 @@ HttpClient::Response HttpClient::get(QNetworkAccessManager *nam, const QUrl &url
     }
 }
 
-}  // namespace llocr
+}  // namespace gladocr

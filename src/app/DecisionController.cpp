@@ -1,6 +1,6 @@
 #include "app/DecisionController.h"
 
-namespace llocr {
+namespace gladocr {
 
 DecisionController::DecisionController(RuntimeController &runtime, QObject *parent) : ModelRequestController(runtime, "DecisionController", parent), m_model(std::make_unique<DecisionModel>())
 {
@@ -48,4 +48,4 @@ void DecisionController::ask(const DecisionRequest &request)
         });
 }
 
-}  // namespace llocr
+}  // namespace gladocr

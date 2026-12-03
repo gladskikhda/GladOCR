@@ -3,8 +3,8 @@
 #include <QByteArray>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 QByteArray sha256File(const QString &path, bool *ok = nullptr);
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -6,7 +6,7 @@
 
 #include <QVector>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -239,4 +239,4 @@ QImage applyCropScaling(const QImage &crop, const QString &blockLabel, const Cro
     return scaled;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

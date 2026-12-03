@@ -17,7 +17,7 @@
 
 #include "app/DocumentModel.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

@@ -16,7 +16,7 @@
 #include "core/LaunchProfile.h"
 #include "core/RequestProfile.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -701,4 +701,4 @@ int ModelProfiles::visionTokensFor(const Profile &profile, const QString &role)
     return kDefaultCropTokens;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

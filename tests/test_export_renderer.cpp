@@ -9,7 +9,7 @@
 #include "app/Exporter.h"
 #include "app/ExportRenderer.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 /**
  * @brief Integration test for the headless export renderer.

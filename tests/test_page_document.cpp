@@ -5,7 +5,7 @@
 #include "parsers/BlockRender.h"
 #include "parsers/ParserOptions.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

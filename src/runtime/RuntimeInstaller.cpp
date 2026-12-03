@@ -19,7 +19,7 @@
 #include "runtime/ReleaseCatalog.h"
 #include "runtime/RuntimeInstaller.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -837,4 +837,4 @@ ReleaseAsset RuntimeInstaller::pickAsset(const ReleaseInfo &release, const QStri
     return ReleaseAsset();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -12,7 +12,7 @@
 #include "app/AutoPipelineStage.h"
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The auto pipeline (ADR 257): a list of stages, run in order over the pages
 // the user selected. The controller owns the order and the reporting; every
@@ -66,13 +66,13 @@ public slots:
 
 signals:
     void stateChanged();
-    void statusRequested(const llocr::StatusMessage &message);
+    void statusRequested(const gladocr::StatusMessage &message);
     void finished(bool ok);
 
 private:
     void runStage(int index);
     void onStageFinished();
-    void onStageFailed(const llocr::StatusMessage &message);
+    void onStageFailed(const gladocr::StatusMessage &message);
     void stopCurrentStage();
     void finish(bool ok);
     void reportSummary();
@@ -94,4 +94,4 @@ private:
     StatusMessage m_summary;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

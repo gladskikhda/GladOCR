@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 QString unescapeModelText(const QString &text)
 {
@@ -211,4 +211,4 @@ int headingLevelFor(const QString &title)
     return std::clamp(groups + 1, 1, 5);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

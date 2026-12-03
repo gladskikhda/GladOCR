@@ -12,7 +12,7 @@
 #include <QTcpSocket>
 #include <QTimer>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 constexpr qint64 kMaxResponseBytes = 64 * 1024 * 1024;
@@ -194,4 +194,4 @@ QString LlamaClient::extractServerError(const QByteArray &responseData)
     return QString();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

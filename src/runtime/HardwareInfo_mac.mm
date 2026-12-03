@@ -2,7 +2,7 @@
 
 #include "runtime/HardwareInfo.h"
 
-namespace llocr {
+namespace gladocr {
 
 // On unified memory the Metal working-set size is the share of RAM the GPU
 // may actually use — the honest VRAM analogue for a quantization budget.
@@ -19,4 +19,4 @@ QList<GpuAdapter> HardwareInfo::detectAdapters()
     return adapters;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

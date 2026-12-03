@@ -10,7 +10,7 @@
 #include "models/CropScaling.h"
 #include "models/ImageDataUrl.h"
 
-namespace llocr {
+namespace gladocr {
 
 QFuture<CheckResult> BlockRecognitionModel::check(const CheckRequest &request, const ConnectionConfig &config)
 {
@@ -75,4 +75,4 @@ CheckResult BlockRecognitionModel::parseResponse(const QByteArray &responseData)
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

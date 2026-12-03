@@ -7,7 +7,7 @@
 
 #include "runtime/ProcessGuard.h"
 
-namespace llocr {
+namespace gladocr {
 
 ServerOwnerRecord ServerOwner::read(const QString &ownerJsonPath)
 {
@@ -81,4 +81,4 @@ void ServerOwner::clear(const QString &ownerJsonPath)
         QFile::remove(ownerJsonPath);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

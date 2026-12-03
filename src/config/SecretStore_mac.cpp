@@ -16,7 +16,7 @@
 // not by the others — so no accessibility attribute is set (on macOS it would
 // be ignored for the login keychain anyway).
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -237,4 +237,4 @@ SecretStore::Status secretStoreBackendRemove(const QString &id)
     return SecretStore::Status::Ok;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

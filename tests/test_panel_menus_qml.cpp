@@ -23,7 +23,7 @@
 #include "config/SettingsStore.h"
 #include "testsettings.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 class TestPanelMenusQml : public QObject
 {
@@ -76,7 +76,7 @@ void TestPanelMenusQml::initTestCase()
     qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
     // The preview panel holds the markdown editor, which talks over the web
     // bridge — the type must exist for the panel to load at all.
-    qmlRegisterType<llocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
+    qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
 
     // The theme, the page status and the controller double are loaded from
     // the source tree, under the module the app uses.

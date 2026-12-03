@@ -12,7 +12,7 @@
 
 #include "runtime/ArchiveExtractor.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -670,4 +670,4 @@ ExtractResult ArchiveExtractor::extractTarGz(const QString &tarGzPath, const QSt
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

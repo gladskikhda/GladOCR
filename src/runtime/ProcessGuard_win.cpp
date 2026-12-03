@@ -6,7 +6,7 @@
 
 #include "runtime/ProcessGuard.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 HANDLE jobHandle = nullptr;
@@ -91,4 +91,4 @@ bool ProcessGuard::terminateProcess(qint64 pid)
     return ok;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

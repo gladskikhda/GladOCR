@@ -6,7 +6,7 @@
 #include "core/BoxTransitions.h"
 #include "parsers/BlockStyle.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -363,4 +363,4 @@ bool BlockWorkList::pageBlocksRecognitionSupported(int pageIndex) const
     return hasUnrecognizedBlocks(pageIndex);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

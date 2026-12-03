@@ -7,7 +7,7 @@
 
 class QNetworkAccessManager;
 
-namespace llocr {
+namespace gladocr {
 
 class DownloadManager : public QObject
 {
@@ -47,4 +47,4 @@ private:
     DownloadTask::FreeBytesQuery m_freeBytesQuery;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -3,7 +3,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 
-namespace llocr {
+namespace gladocr {
 
 void LogDocumentSync::attach(QTextDocument *doc)
 {
@@ -130,4 +130,4 @@ void LogDocumentSync::rebuild(QTextDocument &doc, const QStringList &lines, cons
     m_inDoc = lines.size();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

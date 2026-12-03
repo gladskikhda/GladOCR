@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 // Shared text helpers of the det-token parser family (DetTokenParserBase
 // and its model-specific modules: OtslTable).
@@ -25,4 +25,4 @@ QString formatEquation(const QString &text);
 // Title text ("3.4.1. Attention computation") -> heading level (#####).
 int headingLevelFor(const QString &title);
 
-}  // namespace llocr
+}  // namespace gladocr

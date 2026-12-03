@@ -8,7 +8,7 @@
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelQuantModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -101,4 +101,4 @@ void InstalledFilesModel::refresh()
     emit dataChanged(index(0, 0), index(m_entries.size() - 1, 0));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -1,6 +1,6 @@
 #include "app/EditorBridge.h"
 
-namespace llocr {
+namespace gladocr {
 
 EditorBridge::EditorBridge(QObject *parent) : QObject(parent)
 {
@@ -37,4 +37,4 @@ void EditorBridge::notifyBlockClicked(int blockIndex)
     emit editorBlockClicked(blockIndex);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

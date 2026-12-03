@@ -5,7 +5,7 @@
 
 #include <functional>
 
-namespace llocr {
+namespace gladocr {
 
 // The check that runs before the pages are recognized: a page that lies the
 // wrong way up is found and reported, so the text can be read the right way
@@ -60,4 +60,4 @@ private:
     quint64 m_runGeneration = 0;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

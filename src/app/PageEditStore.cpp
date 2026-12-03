@@ -2,7 +2,7 @@
 
 #include "app/PageIndex.h"
 
-namespace llocr {
+namespace gladocr {
 
 bool PageEditStore::isEdited(int index) const
 {
@@ -32,4 +32,4 @@ void PageEditStore::remapAfterMove(int from, int to)
     m_edited = remapHashAfterMove(m_edited, from, to);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

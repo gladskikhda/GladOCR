@@ -6,7 +6,7 @@
 
 #include "core/ModelProfiles.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RequestProfileListModel : public QAbstractListModel
 {
@@ -33,4 +33,4 @@ private:
     QStringList m_names;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

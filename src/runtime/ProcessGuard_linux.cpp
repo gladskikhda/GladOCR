@@ -7,7 +7,7 @@
 
 #include "runtime/ProcessGuard.h"
 
-namespace llocr {
+namespace gladocr {
 
 void ProcessGuard::install(QProcess &proc)
 {
@@ -49,4 +49,4 @@ bool ProcessGuard::terminateProcess(qint64 pid)
     return ::kill(static_cast<pid_t>(pid), SIGTERM) == 0;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -2,7 +2,7 @@
 
 #include "parsers/DetTokenParserBase.h"
 
-namespace llocr {
+namespace gladocr {
 
 // MinerU2.5-Pro layout pass: one "<|box_start|>x1 y1 x2 y2<|box_end|>"
 // "<|ref_start|>type<|ref_end|>" line per block, coordinates on a 0–1000 scale
@@ -31,4 +31,4 @@ protected:
     bool escapesLineBreaks(const QString &preparedText) const override;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

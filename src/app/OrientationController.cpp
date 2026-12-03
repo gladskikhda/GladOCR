@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -81,4 +81,4 @@ void OrientationController::complete(const Findings &findings)
     emit finished();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

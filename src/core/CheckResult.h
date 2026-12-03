@@ -4,7 +4,7 @@
 
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Transport status of one model reply; not persisted. The producers:
 // blockRecognition → Recognized (the reply is the block text) or Review
@@ -38,4 +38,4 @@ struct CheckResult {
     }
 };
 
-}  // namespace llocr
+}  // namespace gladocr

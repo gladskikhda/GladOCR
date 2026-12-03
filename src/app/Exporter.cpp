@@ -21,7 +21,7 @@
 #include <QPdfWriter>
 #include <QTextDocument>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -567,4 +567,4 @@ Exporter::Result Exporter::writePdfFallback(const QList<Page> &pages, const QStr
     return Result::ok(StatusMessage::translate("Exporter", "Exported to %1").arg(info.fileName()));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

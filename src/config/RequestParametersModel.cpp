@@ -1,6 +1,6 @@
 #include "config/RequestParametersModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 RequestParametersModel::RequestParametersModel(QObject *parent) : QAbstractListModel(parent) {}
 
@@ -90,4 +90,4 @@ bool RequestParametersModel::setValue(int row, const QString &text)
     return true;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

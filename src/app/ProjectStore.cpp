@@ -18,7 +18,7 @@
 #include "runtime/ArchiveExtractor.h"
 #include "runtime/ZipWriter.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -387,4 +387,4 @@ ProjectStore::LoadResult ProjectStore::load(const QString &path, const QString &
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

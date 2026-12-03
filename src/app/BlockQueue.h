@@ -11,7 +11,7 @@
 #include "core/CheckResult.h"
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The sequential runner over a block work list: one task at a time, with the
 // guards, the progress and the stop every block queue shares (ADR 257). A
@@ -61,8 +61,8 @@ signals:
     // error line, the finished flag, the progress source) reset here, not on
     // the per-request state changes that follow.
     void runStarted();
-    void statusRequested(const llocr::StatusMessage &message);
-    void problemReported(const llocr::StatusMessage &message);
+    void statusRequested(const gladocr::StatusMessage &message);
+    void problemReported(const gladocr::StatusMessage &message);
     void finished();
 
 protected:
@@ -106,4 +106,4 @@ private:
     StatusMessage m_error;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

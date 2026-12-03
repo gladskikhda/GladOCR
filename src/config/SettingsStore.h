@@ -11,7 +11,7 @@
 
 #include "runtime/ConnectionMode.h"
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore : public QObject
 {
@@ -588,4 +588,4 @@ private:
     static constexpr const char *kQuantSelectionGroup = "models/quant";
 };
 
-}  // namespace llocr
+}  // namespace gladocr

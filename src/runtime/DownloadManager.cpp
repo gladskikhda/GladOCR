@@ -5,7 +5,7 @@
 #include "runtime/DownloadTask.h"
 #include "runtime/HttpClient.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 constexpr int kMaxFinishedTasks = 10;
@@ -141,4 +141,4 @@ void DownloadManager::evictFinishedTasks()
     }
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -8,7 +8,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace llocr {
+namespace gladocr {
 
 // The client-side trace of the requests the app sent. The managed runtime has
 // a server process whose output is the log; an external server belongs to
@@ -68,4 +68,4 @@ private:
     static constexpr int kExcerptLimit = 1200;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

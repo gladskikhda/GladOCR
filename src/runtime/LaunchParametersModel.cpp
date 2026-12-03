@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 LaunchParametersModel::LaunchParametersModel(QObject *parent) : QAbstractListModel(parent) {}
 
@@ -94,4 +94,4 @@ bool LaunchParametersModel::hasSecretLikeName() const
     return std::any_of(m_parameters.cbegin(), m_parameters.cend(), [](const LaunchParameter &p) { return LaunchProfile::isSecretLikeName(p.name); });
 }
 
-}  // namespace llocr
+}  // namespace gladocr

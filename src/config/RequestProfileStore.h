@@ -13,7 +13,7 @@
 
 class QAbstractListModel;
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 
@@ -59,4 +59,4 @@ private:
     void followActiveProfile();
 };
 
-}  // namespace llocr
+}  // namespace gladocr

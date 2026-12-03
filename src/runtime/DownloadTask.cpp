@@ -26,7 +26,7 @@
 #include "runtime/FileDigest.h"
 #include "runtime/HttpClient.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -682,4 +682,4 @@ void DownloadTask::abortDownload()
     }
 }
 
-}  // namespace llocr
+}  // namespace gladocr

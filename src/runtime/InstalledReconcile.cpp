@@ -8,7 +8,7 @@
 
 #include "config/RuntimePaths.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -125,4 +125,4 @@ ReconcileResult reconcileInstalled(const ReconcileInput &input)
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

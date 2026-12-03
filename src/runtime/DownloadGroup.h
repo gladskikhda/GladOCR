@@ -6,7 +6,7 @@
 
 #include "runtime/DownloadTask.h"
 
-namespace llocr {
+namespace gladocr {
 
 class DownloadManager;
 
@@ -46,4 +46,4 @@ private:
     QString m_firstError;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

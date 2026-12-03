@@ -3,7 +3,7 @@
 #include <QObject>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 // The QWebChannel object the editor page calls into. Every notification the
 // page sends arrives here and re-emerges as a signal the QML editor wrapper
@@ -39,4 +39,4 @@ public slots:
     void notifyBlockClicked(int blockIndex);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

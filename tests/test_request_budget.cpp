@@ -2,7 +2,7 @@
 
 #include "core/RequestBudget.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // The generation budget of one request (ADR 193): the answer and the thinking
 // inside the server's context window.

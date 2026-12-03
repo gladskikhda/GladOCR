@@ -8,7 +8,7 @@
 
 class QLockFile;
 
-namespace llocr {
+namespace gladocr {
 
 class InstalledState : public QObject
 {
@@ -32,4 +32,4 @@ private:
     QString m_lockPath;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

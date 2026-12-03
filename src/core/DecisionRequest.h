@@ -3,7 +3,7 @@
 #include <QImage>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 // The `protocol` value of a decision role whose model compares the crop with
 // the candidate rendered back into an image (MiniCPM-OCR Jev, docs/17): the
@@ -27,4 +27,4 @@ struct DecisionRequest {
     bool visualDiff = false;  ///< The visual-diff request shape; the only wire shape the decision speaks.
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -16,7 +16,7 @@
 #include "models/FixDiffGate.h"
 #include "models/ImageDataUrl.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -436,4 +436,4 @@ CheckResult FixModel::parseResponse(const QByteArray &responseData, const QStrin
     return review;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

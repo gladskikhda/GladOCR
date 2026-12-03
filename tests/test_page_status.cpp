@@ -5,7 +5,7 @@
 #include "app/DocumentModel.h"
 #include "app/PageListModel.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

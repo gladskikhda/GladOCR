@@ -15,7 +15,7 @@
 
 #include "runtime/ReleaseCatalog.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

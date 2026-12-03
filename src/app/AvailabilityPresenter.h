@@ -9,7 +9,7 @@
 #include "app/VerificationPromptStore.h"
 #include "runtime/RuntimeController.h"
 
-namespace llocr {
+namespace gladocr {
 
 class BlockWorkList;
 
@@ -149,4 +149,4 @@ private:
     bool m_hasFlags = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

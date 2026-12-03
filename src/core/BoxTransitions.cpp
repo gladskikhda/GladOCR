@@ -1,6 +1,6 @@
 #include "core/BoxTransitions.h"
 
-namespace llocr::BoxTransitions {
+namespace gladocr::BoxTransitions {
 
 namespace {
 
@@ -355,4 +355,4 @@ void blockTextEdited(BoundingBox &box, const QString &text, bool correctedLayer)
     box.fixStatus = BoxFixStatus::None;
 }
 
-}  // namespace llocr::BoxTransitions
+}  // namespace gladocr::BoxTransitions

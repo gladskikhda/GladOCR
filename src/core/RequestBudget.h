@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 // The generation budget of one request (ADR 193): what the answer gets and
 // what the thinking gets inside the server's context window. The context is a
@@ -30,4 +30,4 @@ struct RequestBudget {
 // floor.
 int estimatePromptTokens(const QString &systemPrompt, const QString &typePrompt, const QString &candidate, int imageTokens);
 
-}  // namespace llocr
+}  // namespace gladocr

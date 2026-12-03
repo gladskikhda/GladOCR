@@ -15,7 +15,7 @@ class QTimer;
 class QUrl;
 class QWebEnginePage;
 
-namespace llocr {
+namespace gladocr {
 
 class ExportRenderer : public QObject
 {
@@ -80,4 +80,4 @@ private:
     bool m_printing = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

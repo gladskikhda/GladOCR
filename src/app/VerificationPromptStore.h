@@ -11,7 +11,7 @@
 
 #include "core/BlockRemedyAction.h"
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 class BlockGroupFilterModel;
@@ -139,4 +139,4 @@ private:
     BlockGroupFilterModel *m_serviceModel;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

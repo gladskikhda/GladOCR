@@ -9,7 +9,7 @@
 #include <cstring>
 #include <vector>
 
-namespace llocr {
+namespace gladocr {
 namespace {
 
 // The check works on a small copy: the lines only have to be told apart, and
@@ -697,4 +697,4 @@ OrientationVerdict detectPageOrientation(const QImage &image)
     return scanner.verdict();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

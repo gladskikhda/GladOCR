@@ -4,7 +4,7 @@
 
 #include <QCoreApplication>
 
-namespace llocr {
+namespace gladocr {
 
 OcrResult RawParser::parse(const QString &rawText) const
 {
@@ -45,4 +45,4 @@ QString RawParser::displayName() const
     return QCoreApplication::translate("RawParser", "Raw text");
 }
 
-}  // namespace llocr
+}  // namespace gladocr

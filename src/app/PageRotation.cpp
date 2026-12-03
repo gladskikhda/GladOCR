@@ -5,7 +5,7 @@
 #include <QPainter>
 #include <QTransform>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -78,4 +78,4 @@ QImage deskewImage(const QImage &image, double degrees)
     return turned;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

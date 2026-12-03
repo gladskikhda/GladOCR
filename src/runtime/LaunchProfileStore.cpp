@@ -14,7 +14,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 const QString kUserFileName = QStringLiteral("serverLaunch.json");
@@ -279,4 +279,4 @@ void LaunchProfileStore::resetToDefaults()
     emit profileChanged();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

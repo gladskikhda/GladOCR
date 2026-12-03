@@ -11,7 +11,7 @@
 #include "core/TextDiff.h"
 #include "parsers/IOutputParser.h"
 
-namespace llocr {
+namespace gladocr {
 
 class BlockTextHighlighter;
 class DocumentModel;
@@ -119,4 +119,4 @@ private:
     mutable QString m_rebuildCacheText;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

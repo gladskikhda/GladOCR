@@ -4,7 +4,7 @@
 
 #include "config/RequestProfileStore.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -130,4 +130,4 @@ void LayoutController::resetRun()
     m_imageProvider = nullptr;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

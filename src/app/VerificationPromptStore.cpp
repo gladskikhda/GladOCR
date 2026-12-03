@@ -14,7 +14,7 @@
 #include "config/SettingsStore.h"
 #include "core/LatexText.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -472,4 +472,4 @@ void VerificationPromptStore::restoreBuiltIns()
     rebuildModel();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

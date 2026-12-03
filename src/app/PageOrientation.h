@@ -2,7 +2,7 @@
 
 #include <QImage>
 
-namespace llocr {
+namespace gladocr {
 
 // What the picture alone says about the way a page lies, in two cheap
 // stages.
@@ -51,4 +51,4 @@ struct OrientationVerdict {
 // network, no waiting.
 OrientationVerdict detectPageOrientation(const QImage &image);
 
-}  // namespace llocr
+}  // namespace gladocr

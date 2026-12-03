@@ -1,6 +1,6 @@
 #pragma once
 
-namespace llocr {
+namespace gladocr {
 
 // Why a check did not pass. The kind travels from the runtime to the wizard's
 // last step, where it becomes the plain-language answer: what went wrong and
@@ -60,4 +60,4 @@ inline const char *checkFailureKey(CheckFailure failure)
     return "unknown";
 }
 
-}  // namespace llocr
+}  // namespace gladocr

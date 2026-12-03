@@ -14,7 +14,7 @@
 
 class QNetworkAccessManager;
 
-namespace llocr {
+namespace gladocr {
 
 enum class PlatformOs { Windows, Linux, macOS };
 
@@ -76,4 +76,4 @@ public:
 
 int extractBuildNumberFromTag(const QString &tagName);
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -1,6 +1,6 @@
 #include "core/ByteSize.h"
 
-namespace llocr {
+namespace gladocr {
 
 QString formatBytes(qint64 bytes)
 {
@@ -15,4 +15,4 @@ QString formatBytes(qint64 bytes)
     return QString::number(bytes / 1024.0, 'f', 1) + QStringLiteral(" KiB");
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -4,7 +4,7 @@
 #include <QImage>
 #include <QList>
 
-namespace llocr {
+namespace gladocr {
 
 class LruImageCache
 {
@@ -73,4 +73,4 @@ private:
     qint64 m_bytes = 0;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

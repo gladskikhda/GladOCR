@@ -4,7 +4,7 @@
 #include <QList>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 // One node of the HTML an OCR model answers with: an element with its
 // attributes and children, or a run of text.
@@ -32,4 +32,4 @@ QString htmlToMarkdown(const QString &html);
 // The entities of an HTML text resolved: &amp; becomes &, &#8212; becomes —.
 QString decodeHtmlEntities(const QString &text);
 
-}  // namespace llocr
+}  // namespace gladocr

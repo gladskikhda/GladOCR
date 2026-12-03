@@ -7,7 +7,7 @@
 
 #include "parsers/ParserOptions.h"
 
-namespace llocr {
+namespace gladocr {
 
 class IOutputParser;
 
@@ -25,4 +25,4 @@ public:
     static QStringList registeredIds();
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -2,7 +2,7 @@
 
 #include "app/EditorBridge.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 class TestEditorBridge : public QObject
 {

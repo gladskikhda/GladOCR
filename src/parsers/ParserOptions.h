@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 struct ParserOptions {
     bool keepHeadersAndPageNumbers = true;  ///< Output → "Keep headers and page numbers" (drops the page furniture).
@@ -12,4 +12,4 @@ struct ParserOptions {
     qreal pageAspect = 1.4142;              ///< H/W of the page image the reply answers (A4 by default).
 };
 
-}  // namespace llocr
+}  // namespace gladocr

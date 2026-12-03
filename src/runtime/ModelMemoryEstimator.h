@@ -5,7 +5,7 @@
 #include "core/LaunchProfile.h"
 #include "core/ModelProfiles.h"
 
-namespace llocr {
+namespace gladocr {
 
 // What the model is: its weights, its projector, and the architecture the
 // server reserves the KV cache and the working set for. The shape comes from
@@ -121,4 +121,4 @@ ModelMemoryBudget budgetFromLaunch(const LaunchProfile &launch, int visionTokens
 
 qint64 systemPhysicalRamBytes();
 
-}  // namespace llocr
+}  // namespace gladocr

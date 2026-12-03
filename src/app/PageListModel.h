@@ -3,7 +3,7 @@
 #include <QAbstractListModel>
 #include <QList>
 
-namespace llocr {
+namespace gladocr {
 
 class PageListModel : public QAbstractListModel
 {
@@ -73,4 +73,4 @@ private:
     int m_current = -1;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

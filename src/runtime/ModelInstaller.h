@@ -14,7 +14,7 @@
 #include "runtime/ModelQuantModel.h"
 #include "runtime/ModelRegistry.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct ReconcileResult;
 
@@ -212,4 +212,4 @@ signals:
     void taskQueueStateChanged();
 };
 
-}  // namespace llocr
+}  // namespace gladocr

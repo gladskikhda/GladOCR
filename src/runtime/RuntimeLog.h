@@ -11,7 +11,7 @@
 
 class QQuickTextDocument;
 
-namespace llocr {
+namespace gladocr {
 
 class LlamaServerProcess;
 class SettingsStore;
@@ -73,4 +73,4 @@ private:
     LogDocumentSync m_journalSync;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -3,7 +3,7 @@
 #include <QSortFilterProxyModel>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 class BlockGroupFilterModel : public QSortFilterProxyModel
 {
@@ -26,4 +26,4 @@ private:
     QString m_group;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

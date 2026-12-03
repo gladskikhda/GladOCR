@@ -11,7 +11,7 @@
 #include "core/DecisionResult.h"
 #include "models/DecisionModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Drives one decision request: resolves the decision-model connection, judges
 // the block, and can stop an in-flight request. The queue that feeds it is
@@ -28,7 +28,7 @@ public:
     void judgeVisual(const QImage &crop, const QImage &renderImage, const QString &recognizedText);
 
 signals:
-    void judgeFinished(const llocr::DecisionResult &result);
+    void judgeFinished(const gladocr::DecisionResult &result);
 
 private:
     void abortRequest() override;
@@ -38,4 +38,4 @@ private:
     QFutureWatcher<DecisionResult> m_watcher;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

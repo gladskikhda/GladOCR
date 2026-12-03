@@ -1,6 +1,6 @@
 #pragma once
 
-namespace llocr {
+namespace gladocr {
 
 // The index of a key (a page or a block) after the item at `from` moved to
 // `to`: the moved item takes the new index, the items between the two shift
@@ -16,4 +16,4 @@ inline int remapIndexAfterMove(int key, int from, int to)
     return key;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

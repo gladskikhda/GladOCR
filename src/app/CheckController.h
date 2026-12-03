@@ -10,7 +10,7 @@
 #include "core/CheckResult.h"
 #include "models/BlockRecognitionModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RequestProfileStore;
 
@@ -35,4 +35,4 @@ private:
     QFutureWatcher<CheckResult> m_watcher;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

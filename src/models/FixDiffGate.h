@@ -5,7 +5,7 @@
 #include "core/CheckResult.h"
 #include "core/StatusMessage.h"
 
-namespace llocr::FixDiffGate {
+namespace gladocr::FixDiffGate {
 
 // The gate over a FIX reply (ADR 192). The reply carries the complete
 // corrected block, so the gate decides one thing only: may that block replace
@@ -29,4 +29,4 @@ Outcome fixBlock(const QString &candidate, const QString &body, const QString &b
 // normalized.
 QString normalizeForEquivalence(const QString &text, bool isCode);
 
-}  // namespace llocr::FixDiffGate
+}  // namespace gladocr::FixDiffGate

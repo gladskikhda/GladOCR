@@ -14,7 +14,7 @@
 
 class QRegularExpression;
 
-namespace llocr {
+namespace gladocr {
 
 class Exporter
 {
@@ -74,4 +74,4 @@ private:
     static Result runPandoc(const QString &markdown, const QString &outputPath, const QStringList &extraArgs);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -13,7 +13,7 @@
 class QNetworkReply;
 class QTcpSocket;
 
-namespace llocr {
+namespace gladocr {
 
 struct HttpResponse {
     bool success = false;
@@ -64,4 +64,4 @@ private:
     std::weak_ptr<QPromise<HttpResponse>> m_connectPromise;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

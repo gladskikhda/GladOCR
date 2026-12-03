@@ -11,7 +11,7 @@ struct ddjvu_context_s;
 struct ddjvu_document_s;
 struct ddjvu_job_s;
 
-namespace llocr {
+namespace gladocr {
 
 class DjVuDocument final
 {
@@ -44,4 +44,4 @@ private:
     QString m_error;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

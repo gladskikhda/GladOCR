@@ -3,7 +3,7 @@
 #include <QRegularExpression>
 #include <QStringList>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -448,4 +448,4 @@ QString htmlToMarkdown(const QString &html)
     return htmlToMarkdown(parseHtml(html));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -10,7 +10,7 @@
 
 #include "config/ProfileStorage.h"
 
-namespace llocr {
+namespace gladocr {
 
 template <typename T> class ProfileStore
 {
@@ -222,4 +222,4 @@ private:
     bool m_userFileTooNew = false;  ///< the user file carries a newer schemaVersion and must not be rewritten
 };
 
-}  // namespace llocr
+}  // namespace gladocr

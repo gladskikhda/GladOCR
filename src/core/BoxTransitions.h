@@ -3,7 +3,7 @@
 #include "core/CheckResult.h"
 #include "core/OcrResult.h"
 
-namespace llocr::BoxTransitions {
+namespace gladocr::BoxTransitions {
 
 // The correction layer exists when it carries text or a verdict — a fix
 // REVIEW stores a verdict without text, and the dot must still show damaged.
@@ -126,4 +126,4 @@ void layerSwitched(BoundingBox &box, bool corrected);
 // text is not a confirmation of the model's verdict.
 void blockTextEdited(BoundingBox &box, const QString &text, bool correctedLayer);
 
-}  // namespace llocr::BoxTransitions
+}  // namespace gladocr::BoxTransitions

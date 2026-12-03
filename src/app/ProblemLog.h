@@ -11,7 +11,7 @@
 
 class QQuickTextDocument;
 
-namespace llocr {
+namespace gladocr {
 
 class ProblemLog : public QObject
 {
@@ -66,4 +66,4 @@ private:
     LogDocumentSync m_sync;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

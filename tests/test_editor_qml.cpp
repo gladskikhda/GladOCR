@@ -13,7 +13,7 @@
 
 #include "app/EditorBridge.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // The editor wrapper's QML wiring, loaded for real: MarkdownEditor must hand
 // the page a WebChannel that carries a live EditorBridge (the page's
@@ -81,7 +81,7 @@ void TestEditorQml::initTestCase()
 
     // The wrapper instantiates its own bridge (no engine-wide singleton): a
     // bare type name inside registeredObjects does not resolve to an object.
-    qmlRegisterType<llocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
+    qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
     qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", &m_uiController);
 
     const QString qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));

@@ -3,7 +3,7 @@
 #include "config/RequestProfileStore.h"
 #include "core/ModelProfiles.h"
 
-namespace llocr {
+namespace gladocr {
 
 RecheckQueue::RecheckQueue(Deps deps, QObject *parent)
     : BlockQueue({deps.document, deps.gate, deps.cropProvider}, parent), m_deps(std::move(deps)), m_check(m_deps.checkRequestProfiles, m_deps.runtime, nullptr)
@@ -36,4 +36,4 @@ void RecheckQueue::stopRequest()
     m_check.stop();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

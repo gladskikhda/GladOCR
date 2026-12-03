@@ -5,7 +5,7 @@
 
 #include "config/SettingsStore.h"
 
-namespace llocr {
+namespace gladocr {
 
 class UiController : public QObject
 {
@@ -46,4 +46,4 @@ private:
     SettingsStore &m_settings;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

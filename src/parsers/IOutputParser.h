@@ -5,7 +5,7 @@
 
 #include "core/OcrResult.h"
 
-namespace llocr {
+namespace gladocr {
 
 class IOutputParser
 {
@@ -26,4 +26,4 @@ public:
     virtual QString displayName() const = 0;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

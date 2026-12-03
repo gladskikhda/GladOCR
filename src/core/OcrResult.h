@@ -8,7 +8,7 @@
 #include "core/LatexText.h"
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 enum class BoxCheckStatus : int {
     NotChecked = 0,     ///< No verdict yet. With text: recognized (gray dot);
@@ -138,4 +138,4 @@ struct OcrResult {
     }
 };
 
-}  // namespace llocr
+}  // namespace gladocr

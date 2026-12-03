@@ -8,7 +8,7 @@
 
 class QNetworkAccessManager;
 
-namespace llocr {
+namespace gladocr {
 
 struct HfFile {
     QString path;  // repo-relative path, may contain '/'
@@ -63,4 +63,4 @@ public:
                                    const QUrl &baseUrl = QUrl());
 };
 
-}  // namespace llocr
+}  // namespace gladocr

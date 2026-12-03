@@ -20,7 +20,7 @@
 #include "runtime/LaunchParametersModel.h"
 #include "runtime/LaunchProfileStore.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

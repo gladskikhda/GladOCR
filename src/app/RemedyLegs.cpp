@@ -1,6 +1,6 @@
 #include "app/RemedyLegs.h"
 
-namespace llocr {
+namespace gladocr {
 
 RemedyLegs::RemedyLegs(const BlockWorkList::RemedyWork &work)
 {
@@ -18,4 +18,4 @@ bool RemedyLegs::takeNext(Leg &leg)
     return true;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

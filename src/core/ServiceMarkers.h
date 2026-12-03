@@ -3,7 +3,7 @@
 #include <QRegularExpression>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 inline QString stripServiceTokens(const QString &text)
 {
@@ -18,4 +18,4 @@ inline QString stripServiceTokens(const QString &text)
     return out;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

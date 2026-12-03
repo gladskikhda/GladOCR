@@ -7,7 +7,7 @@
 #include <QLocale>
 #include <QTranslator>
 
-namespace llocr {
+namespace gladocr {
 
 I18n::I18n(const SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings) {}
 
@@ -70,4 +70,4 @@ void I18n::install(const QString &language)
     }
 }
 
-}  // namespace llocr
+}  // namespace gladocr

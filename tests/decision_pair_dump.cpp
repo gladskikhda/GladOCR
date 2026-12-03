@@ -19,7 +19,7 @@
 #include "parsers/BlockStyle.h"
 #include "parsers/ParserOptions.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // Dumps the visual-diff decision leg of a .llocr project exactly as the app
 // assembles it: the page render (300 DPI, the turn and the straightening),

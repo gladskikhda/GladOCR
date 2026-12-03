@@ -3,7 +3,7 @@
 #include "app/BlockQueue.h"
 #include "app/CheckController.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RuntimeController;
 
@@ -30,7 +30,7 @@ public:
     bool requestBusy() const override;
 
 signals:
-    void blockRecognized(int pageIndex, int boxIndex, const llocr::CheckResult &result);
+    void blockRecognized(int pageIndex, int boxIndex, const gladocr::CheckResult &result);
 
 protected:
     void startTask(const Task &task, const BoundingBox &box, const QImage &crop, const QString &text) override;
@@ -41,4 +41,4 @@ private:
     CheckController m_check;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

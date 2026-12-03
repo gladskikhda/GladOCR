@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace llocr {
+namespace gladocr {
 
 AutoPipelineController::AutoPipelineController(Deps deps, QObject *parent) : QObject(parent), m_deps(std::move(deps))
 {
@@ -230,4 +230,4 @@ void AutoPipelineController::reportSummary()
     emit statusRequested(m_summary);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

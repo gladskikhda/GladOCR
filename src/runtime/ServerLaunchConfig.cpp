@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 ServerLaunchConfig ServerLaunchConfig::fromSettings(const SettingsStore &s, const LaunchProfileStore &launchProfiles, ConnectionRole role)
 {
@@ -111,4 +111,4 @@ QString ServerLaunchConfig::toDisplayCommand(const ServerCapabilities &caps) con
     return tokens.join(QStringLiteral(" "));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

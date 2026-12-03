@@ -3,7 +3,7 @@
 #include "core/BoxTransitions.h"
 #include "core/LatexText.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

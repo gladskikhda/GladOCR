@@ -5,7 +5,7 @@
 #include "core/ModelProfiles.h"
 #include "models/CropScaling.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

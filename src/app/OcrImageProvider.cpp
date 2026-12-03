@@ -2,7 +2,7 @@
 
 #include "app/AppController.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Every consumer of this provider is an asynchronous QML Image, so
 // requestImage runs on an image-loader worker — for the thumbnails and for
@@ -47,4 +47,4 @@ QImage OcrImageProvider::requestImage(const QString &id, QSize *size, const QSiz
     return image;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

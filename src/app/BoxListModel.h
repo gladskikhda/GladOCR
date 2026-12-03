@@ -4,7 +4,7 @@
 
 #include "core/OcrResult.h"
 
-namespace llocr {
+namespace gladocr {
 
 class BoxListModel : public QAbstractListModel
 {
@@ -73,4 +73,4 @@ private:
     QString m_styleModelId;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

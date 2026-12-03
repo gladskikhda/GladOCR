@@ -4,7 +4,7 @@
 
 #include "app/BlockWorkList.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The legs of one remedy run and their order (ADR 344): the fix leg first,
 // the read leg second. The class is the plan, not the runner: it says what
@@ -30,4 +30,4 @@ private:
     QList<Leg> m_legs;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

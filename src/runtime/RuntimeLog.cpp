@@ -12,7 +12,7 @@
 #include "runtime/LlamaServerProcess.h"
 #include "runtime/RuntimeLog.h"
 
-namespace llocr {
+namespace gladocr {
 
 RuntimeLog::RuntimeLog(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings)
 {
@@ -190,4 +190,4 @@ void RuntimeLog::flushJournalToView()
     emit serverLogChanged();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

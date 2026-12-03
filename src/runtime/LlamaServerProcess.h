@@ -14,7 +14,7 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 
-namespace llocr {
+namespace gladocr {
 
 class LlamaServerProcess : public QObject
 {
@@ -132,4 +132,4 @@ private:
     RuntimeState m_state = RuntimeState::Stopped;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

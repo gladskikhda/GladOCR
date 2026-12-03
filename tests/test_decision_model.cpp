@@ -9,7 +9,7 @@
 #include "core/ConnectionConfig.h"
 #include "models/DecisionModel.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

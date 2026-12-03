@@ -2,9 +2,9 @@
 
 #include "runtime/RuntimeController.h"
 
-namespace llocr {
+namespace gladocr {
 
 using RuntimeState = RuntimeController::RuntimeState;
 using AppBusyState = RuntimeController::AppBusyState;
 
-}  // namespace llocr
+}  // namespace gladocr

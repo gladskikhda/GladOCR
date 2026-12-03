@@ -11,7 +11,7 @@
 #include "core/ModelProfiles.h"
 #include "models/LayoutModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RequestProfileStore;
 
@@ -62,4 +62,4 @@ private:
     int m_progressTotal = 0;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

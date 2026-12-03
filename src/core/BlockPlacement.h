@@ -5,7 +5,7 @@
 
 #include "core/OcrResult.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The place a removed block leaves behind: its position in the block list and
 // the rectangle it covered. A block drawn over that rectangle takes the place
@@ -30,4 +30,4 @@ QList<FreeSlot> slotsAfterRemoval(const QList<FreeSlot> &freed, int removedIndex
 QList<FreeSlot> slotsAfterPlacement(const QList<FreeSlot> &freed, const Placement &placement);
 QList<FreeSlot> slotsAfterMove(const QList<FreeSlot> &freed, int from, int to);
 
-}  // namespace llocr
+}  // namespace gladocr

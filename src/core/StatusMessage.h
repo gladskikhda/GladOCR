@@ -7,7 +7,7 @@
 
 #include <utility>
 
-namespace llocr {
+namespace gladocr {
 
 // A user-facing message that can be re-rendered when the UI language changes.
 //
@@ -81,6 +81,6 @@ private:
     QString m_separator;           ///< Composite
 };
 
-}  // namespace llocr
+}  // namespace gladocr
 
-Q_DECLARE_METATYPE(llocr::StatusMessage)
+Q_DECLARE_METATYPE(gladocr::StatusMessage)

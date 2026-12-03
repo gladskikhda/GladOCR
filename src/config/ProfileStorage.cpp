@@ -8,7 +8,7 @@
 #include <QSaveFile>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 namespace ProfileStorage {
 
@@ -103,4 +103,4 @@ bool writeEnvelope(const QString &path, int schemaVersion, const QJsonObject &bo
 
 }  // namespace ProfileStorage
 
-}  // namespace llocr
+}  // namespace gladocr

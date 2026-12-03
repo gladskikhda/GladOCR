@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 struct ServerOwnerRecord {
     qint64 pid = 0;        ///< llama-server process id
@@ -26,4 +26,4 @@ public:
     static void clear(const QString &ownerJsonPath);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

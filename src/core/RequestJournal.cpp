@@ -5,7 +5,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -135,4 +135,4 @@ QStringList RequestJournal::format(const Record &record)
     return out;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

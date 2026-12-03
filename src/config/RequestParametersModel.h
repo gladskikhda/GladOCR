@@ -5,7 +5,7 @@
 
 #include "core/RequestProfile.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RequestParametersModel : public QAbstractListModel
 {
@@ -41,4 +41,4 @@ private:
     QList<RequestParameter> m_parameters;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

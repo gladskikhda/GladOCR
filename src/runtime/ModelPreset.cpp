@@ -2,7 +2,7 @@
 
 #include "core/ModelProfiles.h"
 
-namespace llocr {
+namespace gladocr {
 
 QString ModelPreset::parserFor(const QString &role) const
 {
@@ -69,4 +69,4 @@ QJsonObject ModelPreset::toJson() const
     return o;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

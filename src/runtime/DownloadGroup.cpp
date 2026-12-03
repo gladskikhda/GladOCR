@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 DownloadGroup::DownloadGroup(DownloadManager *manager, QObject *parent) : QObject(parent), m_manager(manager)
 {
@@ -68,4 +68,4 @@ void DownloadGroup::onOneFinished(DownloadTask *task, bool ok)
         emit allFinished(!m_failed);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

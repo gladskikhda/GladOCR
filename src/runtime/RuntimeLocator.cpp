@@ -13,7 +13,7 @@
 #include "runtime/RuntimeLocator.h"
 #include "runtime/ServerCapabilities.h"
 
-namespace llocr {
+namespace gladocr {
 
 QString RuntimeLocator::runProbe(const QString &binaryPath, QStringList args, int timeoutMs, QString &error)
 {
@@ -207,4 +207,4 @@ void RuntimeLocator::writeDiskCache(const QString &binaryPath, const QString &ca
     f.commit();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

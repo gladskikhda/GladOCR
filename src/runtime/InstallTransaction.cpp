@@ -17,7 +17,7 @@
 #include "runtime/ServerCapabilities.h"
 #include "runtime/StagedInstall.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -171,7 +171,7 @@ void InstallTransaction::cleanupStaging(RuntimePaths paths, bool keepModelStagin
 QString InstallTransaction::cleanupUnusedBuilds(RuntimePaths paths, const QString &keepTag)
 {
     if (keepTag.isEmpty()) {
-        return QCoreApplication::translate("llocr::InstallTransaction", "Cannot tell which build is in use — nothing was removed. Install or activate a build first.");
+        return QCoreApplication::translate("gladocr::InstallTransaction", "Cannot tell which build is in use — nothing was removed. Install or activate a build first.");
     }
     int removed = 0;
     const QDir runtime(paths.runtimeDir());
@@ -229,4 +229,4 @@ QList<InstalledBuildInfo> InstallTransaction::scanInstalledBuilds(const RuntimeP
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

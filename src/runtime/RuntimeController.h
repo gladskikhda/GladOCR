@@ -23,7 +23,7 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 class InstalledState;
@@ -243,4 +243,4 @@ private:
     CheckFailure m_startFailure = CheckFailure::Unknown;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

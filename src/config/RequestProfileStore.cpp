@@ -8,7 +8,7 @@
 
 #include <QDir>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 constexpr int kSchemaVersion = 2;
@@ -181,4 +181,4 @@ void RequestProfileStore::resetToDefaults()
     emit profileChanged();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -5,7 +5,7 @@
 #include <QGuiApplication>
 #include <QStyleHints>
 
-namespace llocr {
+namespace gladocr {
 
 UiController::UiController(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings)
 {
@@ -56,4 +56,4 @@ QString UiController::language() const
     return I18n::resolve(m_settings.language());
 }
 
-}  // namespace llocr
+}  // namespace gladocr

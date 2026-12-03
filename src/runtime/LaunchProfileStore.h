@@ -11,7 +11,7 @@
 
 class QAbstractListModel;
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 
@@ -74,4 +74,4 @@ private:
     LaunchParametersModel *m_model = nullptr;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

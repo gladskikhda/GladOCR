@@ -11,7 +11,7 @@
 
 #include <memory>
 
-namespace llocr {
+namespace gladocr {
 
 QByteArray DecisionModel::buildRequestBody(const DecisionRequest &request, const QByteArray &imageDataUrl, const QByteArray &renderImageDataUrl, const QString &modelId)
 {
@@ -103,4 +103,4 @@ void DecisionModel::abort()
         m_activeClient->abort();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

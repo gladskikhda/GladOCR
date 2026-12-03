@@ -3,7 +3,7 @@
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
 
-namespace llocr {
+namespace gladocr {
 
 DecisionQueue::DecisionQueue(Deps deps, QObject *parent) : BlockQueue({deps.document, deps.gate, deps.cropProvider}, parent), m_deps(std::move(deps)), m_decision(m_deps.runtime, this)
 {
@@ -121,4 +121,4 @@ double DecisionQueue::matchThresholdFor(const QString &blockType) const
     return m_matchThreshold;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

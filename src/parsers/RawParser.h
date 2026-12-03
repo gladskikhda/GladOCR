@@ -3,7 +3,7 @@
 #include "parsers/IOutputParser.h"
 #include "parsers/ParserOptions.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RawParser : public IOutputParser
 {
@@ -20,4 +20,4 @@ public:
     QString displayName() const override;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

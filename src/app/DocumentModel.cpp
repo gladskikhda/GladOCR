@@ -11,7 +11,7 @@
 #include <QImageReader>
 #include <utility>
 
-namespace llocr {
+namespace gladocr {
 
 PageVerification PageStatus::verificationAggregate(const OcrPage &page, const std::function<bool(const QString &label)> &isTypeEnabled)
 {
@@ -577,4 +577,4 @@ QSize DocumentModel::thumbnailSizeFor(const QSize &pixelSize, int rotation)
     return rotatedSize(display, -rotation);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

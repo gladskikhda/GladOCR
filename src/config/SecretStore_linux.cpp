@@ -18,7 +18,7 @@
 // prompt path that only a user can resolve, so that case is an error, not a
 // silent empty value.
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -266,4 +266,4 @@ SecretStore::Status secretStoreBackendRemove(const QString &id)
     return SecretStore::Status::Ok;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

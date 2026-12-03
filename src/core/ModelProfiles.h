@@ -8,7 +8,7 @@
 #include "core/LaunchProfile.h"
 #include "core/RequestProfile.h"
 
-namespace llocr {
+namespace gladocr {
 
 class ModelProfiles
 {
@@ -221,4 +221,4 @@ public:
     static int visionTokensFor(const Profile &profile, const QString &role);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

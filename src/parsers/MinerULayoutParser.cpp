@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -204,4 +204,4 @@ bool MinerULayoutParser::escapesLineBreaks(const QString &) const
     return false;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

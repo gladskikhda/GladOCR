@@ -3,7 +3,7 @@
 
 #include "runtime/LogDocumentSync.h"
 
-using llocr::LogDocumentSync;
+using gladocr::LogDocumentSync;
 
 namespace {
 

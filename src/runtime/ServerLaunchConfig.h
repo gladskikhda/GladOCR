@@ -6,7 +6,7 @@
 #include "core/LaunchProfile.h"
 #include "runtime/ResolvedConnection.h"
 
-namespace llocr {
+namespace gladocr {
 
 class LaunchProfileStore;
 class SettingsStore;
@@ -34,4 +34,4 @@ public:
     bool operator!=(const ServerLaunchConfig &other) const { return !(*this == other); }
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -5,7 +5,7 @@
 
 #include "app/DocumentModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 class PageEditStore
 {
@@ -21,4 +21,4 @@ private:
     QHash<int, bool> m_edited;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

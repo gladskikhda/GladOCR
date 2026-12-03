@@ -3,7 +3,7 @@
 #include <QImage>
 #include <QSize>
 
-namespace llocr {
+namespace gladocr {
 
 // The page's orientation relative to its source: the clockwise turn the
 // renderer applies to the source image. Only the quarter turns exist — a page
@@ -37,4 +37,4 @@ QSize deskewedSize(const QSize &size, double degrees);
 // the image alone.
 QImage deskewImage(const QImage &image, double degrees);
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -14,7 +14,7 @@
 #include "runtime/DownloadManager.h"
 #include "runtime/DownloadTask.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // ---------------------------------------------------------------------------
 // Test double: a minimal HTTP/1.1 server on loopback that exercises the exact

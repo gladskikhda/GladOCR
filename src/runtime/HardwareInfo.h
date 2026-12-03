@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 struct GpuAdapter {
     QString name;
@@ -57,4 +57,4 @@ private:
     HardwareReport m_report;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

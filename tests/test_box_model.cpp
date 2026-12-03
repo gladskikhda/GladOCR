@@ -6,7 +6,7 @@
 
 #include <QSignalSpy>
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

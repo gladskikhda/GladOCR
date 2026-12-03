@@ -9,7 +9,7 @@
 #include "models/ChatExchange.h"
 #include "models/ImageDataUrl.h"
 
-namespace llocr {
+namespace gladocr {
 
 QFuture<CheckResult> LayoutModel::check(const CheckRequest &request, const ConnectionConfig &config)
 {
@@ -59,4 +59,4 @@ CheckResult LayoutModel::parseResponse(const QByteArray &responseData)
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

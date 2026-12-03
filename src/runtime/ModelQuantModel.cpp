@@ -16,7 +16,7 @@
 #include "runtime/ModelMemoryEstimator.h"
 #include "runtime/RuntimeController.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -110,12 +110,12 @@ QVariantMap quantMap(const ModelQuantModel::Quant &q)
     QVariantMap item;
     item.insert(QStringLiteral("id"), q.id);
     item.insert(QStringLiteral("size"), QVariant::fromValue(q.size));
-    item.insert(QStringLiteral("sizeLabel"), ::llocr::formatBytes(q.size));
+    item.insert(QStringLiteral("sizeLabel"), ::gladocr::formatBytes(q.size));
     item.insert(QStringLiteral("vramBytes"), QVariant::fromValue(q.vramBytes));
-    item.insert(QStringLiteral("vramLabel"), ::llocr::formatBytes(q.vramBytes));
+    item.insert(QStringLiteral("vramLabel"), ::gladocr::formatBytes(q.vramBytes));
     item.insert(QStringLiteral("cpuOffload"), q.cpuOffload);
-    item.insert(QStringLiteral("ramLabel"), q.cpuOffload && q.ramBytes > 0 ? ::llocr::formatBytes(::llocr::ramFloorLabelBytes(q.ramBytes)) : QString());
-    item.insert(QStringLiteral("vramFloorLabel"), q.cpuOffload && q.vramFloorBytes > 0 ? ::llocr::formatBytes(q.vramFloorBytes) : QString());
+    item.insert(QStringLiteral("ramLabel"), q.cpuOffload && q.ramBytes > 0 ? ::gladocr::formatBytes(::gladocr::ramFloorLabelBytes(q.ramBytes)) : QString());
+    item.insert(QStringLiteral("vramFloorLabel"), q.cpuOffload && q.vramFloorBytes > 0 ? ::gladocr::formatBytes(q.vramFloorBytes) : QString());
     item.insert(QStringLiteral("installed"), q.entryIndex >= 0);
     item.insert(QStringLiteral("active"), q.active);
     item.insert(QStringLiteral("downloadable"), q.presetIndex >= 0);
@@ -491,4 +491,4 @@ QString ModelQuantModel::displayTitle(const ModelEntry &entry)
     return display;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

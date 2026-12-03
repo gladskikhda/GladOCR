@@ -6,7 +6,7 @@
 
 class QTextDocument;
 
-namespace llocr {
+namespace gladocr {
 
 // Mirrors a capped line list into a TextArea document incrementally: appends
 // only the new tail, front-trims dropped lines, keeps an optional header line
@@ -37,4 +37,4 @@ private:
     bool m_paused = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

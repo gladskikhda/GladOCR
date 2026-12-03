@@ -13,7 +13,7 @@
 #include "core/ModelProfiles.h"
 #include "runtime/HttpClient.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -256,4 +256,4 @@ QList<HfFile> ModelCatalog::fetchTree(QNetworkAccessManager *nam, const QString 
     return all;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

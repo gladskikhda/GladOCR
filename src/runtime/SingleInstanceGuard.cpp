@@ -1,6 +1,6 @@
 #include "runtime/SingleInstanceGuard.h"
 
-namespace llocr {
+namespace gladocr {
 
 SingleInstanceGuard::SingleInstanceGuard(QString lockFilePath, QObject *parent) : QObject(parent), m_lockFile(lockFilePath) {}
 
@@ -28,4 +28,4 @@ void SingleInstanceGuard::release()
     }
 }
 
-}  // namespace llocr
+}  // namespace gladocr

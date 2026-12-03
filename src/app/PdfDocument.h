@@ -10,7 +10,7 @@ class QThread;
 class QPdfDocument;
 class QPdfDocumentRenderOptions;
 
-namespace llocr {
+namespace gladocr {
 
 class PdfDocument final
 {
@@ -33,4 +33,4 @@ private:
     QThread *m_owner = nullptr;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -24,7 +24,7 @@
 #include "runtime/ModelPresetCatalog.h"
 #include "runtime/RuntimeController.h"
 
-namespace llocr {
+namespace gladocr {
 
 ModelInstaller::ModelInstaller(SettingsStore &settings, RuntimeController &runtime, InstalledState &state, QObject *parent)
     : QObject(parent), m_settings(settings), m_installState(state), m_runtime(runtime), m_transaction(new ModelInstallTransaction(settings, m_installState, this)),
@@ -776,4 +776,4 @@ void ModelInstaller::finishRunningInstall()
     }
 }
 
-}  // namespace llocr
+}  // namespace gladocr

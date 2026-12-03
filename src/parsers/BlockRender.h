@@ -8,7 +8,7 @@
 #include "parsers/IOutputParser.h"
 #include "parsers/ParserOptions.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The text of a block, in the style its label asks for.
 QString renderBlockText(const QString &text, const BlockStyleInfo &style, const ParserOptions &options);
@@ -32,4 +32,4 @@ QVariantList blockSegments(const QString &pageText);
 // appear in order — the canonical document stands, nothing is layered.
 bool migrateLegacyPageText(OcrPage &page, const QString &legacyText, const ParserOptions &options);
 
-}  // namespace llocr
+}  // namespace gladocr

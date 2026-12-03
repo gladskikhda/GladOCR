@@ -2,8 +2,8 @@
 
 #include "core/LatexText.h"
 
-using namespace llocr;
-using namespace llocr::LatexText;
+using namespace gladocr;
+using namespace gladocr::LatexText;
 
 // The formula text: the canonical form the block carries from the moment it
 // is recognized, and the syntax problems that reject it (ADR 194).

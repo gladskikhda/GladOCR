@@ -14,7 +14,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -290,4 +290,4 @@ QVariantList blockSegments(const QString &pageText)
     return segments;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

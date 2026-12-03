@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -248,4 +248,4 @@ QJsonObject LaunchProfile::toJson() const
     return obj;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

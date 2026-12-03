@@ -2,7 +2,7 @@
 
 #include <QStringView>
 
-namespace llocr {
+namespace gladocr {
 namespace {
 
 struct Token {
@@ -143,4 +143,4 @@ TextDiff diffText(const QString &before, const QString &after)
     return diff;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

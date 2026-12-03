@@ -2,7 +2,7 @@
 
 #include "config/RequestProfileStore.h"
 
-namespace llocr {
+namespace gladocr {
 
 CheckController::CheckController(RequestProfileStore &requestProfiles, RuntimeController &runtime, QObject *parent)
     : ModelRequestController(runtime, "CheckController", parent), m_requestProfiles(requestProfiles), m_model(std::make_unique<BlockRecognitionModel>())
@@ -56,4 +56,4 @@ void CheckController::checkBlock(const QImage &image, const QString &systemPromp
         });
 }
 
-}  // namespace llocr
+}  // namespace gladocr

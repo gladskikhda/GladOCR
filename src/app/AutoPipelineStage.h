@@ -8,7 +8,7 @@
 
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 // One step of the auto pipeline (ADR 257). The pipeline runs the stages in
 // order and moves on when a stage reports that it is done; a stage that
@@ -51,4 +51,4 @@ private:
     QString m_title;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

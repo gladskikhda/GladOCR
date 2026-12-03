@@ -7,7 +7,7 @@
 #include "parsers/IOutputParser.h"
 #include "parsers/ParserOptions.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The rotation word a layout model reports for a block (TeleOCR's
 // `<orientation>`, MinerU's `<|rotate_…|>`): the direction the block's text
@@ -80,4 +80,4 @@ public:
     ParserOptions m_options;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

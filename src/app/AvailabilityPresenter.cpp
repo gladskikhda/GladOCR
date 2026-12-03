@@ -2,7 +2,7 @@
 
 #include "app/BlockWorkList.h"
 
-namespace llocr {
+namespace gladocr {
 
 AvailabilityPresenter::AvailabilityPresenter(Deps deps, QObject *parent) : QObject(parent), m_deps(deps) {}
 
@@ -207,4 +207,4 @@ QList<int> AvailabilityPresenter::scopePages() const
     return pages;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

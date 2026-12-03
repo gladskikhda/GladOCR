@@ -14,7 +14,7 @@
 #include "runtime/RuntimeInstaller.h"
 #include "testsettings.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // §H.6 — separate install lock, plus the installed-builds scan/activation
 // (settings-reset recovery: previously downloaded llama.cpp builds can be

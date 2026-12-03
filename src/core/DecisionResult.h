@@ -5,7 +5,7 @@
 #include "core/CheckResult.h"
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct DecisionResult {
     bool ok = false;           ///< false = request/parse error; errorMessage describes it.
@@ -28,4 +28,4 @@ struct DecisionResult {
     CheckStatus routedStatus(double matchThreshold) const { return probability >= matchThreshold ? CheckStatus::Ok : CheckStatus::Mismatch; }
 };
 
-}  // namespace llocr
+}  // namespace gladocr

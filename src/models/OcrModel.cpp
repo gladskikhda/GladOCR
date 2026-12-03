@@ -22,7 +22,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -223,4 +223,4 @@ void OcrModel::abort()
         m_activeClient->abort();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

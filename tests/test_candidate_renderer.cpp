@@ -8,7 +8,7 @@
 #include "app/CandidateRenderer.h"
 #include "core/ModelProfiles.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 /**
  * @brief Integration test for the candidate renderer.

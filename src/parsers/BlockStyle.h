@@ -7,7 +7,7 @@
 
 class QJsonObject;
 
-namespace llocr {
+namespace gladocr {
 
 enum class BlockStyle {
     PlainText,
@@ -55,4 +55,4 @@ inline BlockStyleInfo blockStyleForLabel(const QString &label, const QString &mo
     return BlockStyleMap::instance().styleForLabel(label, modelId);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

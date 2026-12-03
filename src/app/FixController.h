@@ -10,7 +10,7 @@
 #include "core/CheckResult.h"
 #include "models/FixModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RequestProfileStore;
 class SettingsStore;
@@ -55,4 +55,4 @@ private:
 // carries the server alias, which all fix models share (ADR 268).
 void applyReasoningBudget(QList<RequestParameter> &parameters, CheckRequest::FixProtocol protocol, const RequestProfileStore &requestProfiles, const SettingsStore &settings);
 
-}  // namespace llocr
+}  // namespace gladocr

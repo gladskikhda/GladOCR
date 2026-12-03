@@ -3,7 +3,7 @@
 #include <optional>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 inline std::optional<double> toFiniteNumber(const QString &text)
 {
@@ -14,4 +14,4 @@ inline std::optional<double> toFiniteNumber(const QString &text)
     return number;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

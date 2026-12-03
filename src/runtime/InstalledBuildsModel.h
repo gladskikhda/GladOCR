@@ -6,7 +6,7 @@
 
 #include "runtime/InstallTransaction.h"
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 
@@ -50,4 +50,4 @@ private:
     QList<InstalledBuildInfo> m_builds;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

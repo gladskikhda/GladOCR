@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 PageListModel::PageListModel(QObject *parent) : QAbstractListModel(parent) {}
 
@@ -401,4 +401,4 @@ int PageListModel::applyPagesRange(const QString &range)
     return pages.size();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

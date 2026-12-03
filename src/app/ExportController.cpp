@@ -10,7 +10,7 @@
 #include <QPageSize>
 #include <QtConcurrent/QtConcurrentRun>
 
-namespace llocr {
+namespace gladocr {
 
 ExportController::ExportController(Deps deps, QObject *parent) : QObject(parent), m_deps(std::move(deps))
 {
@@ -165,4 +165,4 @@ Exporter::Result ExportController::finalizeRenderedExport(Exporter::Format forma
     return fb;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -13,7 +13,7 @@
 #include "models/CropScaling.h"
 #include "parsers/BlockStyle.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // Dumps the block crops of a .llocr project exactly as the fix and the read
 // tasks send them to the model: the page render (source pixels, the turn and

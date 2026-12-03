@@ -7,7 +7,7 @@
 #include "core/ModelProfiles.h"
 #include "runtime/ModelPreset.h"
 
-namespace llocr {
+namespace gladocr {
 
 class ModelPresetCatalog
 {
@@ -23,4 +23,4 @@ public:
     static QString entryId(const QString &profileId, const QString &quantId);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

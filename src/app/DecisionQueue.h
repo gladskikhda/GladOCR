@@ -9,7 +9,7 @@
 #include "app/DecisionController.h"
 #include "core/ModelProfiles.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RuntimeController;
 class SettingsStore;
@@ -58,7 +58,7 @@ signals:
     // is in flight: a failed run leaves the block gray instead of showing a
     // stale verdict (ADR 164).
     void verificationStarted(int pageIndex, int boxIndex);
-    void blockVerified(int pageIndex, int boxIndex, const llocr::CheckResult &result);
+    void blockVerified(int pageIndex, int boxIndex, const gladocr::CheckResult &result);
 
 protected:
     void beginRun() override;
@@ -76,4 +76,4 @@ private:
     QString m_judgedType;                                 // the block type of the verdict in flight
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -7,7 +7,7 @@
 #include "parsers/ParserOptions.h"
 #include "parsers/RawParser.h"
 
-namespace llocr {
+namespace gladocr {
 
 const QString ParserFactory::kAutoId = QStringLiteral("auto");
 
@@ -48,4 +48,4 @@ std::unique_ptr<IOutputParser> ParserFactory::create(const QString &parserId, co
     return std::make_unique<RawParser>(options);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -2,7 +2,7 @@
 
 #include <QtGlobal>
 
-namespace llocr {
+namespace gladocr {
 
 int RequestBudget::room() const
 {
@@ -39,4 +39,4 @@ int estimatePromptTokens(const QString &systemPrompt, const QString &typePrompt,
     return imageTokens + cyrillic / 2 + other / 4;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

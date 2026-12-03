@@ -6,7 +6,7 @@
 #include "core/ConnectionConfig.h"
 #include "core/ConnectionRole.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct ResolvedConnection {
     QString baseUrl;  // http://127.0.0.1:<port> or the external URL
@@ -38,4 +38,4 @@ struct SelfTestResult {
     CheckFailure failure = CheckFailure::None;  // what the error means, for the UI
 };
 
-}  // namespace llocr
+}  // namespace gladocr

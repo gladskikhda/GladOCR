@@ -12,7 +12,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace llocr {
+namespace gladocr {
 
 enum class DocumentSource { Image, Pdf, DjVu };
 
@@ -152,4 +152,4 @@ private:
     QList<int> m_fullCache;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -2,7 +2,7 @@
 
 #include <QLockFile>
 
-namespace llocr {
+namespace gladocr {
 
 InstalledState::InstalledState(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings)
 {
@@ -50,4 +50,4 @@ void InstalledState::rebindLock()
     installLock();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

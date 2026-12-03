@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 class StagedInstall
 {
@@ -31,4 +31,4 @@ private:
     bool m_committed = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -69,33 +69,36 @@ void applyVisualStyle(QGuiApplication &app)
     applyUiFont(app);
 }
 
-void prepareRuntimeDirectories(const llocr::RuntimePaths &paths)
+void prepareRuntimeDirectories(const gladocr::RuntimePaths &paths)
 {
     const QString dirError = paths.ensureDirectories();
     if (!dirError.isEmpty())
         qWarning().noquote() << dirError;
 
-    llocr::InstallTransaction::cleanupStaging(paths);
+    gladocr::InstallTransaction::cleanupStaging(paths);
 }
 
-void connectShutdownHandlers(
-    QGuiApplication &app, llocr::SingleInstanceGuard &instanceGuard, llocr::RuntimeController &runtimeController, llocr::RuntimeInstaller &runtimeInstaller, llocr::ModelInstaller &modelInstaller)
+void connectShutdownHandlers(QGuiApplication &app,
+                             gladocr::SingleInstanceGuard &instanceGuard,
+                             gladocr::RuntimeController &runtimeController,
+                             gladocr::RuntimeInstaller &runtimeInstaller,
+                             gladocr::ModelInstaller &modelInstaller)
 {
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &instanceGuard, &llocr::SingleInstanceGuard::release);
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeController, &llocr::RuntimeController::shutdownSync);
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeInstaller, &llocr::RuntimeInstaller::shutdown);
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &llocr::ModelInstaller::shutdown);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &instanceGuard, &gladocr::SingleInstanceGuard::release);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeController, &gladocr::RuntimeController::shutdownSync);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeInstaller, &gladocr::RuntimeInstaller::shutdown);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &gladocr::ModelInstaller::shutdown);
 }
 
-void setupQmlEngine(QQmlApplicationEngine &engine, llocr::AppController &appController, llocr::UiController &uiController)
+void setupQmlEngine(QQmlApplicationEngine &engine, gladocr::AppController &appController, gladocr::UiController &uiController)
 {
     qmlRegisterSingletonInstance("LLocr", 1, 0, "Controller", &appController);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", &uiController);
     // The editor wrapper instantiates its bridge per view; a bare type name
     // inside WebChannel.registeredObjects resolves to null.
-    qmlRegisterType<llocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
+    qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
 
-    engine.addImageProvider(QStringLiteral("ocr"), new llocr::OcrImageProvider(&appController));
+    engine.addImageProvider(QStringLiteral("ocr"), new gladocr::OcrImageProvider(&appController));
 }
 
 }  // namespace
@@ -110,69 +113,69 @@ int main(int argc, char *argv[])
     setApplicationIdentity();
     applyVisualStyle(app);
 
-    llocr::SettingsStore settingsStore;
+    gladocr::SettingsStore settingsStore;
     qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", &settingsStore);
 
-    llocr::I18n i18n(settingsStore);
+    gladocr::I18n i18n(settingsStore);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "I18n", &i18n);
 
-    const QList<llocr::ModelProfiles::Profile> modelProfiles = llocr::ModelProfiles::instance();
+    const QList<gladocr::ModelProfiles::Profile> modelProfiles = gladocr::ModelProfiles::instance();
 
-    llocr::RequestProfileStore requestProfilesBlock(settingsStore, llocr::ConnectionRole::BlockRecognition);
+    gladocr::RequestProfileStore requestProfilesBlock(settingsStore, gladocr::ConnectionRole::BlockRecognition);
     requestProfilesBlock.setModelProfiles(modelProfiles);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesBlock", &requestProfilesBlock);
 
-    llocr::RequestProfileStore requestProfilesDecision(settingsStore, llocr::ConnectionRole::Decision);
+    gladocr::RequestProfileStore requestProfilesDecision(settingsStore, gladocr::ConnectionRole::Decision);
     requestProfilesDecision.setModelProfiles(modelProfiles);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesDecision", &requestProfilesDecision);
 
-    llocr::RequestProfileStore requestProfilesLayout(settingsStore, llocr::ConnectionRole::Layout);
+    gladocr::RequestProfileStore requestProfilesLayout(settingsStore, gladocr::ConnectionRole::Layout);
     requestProfilesLayout.setModelProfiles(modelProfiles);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesLayout", &requestProfilesLayout);
 
-    llocr::RequestProfileStore requestProfilesFix(settingsStore, llocr::ConnectionRole::Fix);
+    gladocr::RequestProfileStore requestProfilesFix(settingsStore, gladocr::ConnectionRole::Fix);
     requestProfilesFix.setModelProfiles(modelProfiles);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesFix", &requestProfilesFix);
 
-    llocr::VerificationPromptStore verificationPrompts(settingsStore);
+    gladocr::VerificationPromptStore verificationPrompts(settingsStore);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "Verification", &verificationPrompts);
 
-    llocr::LaunchProfileStore launchProfiles(settingsStore);
+    gladocr::LaunchProfileStore launchProfiles(settingsStore);
     launchProfiles.setModelProfiles(modelProfiles);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "LaunchProfiles", &launchProfiles);
 
-    llocr::InstalledState installedState(settingsStore);
+    gladocr::InstalledState installedState(settingsStore);
 
     // Loggers outlive their owners by construction: declared first so the
     // owners' teardown cannot touch a dead log target.
-    llocr::RuntimeLog runtimeLog(settingsStore);
+    gladocr::RuntimeLog runtimeLog(settingsStore);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "RuntimeLog", &runtimeLog);
 
-    llocr::RuntimeController runtimeController(settingsStore, launchProfiles, &installedState);
+    gladocr::RuntimeController runtimeController(settingsStore, launchProfiles, &installedState);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "Runtime", &runtimeController);
     runtimeController.setLogTarget(&runtimeLog);
 
     // The settings ask the server whether it answers: the check belongs to
     // the runtime layer, so the UI does not touch the network itself.
-    llocr::ConnectionProbe connectionProbe(settingsStore);
+    gladocr::ConnectionProbe connectionProbe(settingsStore);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "ConnectionProbe", &connectionProbe);
 
-    llocr::SelfTestController selfTestController(settingsStore, runtimeController, requestProfilesBlock);
+    gladocr::SelfTestController selfTestController(settingsStore, runtimeController, requestProfilesBlock);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "SelfTest", &selfTestController);
 
-    llocr::RuntimeInstaller runtimeInstaller(settingsStore, installedState);
+    gladocr::RuntimeInstaller runtimeInstaller(settingsStore, installedState);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "RuntimeInstaller", &runtimeInstaller);
 
-    llocr::HardwareInfo hardwareInfo;
+    gladocr::HardwareInfo hardwareInfo;
     qmlRegisterSingletonInstance("LLocr", 1, 0, "HardwareInfo", &hardwareInfo);
 
-    llocr::ModelInstaller modelInstaller(settingsStore, runtimeController, installedState);
+    gladocr::ModelInstaller modelInstaller(settingsStore, runtimeController, installedState);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "ModelInstaller", &modelInstaller);
 
-    llocr::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
+    gladocr::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
     prepareRuntimeDirectories(runtimePaths);
 
-    llocr::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());
+    gladocr::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());
     QString guardError;
     const bool soleInstance = instanceGuard.tryAcquire(guardError);
     runtimeController.setSingleInstanceHeld(!soleInstance);
@@ -182,27 +185,27 @@ int main(int argc, char *argv[])
 
     connectShutdownHandlers(app, instanceGuard, runtimeController, runtimeInstaller, modelInstaller);
 
-    llocr::ProblemLog problemLog;
-    llocr::AppController appController(settingsStore, runtimeController, requestProfilesBlock, requestProfilesLayout, requestProfilesFix, verificationPrompts);
+    gladocr::ProblemLog problemLog;
+    gladocr::AppController appController(settingsStore, runtimeController, requestProfilesBlock, requestProfilesLayout, requestProfilesFix, verificationPrompts);
     appController.setProblemLog(&problemLog);
     qmlRegisterSingletonInstance("LLocr", 1, 0, "Log", &problemLog);
-    llocr::UiController uiController(settingsStore);
+    gladocr::UiController uiController(settingsStore);
 
     QQmlApplicationEngine engine;
 
-    QObject::connect(&i18n, &llocr::I18n::languageApplied, &engine, [&engine]() { engine.retranslate(); });
-    QObject::connect(&i18n, &llocr::I18n::languageApplied, &runtimeController, &llocr::RuntimeController::retranslate);
-    QObject::connect(&i18n, &llocr::I18n::languageApplied, &runtimeInstaller, &llocr::RuntimeInstaller::retranslate);
-    QObject::connect(&i18n, &llocr::I18n::languageApplied, &modelInstaller, &llocr::ModelInstaller::retranslate);
-    QObject::connect(&i18n, &llocr::I18n::languageApplied, &selfTestController, &llocr::SelfTestController::retranslate);
-    QObject::connect(&i18n, &llocr::I18n::languageApplied, &appController, &llocr::AppController::retranslate);
-    QObject::connect(&i18n, &llocr::I18n::languageApplied, &problemLog, &llocr::ProblemLog::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &engine, [&engine]() { engine.retranslate(); });
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &runtimeController, &gladocr::RuntimeController::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &runtimeInstaller, &gladocr::RuntimeInstaller::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &modelInstaller, &gladocr::ModelInstaller::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &selfTestController, &gladocr::SelfTestController::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &appController, &gladocr::AppController::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &problemLog, &gladocr::ProblemLog::retranslate);
 
     setupQmlEngine(engine, appController, uiController);
     // A missing catalog leaves the whole interface in English: the app says
     // so in its log rather than failing quietly.
-    QObject::connect(&i18n, &llocr::I18n::catalogMissing, &problemLog, [&problemLog]() {
-        problemLog.report(llocr::StatusMessage::literal(QStringLiteral("The Russian translation catalog is missing from the app: the interface stays in English.")), llocr::ProblemLog::Warning);
+    QObject::connect(&i18n, &gladocr::I18n::catalogMissing, &problemLog, [&problemLog]() {
+        problemLog.report(gladocr::StatusMessage::literal(QStringLiteral("The Russian translation catalog is missing from the app: the interface stays in English.")), gladocr::ProblemLog::Warning);
     });
 
     i18n.applyInitial();

@@ -3,7 +3,7 @@
 #include <QString>
 #include <QVector>
 
-namespace llocr {
+namespace gladocr {
 
 // A stretch of text that differs between the two versions.
 struct DiffRange {
@@ -26,4 +26,4 @@ struct TextDiff {
 // `\mathrm{H.BPp}` differs in one fragment instead of the whole line.
 TextDiff diffText(const QString &before, const QString &after);
 
-}  // namespace llocr
+}  // namespace gladocr

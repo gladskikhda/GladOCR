@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 struct ExtractResult {
     bool ok = false;
@@ -26,4 +26,4 @@ public:
     static ExtractResult extractTarGz(const QString &tarGzPath, const QString &destDir, qint64 maxArchiveBytes = kMaxArchiveBytes);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

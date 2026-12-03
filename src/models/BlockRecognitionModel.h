@@ -2,7 +2,7 @@
 
 #include "models/VisionChatModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The block-recognition task: one block crop in, the block text out. The
 // reply is the transcription — service tokens and reasoning wrappers cleaned;
@@ -23,4 +23,4 @@ protected:
     static CheckResult parseResponse(const QByteArray &responseData);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

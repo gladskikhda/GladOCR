@@ -6,7 +6,7 @@
 
 class QIODevice;
 
-namespace llocr {
+namespace gladocr {
 
 // Minimal ZIP writer (compression method 0 / store). The payloads a project
 // container carries (PDF, PNG, JPEG, DjVu) are already compressed, so storing
@@ -54,4 +54,4 @@ private:
     bool m_failed = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

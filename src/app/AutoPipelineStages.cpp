@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -285,4 +285,4 @@ int AutoFixStage::progressTotal() const
     return m_queue.remedyProgressTotal();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

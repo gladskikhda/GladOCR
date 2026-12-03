@@ -5,7 +5,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace llocr {
+namespace gladocr {
 
 enum class ConnectionRole {
     Layout,
@@ -72,4 +72,4 @@ inline ConnectionRole connectionRoleFromName(const QString &name)
     return ConnectionRole::BlockRecognition;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

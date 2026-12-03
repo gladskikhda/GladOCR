@@ -12,7 +12,7 @@
 
 #include "core/BoxTransitions.h"
 
-namespace llocr {
+namespace gladocr {
 
 ProjectController::ProjectController(Deps deps, QObject *parent) : QObject(parent), m_deps(deps) {}
 
@@ -355,4 +355,4 @@ void ProjectController::save(const QUrl &fileUrl)
     }));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -16,7 +16,7 @@
 #include "app/ProjectStore.h"
 #include "core/StatusMessage.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The project: a self-contained .llocr file with the pages, their sources and
 // the recognized blocks (ADR 131). The controller owns the file lifecycle —
@@ -77,4 +77,4 @@ private:
     std::shared_ptr<QTemporaryDir> m_projectSessionDir;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

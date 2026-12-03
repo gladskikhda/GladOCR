@@ -5,7 +5,7 @@
 #include <QGuiApplication>
 #include <QQuickTextDocument>
 
-namespace llocr {
+namespace gladocr {
 
 ProblemLog::ProblemLog(QObject *parent) : QObject(parent)
 {
@@ -107,4 +107,4 @@ void ProblemLog::flushToView(bool forceFull)
     emit logChanged();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

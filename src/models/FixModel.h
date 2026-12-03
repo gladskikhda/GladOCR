@@ -4,7 +4,7 @@
 
 #include "models/VisionChatModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The fix task: the block crop plus the OCR candidate under correction. The
 // reply contract is OK / FIX / REVIEW; a FIX reply carries the complete
@@ -41,4 +41,4 @@ private:
     QHash<QString, int> m_thinkingIgnoredBudget;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

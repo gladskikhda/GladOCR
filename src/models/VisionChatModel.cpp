@@ -9,7 +9,7 @@
 #include "core/RequestProfile.h"
 #include "core/ServiceMarkers.h"
 
-namespace llocr {
+namespace gladocr {
 
 void VisionChatModel::abort()
 {
@@ -158,4 +158,4 @@ QString VisionChatModel::stripEscapedPunctuation(const QString &text)
     return out;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

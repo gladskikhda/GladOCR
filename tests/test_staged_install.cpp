@@ -6,7 +6,7 @@
 
 #include "runtime/StagedInstall.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // The publish-by-rename rule both install transactions rely on (ADR 112).
 class TestStagedInstall : public QObject

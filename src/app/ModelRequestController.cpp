@@ -1,6 +1,6 @@
 #include "app/ModelRequestController.h"
 
-namespace llocr {
+namespace gladocr {
 
 ModelRequestController::ModelRequestController(RuntimeController &runtime, const char *trContext, QObject *parent) : QObject(parent), m_runtime(runtime), m_trContext(trContext) {}
 
@@ -47,4 +47,4 @@ void ModelRequestController::setBusy(bool busy)
     emit busyChanged();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

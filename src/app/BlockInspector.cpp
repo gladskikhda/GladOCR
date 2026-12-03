@@ -6,7 +6,7 @@
 #include <QQuickTextDocument>
 #include <QTextDocument>
 
-namespace llocr {
+namespace gladocr {
 
 BlockInspector::BlockInspector(Deps deps, QObject *parent) : QObject(parent), m_deps(deps)
 {
@@ -185,13 +185,13 @@ QList<int> BlockInspector::blockTextRange(int boxIndex) const
 QVariantList BlockInspector::blockBoxMap() const
 {
     const auto rebuild = currentPageRebuild();
-    return llocr::blockBoxMap(rebuild.text, rebuild.ranges);
+    return gladocr::blockBoxMap(rebuild.text, rebuild.ranges);
 }
 
 QVariantList BlockInspector::blockSegments() const
 {
     const auto rebuild = currentPageRebuild();
-    return llocr::blockSegments(rebuild.text);
+    return gladocr::blockSegments(rebuild.text);
 }
 
 int BlockInspector::boxIndexForTextPosition(int position) const
@@ -299,4 +299,4 @@ void BlockInspector::updateBlockHighlight()
     m_blockHighlighter->setLength(range.isEmpty() ? 0 : range.at(1));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

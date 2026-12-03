@@ -36,7 +36,7 @@ public:
     {
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.path());
         QSettings::setDefaultFormat(QSettings::IniFormat);
-        llocr::SettingsStore::setSecretNamespace(kSecretNamespace);
+        gladocr::SettingsStore::setSecretNamespace(kSecretNamespace);
     }
 
     TestSettingsIsolation(const TestSettingsIsolation &) = delete;
@@ -47,8 +47,8 @@ public:
     void clearSecrets()
     {
         for (const QString &id : secretIds())
-            llocr::SecretStore::remove(kSecretNamespace + id);
-        llocr::SecretStore::forgetAllCached();
+            gladocr::SecretStore::remove(kSecretNamespace + id);
+        gladocr::SecretStore::forgetAllCached();
     }
 
     static QString secretNamespace() { return kSecretNamespace; }
@@ -59,8 +59,8 @@ private:
         // The block recognition task keeps the "check" name its settings
         // group carries, so its secret id does not follow the role name.
         QStringList ids = {QStringLiteral("provider/apiKey"), QStringLiteral("hf/token"), QStringLiteral("provider/apiKey/check")};
-        for (const llocr::ConnectionRole role : llocr::connectionRoles) {
-            const QString id = QStringLiteral("provider/apiKey/") + llocr::connectionRoleName(role);
+        for (const gladocr::ConnectionRole role : gladocr::connectionRoles) {
+            const QString id = QStringLiteral("provider/apiKey/") + gladocr::connectionRoleName(role);
             if (!ids.contains(id))
                 ids.append(id);
         }

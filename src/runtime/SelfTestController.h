@@ -12,7 +12,7 @@
 #include "models/OcrModel.h"
 #include "runtime/ResolvedConnection.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RuntimeController;
 class SettingsStore;
@@ -68,4 +68,4 @@ private:
     QString m_selftestFailure;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

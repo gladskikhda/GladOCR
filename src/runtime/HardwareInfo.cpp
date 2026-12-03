@@ -5,7 +5,7 @@
 #include "core/ByteSize.h"
 #include "runtime/ModelMemoryEstimator.h"
 
-namespace llocr {
+namespace gladocr {
 namespace {
 
 constexpr quint32 kNvidiaVendorId = 0x10DE;
@@ -61,4 +61,4 @@ QString HardwareInfo::memoryLabel() const
     return m_report.primaryGpuMemoryBytes() > 0 ? vramLabel() : ramLabel();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

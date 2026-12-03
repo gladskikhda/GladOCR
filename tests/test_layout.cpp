@@ -9,7 +9,7 @@
 #include "models/LayoutModel.h"
 #include "parsers/MinerULayoutParser.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

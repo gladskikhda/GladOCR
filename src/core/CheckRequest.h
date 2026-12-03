@@ -6,7 +6,7 @@
 
 #include "core/RequestProfile.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct CheckRequest {
     // The block-stage tasks the check transport serves. The task decides the
@@ -34,4 +34,4 @@ struct CheckRequest {
     FixProtocol fixProtocol = FixProtocol::FullBlock;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

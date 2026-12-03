@@ -9,7 +9,7 @@
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelPresetCatalog.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -177,4 +177,4 @@ bool ModelPresetCatalog::resetUserCatalog(const QString &userCatalogPath, QStrin
     return true;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

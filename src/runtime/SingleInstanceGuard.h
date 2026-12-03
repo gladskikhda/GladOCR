@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 class SingleInstanceGuard : public QObject
 {
@@ -21,4 +21,4 @@ private:
     bool m_holdsLock = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

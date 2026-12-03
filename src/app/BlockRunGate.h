@@ -3,7 +3,7 @@
 #include <functional>
 #include <QPointer>
 
-namespace llocr {
+namespace gladocr {
 
 class BlockQueue;
 
@@ -29,4 +29,4 @@ private:
     QPointer<BlockQueue> m_holder;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

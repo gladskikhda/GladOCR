@@ -14,7 +14,7 @@
 // "LLocr:<id>". CRED_PERSIST_LOCAL_MACHINE keeps it across restarts for the
 // same user account — the credential belongs to the user, not to the session.
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -105,4 +105,4 @@ SecretStore::Status secretStoreBackendRemove(const QString &id)
     return SecretStore::Status::Ok;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -11,7 +11,7 @@
 #include "app/RecheckQueue.h"
 #include "app/RemedyQueue.h"
 
-namespace llocr {
+namespace gladocr {
 
 class LayoutController;
 
@@ -143,4 +143,4 @@ private:
     BlockWorkList::RemedyWork collectedWork(const AutoPipelineStage::Scope &pages);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

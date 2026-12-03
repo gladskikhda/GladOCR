@@ -3,7 +3,7 @@
 #include <QCoreApplication>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 
@@ -40,4 +40,4 @@ private:
     QString m_modelsDir;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -13,7 +13,7 @@ class QUrl;
 class QWebEnginePage;
 class QTemporaryDir;
 
-namespace llocr {
+namespace gladocr {
 
 // The typography the candidate is painted with. The decision model compares the
 // crop with the picture, so the picture has to follow the conventions the model
@@ -90,4 +90,4 @@ private:
     int m_pollCount = 0;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -12,7 +12,7 @@
 #include "app/PageRotation.h"
 #include "textpage.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

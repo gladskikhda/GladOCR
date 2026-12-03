@@ -8,7 +8,7 @@
 #include "app/DocumentModel.h"
 #include "core/OcrResult.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct ProjectSource {
     int id = 0;
@@ -70,4 +70,4 @@ public:
     static LoadResult load(const QString &path, const QString &extractDir);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

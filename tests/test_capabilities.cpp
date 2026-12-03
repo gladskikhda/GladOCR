@@ -2,7 +2,7 @@
 
 #include "runtime/ServerCapabilities.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 class TestCapabilities : public QObject
 {

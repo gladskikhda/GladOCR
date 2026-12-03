@@ -3,7 +3,7 @@
 #include "core/OcrResult.h"
 #include "parsers/BlockRender.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 class TestBlockBoxMap : public QObject
 {

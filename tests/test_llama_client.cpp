@@ -7,7 +7,7 @@
 #include "core/LlamaClient.h"
 #include "core/RequestJournal.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 #ifndef GLADOCR_MOCK_SERVER
 #define GLADOCR_MOCK_SERVER "mock_llama_server"

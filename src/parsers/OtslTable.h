@@ -2,10 +2,10 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 bool containsOtslTable(const QString &text);
 
 QString formatOtslTable(QString text, bool tablesAsHtml);
 
-}  // namespace llocr
+}  // namespace gladocr

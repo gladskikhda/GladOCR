@@ -16,7 +16,7 @@
 #include "runtime/InstallTransaction.h"
 #include "runtime/ReleaseCatalog.h"
 
-namespace llocr {
+namespace gladocr {
 
 class DownloadGroup;
 class DownloadManager;
@@ -221,4 +221,4 @@ private:
     InstallLockGuard m_installLock;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

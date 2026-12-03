@@ -4,7 +4,7 @@
 #include <QJsonObject>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 struct ModelPreset {
     QString id;
@@ -28,4 +28,4 @@ struct ModelPreset {
     QJsonObject toJson() const;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

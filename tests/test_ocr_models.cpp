@@ -20,7 +20,7 @@
 #include "models/OcrModel.h"
 #include "parsers/ParserFactory.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

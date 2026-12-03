@@ -3,7 +3,7 @@
 #include <QCryptographicHash>
 #include <QFile>
 
-namespace llocr {
+namespace gladocr {
 
 QByteArray sha256File(const QString &path, bool *ok)
 {
@@ -28,4 +28,4 @@ QByteArray sha256File(const QString &path, bool *ok)
     return hash.result().toHex();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

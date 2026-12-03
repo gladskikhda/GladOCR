@@ -12,7 +12,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -304,4 +304,4 @@ OcrResult DetTokenParserBase::parse(const QString &rawText) const
     return result;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

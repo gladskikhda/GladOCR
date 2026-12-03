@@ -5,7 +5,7 @@
 
 class QLockFile;
 
-namespace llocr {
+namespace gladocr {
 
 // The install lock lives in InstalledState and is recreated whenever the
 // runtime directory moves, so the guard resolves the QLockFile through the
@@ -31,4 +31,4 @@ private:
     QString m_lockedFile;  ///< QLockFile tryLock() locked; empty while idle
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -9,7 +9,7 @@
 #include <unistd.h>
 #endif
 
-namespace llocr {
+namespace gladocr {
 
 void ProcessGuard::install(QProcess &)
 {
@@ -54,4 +54,4 @@ bool ProcessGuard::terminateProcess(qint64 pid)
     return ::kill(static_cast<pid_t>(pid), SIGTERM) == 0;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

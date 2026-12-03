@@ -10,7 +10,7 @@
 #include "runtime/ModelMemoryEstimator.h"
 #include "runtime/ModelRegistry.h"
 
-namespace llocr {
+namespace gladocr {
 
 class ModelInstaller;
 class SettingsStore;
@@ -108,4 +108,4 @@ private:
     QString m_signature;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

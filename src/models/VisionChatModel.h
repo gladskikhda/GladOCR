@@ -11,7 +11,7 @@
 #include "core/ConnectionConfig.h"
 #include "core/LlamaClient.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Shared transport of the block-stage tasks (block recognition, fix, layout
 // markup): one vision chat-completions request over LlamaClient, one client
@@ -63,4 +63,4 @@ protected:
     std::shared_ptr<LlamaClient> m_activeClient = std::make_shared<LlamaClient>();
 };
 
-}  // namespace llocr
+}  // namespace gladocr

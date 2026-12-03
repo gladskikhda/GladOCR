@@ -6,7 +6,7 @@
 
 #include "runtime/ModelRegistry.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct ReconcileInput {
     QList<ModelEntry> index;  ///< what index.json recorded
@@ -45,4 +45,4 @@ struct ReconcileSelections {
 
 ReconcileResult reconcileInstalled(const ReconcileInput &input);
 
-}  // namespace llocr
+}  // namespace gladocr

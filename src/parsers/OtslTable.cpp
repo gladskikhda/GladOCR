@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 bool containsOtslTable(const QString &text)
 {
@@ -209,4 +209,4 @@ QString formatOtslTable(QString text, bool tablesAsHtml)
     return out.trimmed();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

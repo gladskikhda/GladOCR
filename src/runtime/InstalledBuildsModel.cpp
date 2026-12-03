@@ -7,7 +7,7 @@
 #include "config/SettingsStore.h"
 #include "runtime/RuntimeInstaller.h"
 
-namespace llocr {
+namespace gladocr {
 
 InstalledBuildsModel::InstalledBuildsModel(SettingsStore &settings, QObject *parent) : QAbstractListModel(parent), m_settings(settings) {}
 
@@ -91,4 +91,4 @@ bool InstalledBuildsModel::isActive(const InstalledBuildInfo &build) const
     return RuntimePaths::normalized(build.serverPath) == RuntimePaths::normalized(m_settings.serverPath());
 }
 
-}  // namespace llocr
+}  // namespace gladocr

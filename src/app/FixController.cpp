@@ -6,7 +6,7 @@
 #include "core/RequestBudget.h"
 #include "core/RequestProfile.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -156,4 +156,4 @@ void FixController::fixBlock(
         });
 }
 
-}  // namespace llocr
+}  // namespace gladocr

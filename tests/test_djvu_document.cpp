@@ -15,7 +15,7 @@
 #include "app/DjVuDocument.h"
 #include "app/DocumentModel.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 QString fixture(const char *name)

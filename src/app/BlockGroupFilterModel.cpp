@@ -4,7 +4,7 @@
 
 #include "app/VerificationPromptStore.h"
 
-namespace llocr {
+namespace gladocr {
 
 BlockGroupFilterModel::BlockGroupFilterModel(QObject *parent) : QSortFilterProxyModel(parent) {}
 
@@ -26,4 +26,4 @@ bool BlockGroupFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &s
     return sourceModel()->data(idx, VerificationBlocksModel::GroupRole).toString() == m_group;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

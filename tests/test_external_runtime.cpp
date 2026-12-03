@@ -18,7 +18,7 @@
 #include "runtime/RuntimeLog.h"
 #include "testsettings.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

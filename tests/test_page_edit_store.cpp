@@ -2,7 +2,7 @@
 
 #include "app/PageEditStore.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // The store only tracks the per-page edited flags now (ADR 296): the revert
 // baseline died with the hand-written page text — the document is the join of

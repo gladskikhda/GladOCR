@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 BlockTextHighlighter::BlockTextHighlighter(QObject *parent) : QSyntaxHighlighter(parent) {}
 
@@ -56,4 +56,4 @@ void BlockTextHighlighter::rehighlightIfDocumented()
         rehighlight();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -3,7 +3,7 @@
 #include <QProcess>
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 // Platform bits around a *child* process: the launch-time guard (PDEATHSIG on
 // Linux, a Job Object on Windows, nothing on macOS) and the queries the
@@ -26,4 +26,4 @@ public:
     static bool terminateProcess(qint64 pid);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -11,7 +11,7 @@
 
 #include <algorithm>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -367,4 +367,4 @@ void setReasoningBudget(QList<RequestParameter> &parameters, int budgetTokens, b
     parameters.append(parameter);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

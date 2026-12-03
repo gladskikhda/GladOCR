@@ -11,7 +11,7 @@ class QNetworkAccessManager;
 class QNetworkReply;
 class QNetworkRequest;
 
-namespace llocr {
+namespace gladocr {
 
 class HttpClient
 {
@@ -54,4 +54,4 @@ public:
     static Response get(QNetworkAccessManager *nam, const QUrl &url, const Options &options, int maxRedirects = 5, bool allowInsecure = false);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

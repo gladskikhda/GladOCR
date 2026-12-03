@@ -1,6 +1,6 @@
 #include "runtime/HardwareInfo.h"
 
-namespace llocr {
+namespace gladocr {
 
 QList<GpuAdapter> HardwareInfo::detectAdapters()
 {
@@ -9,4 +9,4 @@ QList<GpuAdapter> HardwareInfo::detectAdapters()
     return {};
 }
 
-}  // namespace llocr
+}  // namespace gladocr

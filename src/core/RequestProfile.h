@@ -8,7 +8,7 @@
 class QJsonArray;
 class QJsonObject;
 
-namespace llocr {
+namespace gladocr {
 
 // The request field that carries the reasoning budget. llama.cpp reads it per
 // request (it overrides the server's --reasoning-budget), and the budget is
@@ -73,4 +73,4 @@ struct RequestProfile {
 // — and a model that cannot must not carry it at all.
 void setReasoningBudget(QList<RequestParameter> &parameters, int budgetTokens, bool reasoningSupported);
 
-}  // namespace llocr
+}  // namespace gladocr

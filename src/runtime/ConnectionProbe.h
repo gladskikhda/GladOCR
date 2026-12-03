@@ -7,7 +7,7 @@
 
 class QNetworkAccessManager;
 
-namespace llocr {
+namespace gladocr {
 
 class SettingsStore;
 
@@ -60,4 +60,4 @@ private:
     QString m_errorText;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

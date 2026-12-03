@@ -5,7 +5,7 @@
 
 #include "core/LaunchProfile.h"
 
-namespace llocr {
+namespace gladocr {
 
 class LaunchParametersModel : public QAbstractListModel
 {
@@ -34,4 +34,4 @@ private:
     QList<LaunchParameter> m_parameters;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -3,7 +3,7 @@
 #include <QRegularExpression>
 #include <QStringList>
 
-namespace llocr::LatexText {
+namespace gladocr::LatexText {
 
 namespace {
 
@@ -422,4 +422,4 @@ Problem check(const QString &text)
     return Problem::None;
 }
 
-}  // namespace llocr::LatexText
+}  // namespace gladocr::LatexText

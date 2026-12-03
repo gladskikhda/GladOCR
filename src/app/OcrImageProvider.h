@@ -2,7 +2,7 @@
 
 #include <QQuickImageProvider>
 
-namespace llocr {
+namespace gladocr {
 
 class AppController;
 
@@ -17,4 +17,4 @@ private:
     AppController *m_controller;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

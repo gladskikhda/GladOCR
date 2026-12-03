@@ -19,7 +19,7 @@
 #include <QUrl>
 #include <QWebEnginePage>
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 
@@ -425,4 +425,4 @@ void CandidateRenderer::finish(bool success, const QImage &image, const QString 
         callback(success, success ? image : QImage(), success ? QString() : error);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

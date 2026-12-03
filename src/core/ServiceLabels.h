@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace llocr {
+namespace gladocr {
 
 // The page furniture: running heads, running feet and page numbers. The
 // shipped vocabularies spell the heads and the feet header/footer (LFM says
@@ -13,4 +13,4 @@ inline bool isPageFurnitureLabel(const QString &label)
            label == QLatin1String("page_number");
 }
 
-}  // namespace llocr
+}  // namespace gladocr

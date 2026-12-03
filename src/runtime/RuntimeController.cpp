@@ -35,7 +35,7 @@
 #include "runtime/ServerOwner.h"
 #include "runtime/SingleInstanceGuard.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 constexpr int kModelsRequestTimeoutMs = 10000;   // /v1/models query
@@ -1212,7 +1212,7 @@ QVariantMap RuntimeController::estimateModelMemory(const QString &modelPath, con
     const bool cpuOffload = profile && profile->memory.valid && profile->memory.cpuOffload;
     out.insert(QStringLiteral("cpuOffload"), cpuOffload);
     const qint64 vramBudget = hardware.primaryGpuMemoryBytes() > 0 ? hardware.memoryBudgetBytes() : 0;
-    const llocr::MemorySplit s = splitForVramBudget(e, vramBudget);
+    const gladocr::MemorySplit s = splitForVramBudget(e, vramBudget);
     out.insert(QStringLiteral("splitInVramLabel"), cpuOffload ? (s.weightsInVramBytes > 0 ? formatBytes(s.weightsInVramBytes) : QStringLiteral("0 B")) : QString());
     out.insert(QStringLiteral("splitInRamLabel"), cpuOffload ? formatBytes(s.weightsInRamBytes) : QString());
     out.insert(QStringLiteral("vramFloorLabel"), cpuOffload ? formatBytes(e.vramFloorBytes) : QString());
@@ -1263,4 +1263,4 @@ void RuntimeController::retranslate()
         m_server->retranslate();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

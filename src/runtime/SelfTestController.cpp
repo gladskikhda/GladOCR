@@ -12,7 +12,7 @@
 #include "runtime/RuntimeController.h"
 #include "runtime/SelfTestController.h"
 
-namespace llocr {
+namespace gladocr {
 
 SelfTestController::SelfTestController(SettingsStore &settings, RuntimeController &runtime, RequestProfileStore &requestProfiles, QObject *parent)
     : QObject(parent), m_settings(settings), m_runtime(runtime), m_requestProfiles(requestProfiles)
@@ -142,4 +142,4 @@ QImage SelfTestController::makeTestImage()
     return img;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

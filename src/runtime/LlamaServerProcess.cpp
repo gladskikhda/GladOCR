@@ -22,7 +22,7 @@
 #include "runtime/LlamaServerProcess.h"
 #include "runtime/ProcessGuard.h"
 
-namespace llocr {
+namespace gladocr {
 
 namespace {
 constexpr qint64 kLogRotateSizeBytes = 5 * 1024 * 1024;  // rotate at 5 MB
@@ -640,4 +640,4 @@ void LlamaServerProcess::markFailed(const QString &reason)
     appendLine(reason);    // ring + log + emit
 }
 
-}  // namespace llocr
+}  // namespace gladocr

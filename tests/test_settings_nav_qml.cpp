@@ -18,7 +18,7 @@
 #include "config/SettingsStore.h"
 #include "testsettings.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 class TestSettingsNavQml : public QObject
 {

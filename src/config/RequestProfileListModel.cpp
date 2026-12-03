@@ -1,6 +1,6 @@
 #include "config/RequestProfileListModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 RequestProfileListModel::RequestProfileListModel(QObject *parent) : QAbstractListModel(parent) {}
 
@@ -44,4 +44,4 @@ int RequestProfileListModel::rowOfId(const QString &id) const
     return static_cast<int>(m_ids.indexOf(id));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

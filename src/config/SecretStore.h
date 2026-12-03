@@ -3,7 +3,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace llocr {
+namespace gladocr {
 
 // The OS secret store: the macOS Keychain, the Windows Credential Manager and
 // the Linux Secret Service (ADR 227). One interface, three backends; a secret
@@ -86,4 +86,4 @@ SecretStore::Status secretStoreBackendRead(const QString &id, QString *value);
 SecretStore::Status secretStoreBackendWrite(const QString &id, const QString &value);
 SecretStore::Status secretStoreBackendRemove(const QString &id);
 
-}  // namespace llocr
+}  // namespace gladocr

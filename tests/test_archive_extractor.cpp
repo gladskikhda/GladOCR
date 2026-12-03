@@ -12,7 +12,7 @@
 
 #include "runtime/ArchiveExtractor.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // --- little-endian byte writer --------------------------------------------
 class ZWriter

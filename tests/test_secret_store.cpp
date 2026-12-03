@@ -4,7 +4,7 @@
 
 #include "config/SecretStore.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // The secret store contract (ADR 227): a secret is written, read back and
 // removed, and a name that was never stored is not found. The test uses its

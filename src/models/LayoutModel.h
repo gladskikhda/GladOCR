@@ -2,7 +2,7 @@
 
 #include "models/VisionChatModel.h"
 
-namespace llocr {
+namespace gladocr {
 
 // The layout task: one page (squashed by the controller) in, block markup out.
 // The reply is structured markup — its <|...|> tokens are the data a layout
@@ -23,4 +23,4 @@ protected:
     static CheckResult parseResponse(const QByteArray &responseData);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

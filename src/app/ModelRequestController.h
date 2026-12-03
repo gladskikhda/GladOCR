@@ -10,7 +10,7 @@
 #include "runtime/ResolvedConnection.h"
 #include "runtime/RuntimeController.h"
 
-namespace llocr {
+namespace gladocr {
 
 // Shared scaffold of the per-role request controllers (CheckController,
 // DecisionController, FixController, LayoutController): the busy flag with its
@@ -63,4 +63,4 @@ private:
     bool m_stopRequested = false;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -13,7 +13,7 @@
 #include <memory>
 #include <utility>
 
-namespace llocr {
+namespace gladocr {
 
 template <typename Result, typename BuildBody, typename ParseResponse>
 QFuture<Result> runChatExchange(BuildBody buildBody,
@@ -50,4 +50,4 @@ QFuture<Result> runChatExchange(BuildBody buildBody,
     return future;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

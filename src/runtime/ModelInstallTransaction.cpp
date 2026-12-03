@@ -20,7 +20,7 @@
 #include "config/RuntimePaths.h"
 #include "runtime/InstalledState.h"
 
-namespace llocr {
+namespace gladocr {
 
 QString ModelInstallTransaction::repoDirName(const QString &repo)
 {
@@ -695,4 +695,4 @@ void ModelInstallTransaction::cancel()
     setState(State::Idle);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -5,7 +5,7 @@
 
 #include "runtime/ServerCapabilities.h"
 
-namespace llocr {
+namespace gladocr {
 
 int ServerCapabilities::extractBuildNumber(const QString &versionOutput)
 {
@@ -110,4 +110,4 @@ QString ServerCapabilities::cacheFileName(const QString &cacheDir, const QString
     return QDir(cacheDir).filePath(QStringLiteral("capabilities-%1.json").arg(QString::fromLatin1(hash)));
 }
 
-}  // namespace llocr
+}  // namespace gladocr

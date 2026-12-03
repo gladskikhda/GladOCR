@@ -2,7 +2,7 @@
 
 #include <QBuffer>
 
-namespace llocr {
+namespace gladocr {
 
 QByteArray encodeImageDataUrl(const QImage &image, const QByteArray &format, int quality)
 {
@@ -27,4 +27,4 @@ QByteArray encodeImageDataUrl(const QImage &image, const QByteArray &format, int
     return url;
 }
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -7,7 +7,7 @@
 class QJsonArray;
 class QJsonObject;
 
-namespace llocr {
+namespace gladocr {
 
 enum class LaunchValueKind {
     Number,  // QVariant(double) — emitted as a decimal string
@@ -54,4 +54,4 @@ private:
     static bool profileFromJson(const QJsonObject &obj, LaunchProfile &profile, QString &error);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

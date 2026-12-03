@@ -2,8 +2,8 @@
 
 #include "models/FixDiffGate.h"
 
-using namespace llocr;
-using namespace llocr::FixDiffGate;
+using namespace gladocr;
+using namespace gladocr::FixDiffGate;
 
 class TestFixDiffGate : public QObject
 {

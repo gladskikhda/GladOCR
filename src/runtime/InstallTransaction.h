@@ -8,7 +8,7 @@
 #include "config/RuntimePaths.h"
 #include "runtime/ReleaseAsset.h"
 
-namespace llocr {
+namespace gladocr {
 
 struct InstalledBuildInfo {
     QString tag;            // install directory name, e.g. "llama.cpp-b10594-cuda-cu12-win-x64"
@@ -40,4 +40,4 @@ public:
     static QList<InstalledBuildInfo> scanInstalledBuilds(const RuntimePaths &paths);
 };
 
-}  // namespace llocr
+}  // namespace gladocr

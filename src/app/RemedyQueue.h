@@ -6,7 +6,7 @@
 #include "app/FixController.h"
 #include "app/RemedyLegs.h"
 
-namespace llocr {
+namespace gladocr {
 
 class RuntimeController;
 class SettingsStore;
@@ -60,8 +60,8 @@ public:
     int remedyProgressTotal() const;
 
 signals:
-    void blockFixed(int pageIndex, int boxIndex, const llocr::CheckResult &result);
-    void blockRead(int pageIndex, int boxIndex, const llocr::CheckResult &result);
+    void blockFixed(int pageIndex, int boxIndex, const gladocr::CheckResult &result);
+    void blockRead(int pageIndex, int boxIndex, const gladocr::CheckResult &result);
     // The whole remedy is done: both legs, the last one answered.
     void remedyFinished();
 
@@ -93,4 +93,4 @@ private:
     int m_readUnreadable = 0;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

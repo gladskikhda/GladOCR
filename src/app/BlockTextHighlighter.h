@@ -3,7 +3,7 @@
 #include <QColor>
 #include <QSyntaxHighlighter>
 
-namespace llocr {
+namespace gladocr {
 
 class BlockTextHighlighter : public QSyntaxHighlighter
 {
@@ -39,4 +39,4 @@ private:
     QColor m_color;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -17,7 +17,7 @@
 #include "parsers/BlockStyle.h"
 #include "parsers/ParserOptions.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 // Renders every text block of a .llocr project through the app's own
 // CandidateRenderer and dumps the pictures next to a manifest for the

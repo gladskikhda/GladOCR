@@ -13,7 +13,7 @@
 #include <QUrl>
 #include <QWebEnginePage>
 
-namespace llocr {
+namespace gladocr {
 
 class ExportRenderer::ExportPage : public QWebEnginePage
 {
@@ -237,4 +237,4 @@ void ExportRenderer::finish(bool success, const QString &html, const QString &er
         callback(success, success ? html : QString(), success ? QString() : error);
 }
 
-}  // namespace llocr
+}  // namespace gladocr

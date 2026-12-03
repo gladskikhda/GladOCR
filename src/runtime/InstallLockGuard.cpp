@@ -2,7 +2,7 @@
 
 #include <QLockFile>
 
-namespace llocr {
+namespace gladocr {
 
 InstallLockGuard::~InstallLockGuard()
 {
@@ -41,4 +41,4 @@ void InstallLockGuard::release()
     m_lockedFile.clear();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

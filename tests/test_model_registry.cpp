@@ -10,7 +10,7 @@
 #include "runtime/InstalledReconcile.h"
 #include "runtime/ModelRegistry.h"
 
-using namespace llocr;
+using namespace gladocr;
 
 namespace {
 

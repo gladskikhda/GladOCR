@@ -4,7 +4,7 @@
 
 #include "core/BoxTransitions.h"
 
-namespace llocr {
+namespace gladocr {
 
 BlockQueue::BlockQueue(Deps deps, QObject *parent) : QObject(parent), m_deps(std::move(deps)) {}
 
@@ -139,4 +139,4 @@ void BlockQueue::finish()
     emit stateChanged();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

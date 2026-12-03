@@ -5,7 +5,7 @@
 
 #include "runtime/ModelRegistry.h"
 
-namespace llocr {
+namespace gladocr {
 
 class ModelInstaller;
 
@@ -46,4 +46,4 @@ private:
     QList<ModelEntry> m_entries;
 };
 
-}  // namespace llocr
+}  // namespace gladocr

@@ -4,7 +4,7 @@
 #include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 
-namespace llocr {
+namespace gladocr {
 
 RuntimePaths::RuntimePaths(QString rootDir, QString modelsDir)
     : m_rootDir(rootDir.isEmpty() ? defaultRootDir() : rootDir), m_modelsDir(modelsDir.isEmpty() ? QDir(m_rootDir).filePath(QStringLiteral("models")) : modelsDir)
@@ -91,4 +91,4 @@ QString RuntimePaths::ensureDirectories() const
     return QString();
 }
 
-}  // namespace llocr
+}  // namespace gladocr

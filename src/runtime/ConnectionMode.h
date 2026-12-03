@@ -1,10 +1,10 @@
 #pragma once
 
-namespace llocr {
+namespace gladocr {
 
 enum class ConnectionMode {
     External,
     Managed,
 };
 
-}  // namespace llocr
+}  // namespace gladocr
