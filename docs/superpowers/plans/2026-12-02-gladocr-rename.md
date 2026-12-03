@@ -37,6 +37,7 @@
 - Files are written as UTF-8 **without** a BOM (`New-Object System.Text.UTF8Encoding $false`). The repository's `.gitattributes` keeps the working copy CRLF; `git` normalises on commit.
 - The working copy uses **CRLF** (`core.autocrlf=true`, `.gitattributes: * text=auto`); every file under the tree is CRLF today. A sweep only replaces substrings inside a line, so it never touches a line ending. Every **inserted** line must end with CRLF (`"`r`n"` in PowerShell) — a bare `"`n"` would leave a mixed-ending file.
 - Each layer ends green: configure → build → ctest → clang-format dry-run → qmllint.
+- **The suite is not green before the rename.** Measured on this machine at `2b96cf6`, the baseline is **76/84**: 5 WebEngine tests abort with `ASSERT: gpuInfo.IsInitialized()` (no GPU in this environment), 2 are font-metric layout assertions (Qt ships no fonts here), and 1 is an OTSL performance threshold. `test_block_panel_qml` is additionally flaky (a QML `implicitWidth()` measurement). **A layer is green when the result is 76/84 with the same 8 names — not when it is 84/84.**
 
 ## The toolchain on this machine
 
@@ -89,6 +90,14 @@ $env:PATH = 'C:\Qt\6.10.3\msvc2022_64\bin;' + $env:PATH
 - Modify: `CMakeLists.txt`, `tests/CMakeLists.txt`, `CMakePresets.json`, `.qmllint.ini`, `.clang-format`, `.github/workflows/ci.yml`, `tests/test_editor_qml.cpp`, `scripts/check.sh`
 - Modify (rule set A only — the QML URI stays `LLocr` until Task 3): `src/CMakeLists.txt`
 - Rename with `git mv` (23 files): the icons, the desktop entry, the translation catalog, the macOS launcher
+- Modify (the build layer's own consequences — see the note below): the C++ files that use a renamed compile definition, and the files that reference a renamed asset
+
+> **The build layer reaches further than the file list above.** Renaming a compile definition or an asset leaves its users behind, and those users break at compile time or at runtime. The layer therefore also touches:
+>
+> - the C++ files that use a renamed compile definition — `LLOCR_HAVE_DJVU`, `LLOCR_SOURCE_DIR`, `LLOCR_MOCK_SERVER` and the other `LLOCR_*` definitions (14 files; without this the build fails, or `#ifdef LLOCR_HAVE_DJVU` silently disables DjVu);
+> - the files that reference a renamed asset — `resources/icons/gladocr.rc` points at the `.ico` (`gladocr.rc` → `gladocr.ico`), `src/app/I18n.cpp` loads `:/i18n/gladocr_ru.qm`, `src/main.cpp` builds the window icon from `:/icons/gladocr-%1.png`.
+>
+> Find them rather than guessing: `git grep -n 'LLOCR_\|llocr-' -- src tests` after the sweep, and fix every hit that names a renamed symbol or file.
 
 **Interfaces:**
 - Consumes: nothing (this is the first layer).
@@ -187,7 +196,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 & $ctest --test-dir build\win-msvc2022 -j 4
 ```
 
-Expected: the configure prints `GladOCR` as the project, the build produces `build\win-msvc2022\bin\gladocr.exe`, and ctest reports **100% tests passed, 0 tests failed out of 84**.
+Expected: the configure prints `GladOCR` as the project, the build produces `build\win-msvc2022\bin\gladocr.exe`, and ctest reports **76/84 passing — the same 8 failures as the pre-rename baseline**.
 
 - [ ] **Step 7: Check the formatting gate**
 
@@ -259,7 +268,7 @@ Expected: a short list — `src/main.cpp`, `src/config/SettingsStore.cpp`, `src/
 
 The same four commands as Task 1, Step 6.
 
-Expected: the build succeeds and ctest reports **100% tests passed, 0 tests failed out of 84**.
+Expected: the build succeeds and ctest reports **76/84 passing — the same 8 pre-existing failures as the baseline, no new one**.
 
 - [ ] **Step 4: Commit**
 
@@ -275,6 +284,7 @@ alias is left behind: the old spelling is gone from the sources."
 
 **Files:**
 - Modify: every `src/qml/**/*.qml`, `src/main.cpp`, `src/CMakeLists.txt`
+- Modify: **the test files that register QML types under the URI** — 21 files under `tests/`. They call `qmlRegisterSingletonInstance("LLocr", …)` / `qmlRegisterType(…, "LLocr", …)` and read the singletons back with `singletonInstance("LLocr", …)`. If the URI moves and they do not, the QML tests cannot resolve their types and fail.
 - Modify: `.github/workflows/ci.yml` (the stale qmllint path)
 
 **Interfaces:**
@@ -285,7 +295,8 @@ alias is left behind: the old spelling is gone from the sources."
 
 ```powershell
 $utf8 = New-Object System.Text.UTF8Encoding $false
-$files = @(git ls-files 'src/qml/*.qml') + @('src/main.cpp', 'src/CMakeLists.txt')
+$qmlTests = @(git grep -l '"LLocr"' -- tests | Where-Object { $_ -notmatch '\.md$' })
+$files = @(git ls-files 'src/qml/*.qml') + @('src/main.cpp', 'src/CMakeLists.txt') + $qmlTests
 foreach ($f in $files) {
     $t = [IO.File]::ReadAllText($f)
     $n = $t.Replace('LLocr', 'GladOCR')
@@ -293,7 +304,7 @@ foreach ($f in $files) {
 }
 ```
 
-Expected: every QML file now reads `import GladOCR`; `main.cpp` registers under `"GladOCR"` and loads `qrc:/qt/qml/GladOCR/Main.qml`; `src/CMakeLists.txt` declares `URI GladOCR`.
+Expected: every QML file now reads `import GladOCR`; the 21 test files register their types under `"GladOCR"`; `main.cpp` registers under `"GladOCR"` and loads `qrc:/qt/qml/GladOCR/Main.qml`; `src/CMakeLists.txt` declares `URI GladOCR`.
 
 - [ ] **Step 2: Fix the stale qmllint path in CI**
 
@@ -321,7 +332,7 @@ Expected: **no output**.
 
 The same four commands as Task 1, Step 6.
 
-Expected: the build succeeds and ctest reports **100% tests passed, 0 tests failed out of 84**. The QML tests load the module, so a wrong URI fails here.
+Expected: the build succeeds and ctest reports **76/84 passing — the same 8 pre-existing failures as the baseline, no new one**. The QML tests load the module, so a wrong URI fails here.
 
 - [ ] **Step 5: Run the qmllint gate**
 
@@ -348,6 +359,8 @@ since ADR 176."
 
 **Files:**
 - Modify: `src/main.cpp`, `src/config/SettingsStore.cpp`, `src/config/SecretStore_win.cpp`, `src/config/SecretStore_mac.cpp`, `src/config/SecretStore_linux.cpp`, `src/app/ProjectStore.h`, `src/app/ProjectStore.cpp`, `src/app/DjVuDocument.cpp`
+- Modify: **the C++ files whose user-visible text or diagnostics name the app** — `src/app/DocumentModel.cpp`, `src/runtime/ModelInstallTransaction.cpp`, `src/runtime/ModelRegistry.cpp`, `src/runtime/ModelRegistry.h`, `src/runtime/RuntimeController.cpp`, `src/runtime/RuntimeInstaller.cpp`, `src/runtime/ServerOwner.h`, `src/runtime/SingleInstanceGuard.cpp` («Another LLocr instance is already running», «Model registry is locked by another LLocr instance», …). They are brand text, and the brand moves in this layer.
+- Modify: **every file that still carries a `LLOCR_` runtime token** — `src/app/PageOrientation.cpp`, `src/models/OcrModel.cpp`, `tests/mock_llama_server.cpp`, `tests/test_archive_extractor.cpp`, `tests/test_ensure_connection.cpp`, `tests/test_llama_client.cpp`, `tests/test_ocr_models.cpp`, `tests/test_runtime_locator.cpp`, `tests/test_server_process.cpp`, `scripts/measure-memory.sh`, `scripts/measure-webengine-cost.sh`. The mock's knobs (`LLOCR_MOCK_MARKER`, `LLOCR_MOCK_ARGV_FILE`, `LLOCR_MOCK_VERSION_DELAY_MS`, `LLOCR_MOCK_REQUIRE_BEARER`, `LLOCR_MOCK_SYSTEMONE_PROB`, `LLOCR_MOCK_CHAT_REDIRECT`, `LLOCR_MOCK_CHAT_HUGE_BODY`) are read by the mock and written by the tests: **both sides must move in the same layer**, or the knobs stop reaching the server.
 - Modify: `src/qml/Main.qml`, `src/qml/Setup/StepIntro.qml`, `src/qml/Setup/StepWelcome.qml`
 - Modify: `resources/i18n/gladocr_ru.ts`, `resources/profiles/models/*.json` (8 files)
 - Modify: `tests/test_app_import.cpp`, `tests/test_project_store.cpp`, `tests/testsettings.h`, `tests/test_connection_probe.cpp`, `tests/mock_llama_server.cpp`, `tests/test_launch_config.cpp`, `tests/test_layout.cpp`, `tests/test_decision_model.cpp`
@@ -371,6 +384,16 @@ $files = @(
     'src/app/ProjectStore.h'
     'src/app/ProjectStore.cpp'
     'src/app/DjVuDocument.cpp'
+    'src/app/DocumentModel.cpp'
+    'src/app/PageOrientation.cpp'
+    'src/models/OcrModel.cpp'
+    'src/runtime/ModelInstallTransaction.cpp'
+    'src/runtime/ModelRegistry.cpp'
+    'src/runtime/ModelRegistry.h'
+    'src/runtime/RuntimeController.cpp'
+    'src/runtime/RuntimeInstaller.cpp'
+    'src/runtime/ServerOwner.h'
+    'src/runtime/SingleInstanceGuard.cpp'
     'src/qml/Main.qml'
     'src/qml/Setup/StepIntro.qml'
     'src/qml/Setup/StepWelcome.qml'
@@ -383,13 +406,19 @@ $files = @(
     'tests/test_launch_config.cpp'
     'tests/test_layout.cpp'
     'tests/test_decision_model.cpp'
+    'tests/test_archive_extractor.cpp'
+    'tests/test_ensure_connection.cpp'
+    'tests/test_llama_client.cpp'
+    'tests/test_ocr_models.cpp'
+    'tests/test_runtime_locator.cpp'
+    'tests/test_server_process.cpp'
     'scripts/reset-settings-windows.bat'
     'scripts/reset-settings-macos.sh'
     'scripts/reset-settings-linux.sh'
     'scripts/macos-dev-sign.sh'
     'scripts/measure-memory.sh'
-    'scripts/run-macos.sh'
     'scripts/measure-webengine-cost.sh'
+    'scripts/run-macos.sh'
     'scripts/fetch-vditor-dist.sh'
     'OCRtest/decision_models/score_pairs.py'
     'OCRtest/decision_models/thresholds.py'
@@ -469,11 +498,19 @@ Select-String -Path 'src/main.cpp','src/config/SettingsStore.cpp','src/config/Se
 
 Expected: **no output** — the identity carries the new name only.
 
+Then check the whole tree, not just the files the list names:
+
+```powershell
+git grep -n -i 'llocr' -- src tests resources scripts OCRtest
+```
+
+Expected: **no output**. Every `LLOCR_` token, every `llocr` token and every `LLocr` token in the code, the shipped data and the scripts is gone; what remains is the identity layer's own names.
+
 - [ ] **Step 5: Configure, build and test**
 
 The same four commands as Task 1, Step 6.
 
-Expected: the build succeeds and ctest reports **100% tests passed, 0 tests failed out of 84**. The settings-store test, the secret-store test and the project-store test are the ones that cover this layer.
+Expected: the build succeeds and ctest reports **76/84 passing — the same 8 pre-existing failures as the baseline, no new one**. The settings-store test, the secret-store test and the project-store test are the ones that cover this layer.
 
 - [ ] **Step 6: Check the translation catalog**
 
@@ -657,7 +694,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 & $ctest --test-dir build\win-msvc2022 -j 4
 ```
 
-Expected: the build succeeds and ctest reports **100% tests passed, 0 tests failed out of 84**. The build tree is reusable from here on.
+Expected: the build succeeds and ctest reports **76/84 passing — the same 8 pre-existing failures as the baseline, no new one**. The build tree is reusable from here on.
 
 - [ ] **Step 5: Push the rename**
 
