@@ -160,17 +160,17 @@ void TestLaunchTabQml::initTestCase()
     m_uiController = std::make_unique<FakeUiController>();
     m_settings = std::make_unique<SettingsStore>();
 
-    // The tab reaches for these through `import LLocr`. The module is
+    // The tab reaches for these through `import GladOCR`. The module is
     // registered by hand here (the app does the same in main.cpp), because
     // the QML module itself is compiled into the executable, not into a
     // library a test could link.
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", m_settings.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Runtime", m_runtime.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "LaunchProfiles", m_launchProfiles.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settings.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", m_runtime.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "LaunchProfiles", m_launchProfiles.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     // The module's own singletons, read from the source tree.
-    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "LLocr", 1, 0, name); };
+    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "GladOCR", 1, 0, name); };
     registerSingleton("BlockNames");
     registerSingleton("PageStatus");
     registerSingleton("RoleProfiles");
@@ -183,10 +183,10 @@ void TestLaunchTabQml::initTestCase()
             m_warnings.append(error.toString());
     });
 
-    // Common/*.qml read Theme without importing LLocr (module-wide visibility
+    // Common/*.qml read Theme without importing GladOCR (module-wide visibility
     // inside the app); a context property covers them when the tab is loaded
     // from disk.
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 }

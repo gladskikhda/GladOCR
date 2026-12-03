@@ -119,5 +119,5 @@ jobs:
             echo "qmllint not available on this runner — skipped" >&2
             exit 0
           fi
-          find resources/qml -name '*.qml' | sort > /tmp/gladocr-qml-files.txt
+          find src/qml -name '*.qml' | sort > /tmp/gladocr-qml-files.txt
           xargs "$QMLLINT" --max-warnings 0 -I build-ci/src < /tmp/gladocr-qml-files.txt

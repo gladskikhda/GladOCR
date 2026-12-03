@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 import "../Common"
 
 // The manual choice of a version: a quiet button that opens the list of the

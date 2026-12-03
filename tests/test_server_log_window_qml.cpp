@@ -81,11 +81,11 @@ void TestServerLogWindowQml::initTestCase()
     m_log = std::make_unique<RuntimeLog>(*m_settings);
     m_uiController = std::make_unique<FakeUiController>();
 
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RuntimeLog", m_log.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeLog", m_log.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     // The QML module of the app (qt_add_qml_module) turns every file into a
-    // type of the LLocr module. The window is loaded from the source tree
+    // type of the GladOCR module. The window is loaded from the source tree
     // here, so the same types are registered by hand — otherwise the
     // components it uses (LLOLabel, LLOButton, …) would not resolve.
     registerModuleTypes();
@@ -96,10 +96,10 @@ void TestServerLogWindowQml::initTestCase()
             m_warnings.append(error.toString());
     });
 
-    // Common/*.qml read Theme without importing LLocr (module-wide visibility
+    // Common/*.qml read Theme without importing GladOCR (module-wide visibility
     // inside the app); a context property covers them when the window is
     // loaded from disk.
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 }
@@ -115,9 +115,9 @@ void TestServerLogWindowQml::registerModuleTypes()
         const bool singleton = head.contains("pragma Singleton");
         const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
         else
-            qmlRegisterType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
     };
 
     const QFileInfoList entries = root.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);

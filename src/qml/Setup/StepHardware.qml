@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 import "../Common"
 
 // The wizard's hardware step (ADR 170): the detected GPU/memory, the runtime

@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 import "../Common"
 
 // One window for every setting (ADR 297): the sections on the left, the

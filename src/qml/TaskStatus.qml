@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQuick
 
-import LLocr
+import GladOCR
 
 QtObject {
     // One line, one task: the busiest active stage wins, the last status

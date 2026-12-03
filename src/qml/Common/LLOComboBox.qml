@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-import LLocr
+import GladOCR
 
 // The flat dropdown. The Fusion default paints a 3D button panel and a
 // shadowed popup — the app's surfaces are flat, so the control keeps the

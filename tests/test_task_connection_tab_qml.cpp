@@ -97,11 +97,11 @@ void TestTaskConnectionTabQml::initTestCase()
     m_uiController = std::make_unique<FakeUiController>();
     m_settings = std::make_unique<SettingsStore>();
 
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", m_settings.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settings.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     // The module's own singletons, read from the source tree.
-    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "LLocr", 1, 0, name); };
+    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "GladOCR", 1, 0, name); };
     registerSingleton("Theme");
 
     registerModuleTypes();
@@ -112,7 +112,7 @@ void TestTaskConnectionTabQml::initTestCase()
             m_warnings.append(error.toString());
     });
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 
@@ -145,9 +145,9 @@ void TestTaskConnectionTabQml::registerModuleTypes()
         const bool singleton = head.contains("pragma Singleton");
         const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
         else
-            qmlRegisterType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
     };
 
     const QFileInfoList entries = root.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);

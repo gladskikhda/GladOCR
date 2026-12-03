@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 
 // Language and theme pickers. Both the Interface settings tab and the wizard's
 // first step show exactly these, and both apply the pick immediately — there

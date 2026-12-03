@@ -73,19 +73,19 @@ void TestPanelMenusQml::initTestCase()
 
     m_settings = std::make_unique<SettingsStore>();
     m_uiController = std::make_unique<UiController>(*m_settings);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
     // The preview panel holds the markdown editor, which talks over the web
     // bridge — the type must exist for the panel to load at all.
-    qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
+    qmlRegisterType<gladocr::EditorBridge>("GladOCR", 1, 0, "EditorBridge");
 
     // The theme, the page status and the controller double are loaded from
     // the source tree, under the module the app uses.
     const auto registerFile = [](const QString &path, const char *name, bool singleton) {
         const QUrl url = QUrl::fromLocalFile(path);
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, name);
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
         else
-            qmlRegisterType(url, "LLocr", 1, 0, name);
+            qmlRegisterType(url, "GladOCR", 1, 0, name);
     };
     registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
     registerFile(m_qmlRoot + QStringLiteral("/PageStatus.qml"), "PageStatus", true);
@@ -242,7 +242,7 @@ void TestPanelMenusQml::theThreeMenusShareOneHeight()
     const std::unique_ptr<QObject> page = loadInline(QStringLiteral(R"(
 import QtQuick
 import QtQuick.Layouts
-import LLocr
+import GladOCR
 
 ColumnLayout {
     PageToolBar {
@@ -269,7 +269,7 @@ ColumnLayout {
     // The shared height is the theme's one — the menus do not keep their own.
     const std::unique_ptr<QObject> theme = loadInline(QStringLiteral(R"(
 import QtQuick
-import LLocr
+import GladOCR
 
 QtObject {
     property int menuHeight: Theme.panelMenuHeight
@@ -310,7 +310,7 @@ void TestPanelMenusQml::theZoomStandsInTheToolbar()
     const std::unique_ptr<QObject> page = loadInline(QStringLiteral(R"(
 import QtQuick
 import QtQuick.Layouts
-import LLocr
+import GladOCR
 
 ColumnLayout {
     PageToolBar {

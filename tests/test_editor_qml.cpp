@@ -81,11 +81,11 @@ void TestEditorQml::initTestCase()
 
     // The wrapper instantiates its own bridge (no engine-wide singleton): a
     // bare type name inside registeredObjects does not resolve to an object.
-    qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", &m_uiController);
+    qmlRegisterType<gladocr::EditorBridge>("GladOCR", 1, 0, "EditorBridge");
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &m_uiController);
 
     const QString qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
-    qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")), "LLocr", 1, 0, "Theme");
+    qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")), "GladOCR", 1, 0, "Theme");
 
     g_messages = &m_messages;
     qInstallMessageHandler(collectingHandler);

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import LLocr
+import GladOCR
 import "../Common"
 
 // The interface settings apply at once — the theme must be seen while it is

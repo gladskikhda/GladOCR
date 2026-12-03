@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 import "../Common"
 
 // The external server: the one shared connection of the external tasks

@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 import "../Common"
 
 // The connection of one task: its endpoint, its key and its model alias.

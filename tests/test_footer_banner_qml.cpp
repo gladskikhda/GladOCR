@@ -288,7 +288,7 @@ void TestFooterBannerQml::initTestCase()
 
     m_settings = std::make_unique<SettingsStore>();
     m_uiController = std::make_unique<UiController>(*m_settings);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     m_log = std::make_unique<FakeLog>();
     m_controller = std::make_unique<FakeController>();
@@ -296,19 +296,19 @@ void TestFooterBannerQml::initTestCase()
     m_settingsDouble = std::make_unique<FakeSettings>();
     m_taskStatus = std::make_unique<FakeTaskStatus>();
 
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Log", m_log.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Controller", m_controller.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Runtime", m_runtime.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", m_settingsDouble.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "TaskStatus", m_taskStatus.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Log", m_log.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Controller", m_controller.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", m_runtime.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settingsDouble.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "TaskStatus", m_taskStatus.get());
 
     const QUrl themeUrl = QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Theme.qml"));
-    qmlRegisterSingletonType(themeUrl, "LLocr", 1, 0, "Theme");
+    qmlRegisterSingletonType(themeUrl, "GladOCR", 1, 0, "Theme");
 
     // The footer names the task the server serves, and the names live in the
     // RoleProfiles singleton.
     const QUrl roleProfilesUrl = QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/RoleProfiles.qml"));
-    qmlRegisterSingletonType(roleProfilesUrl, "LLocr", 1, 0, "RoleProfiles");
+    qmlRegisterSingletonType(roleProfilesUrl, "GladOCR", 1, 0, "RoleProfiles");
 
     m_engine = std::make_unique<QQmlEngine>();
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
@@ -388,7 +388,7 @@ void TestFooterBannerQml::click(QQuickItem *button)
 
 qreal TestFooterBannerQml::spacing() const
 {
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     return theme ? theme->property("spacing").toReal() : 8.0;
 }
 

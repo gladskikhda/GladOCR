@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
-import LLocr
+import GladOCR
 
 import "Common"
 import "MainWindow"
@@ -193,7 +193,7 @@ ApplicationWindow {
         id: openProjectDialog
         title: qsTr("Open project")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("LLocr project (*.llocr)")]
+        nameFilters: [qsTr("GladOCR project (*.llocr)")]
         onAccepted: Controller.openProject(selectedFile)
     }
 
@@ -202,7 +202,7 @@ ApplicationWindow {
         title: qsTr("Save project")
         fileMode: FileDialog.SaveFile
         defaultSuffix: "llocr"
-        nameFilters: [qsTr("LLocr project (*.llocr)")]
+        nameFilters: [qsTr("GladOCR project (*.llocr)")]
         onAccepted: Controller.saveProject(selectedFile)
     }
 

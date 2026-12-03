@@ -122,9 +122,9 @@ void TestBlockPanelQml::initTestCase()
     const auto registerFile = [](const QString &path, const char *name, bool singleton) {
         const QUrl url = QUrl::fromLocalFile(path);
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, name);
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
         else
-            qmlRegisterType(url, "LLocr", 1, 0, name);
+            qmlRegisterType(url, "GladOCR", 1, 0, name);
     };
     registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
     registerFile(m_qmlRoot + QStringLiteral("/BlockNames.qml"), "BlockNames", true);
@@ -143,7 +143,7 @@ void TestBlockPanelQml::initTestCase()
     m_window->resize(700, 320);
     m_window->show();
 
-    m_controller = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Controller"));
+    m_controller = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Controller"));
     QVERIFY(m_controller);
 }
 
@@ -671,7 +671,7 @@ void TestBlockPanelQml::theStatusFollowsTheVerdict()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
 
     QCOMPARE(panel->property("stateColor").value<QColor>(), theme->property("success").value<QColor>());
@@ -705,7 +705,7 @@ void TestBlockPanelQml::theStatusFollowsTheEffectiveLayer()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
 
     // The block points at the correction, and the correction exists: the
@@ -737,7 +737,7 @@ void TestBlockPanelQml::theReviewAnswerDamagesTheBlock()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
 
     QCOMPARE(panel->property("statusWord").toString(), QStringLiteral("Damaged"));
@@ -858,7 +858,7 @@ void TestBlockPanelQml::theScoreStandsWithItsLayer()
     QVERIFY(original);
     QCOMPARE(original->property("scoreText").toString(), QStringLiteral("90%"));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     QCOMPARE(original->property("scoreColor").value<QColor>(), theme->property("success").value<QColor>());
 
@@ -998,7 +998,7 @@ void TestBlockPanelQml::theHeaderKnowsItsWidth()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     const qreal slack = theme->property("spacingSmall").toInt();
 

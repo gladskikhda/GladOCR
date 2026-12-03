@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import LLocr
+import GladOCR
 
 // One switch for the whole app: a compact row of exclusive segments where
 // the active one is the filled one, so "what am I looking at" reads at a

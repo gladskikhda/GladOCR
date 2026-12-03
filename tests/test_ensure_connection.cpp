@@ -838,7 +838,7 @@ private slots:
     // cold cache. It must not run on the GUI thread: a timer has to keep firing
     // while the resolve is in flight, or the window is frozen (ADR 105).
     // The llama-server owner record is finally read back: a server left running
-    // by a previous LLocr run must be detected (ADR 107) and terminable, while
+    // by a previous GladOCR run must be detected (ADR 107) and terminable, while
     // a dead pid or a recycled one must be left alone.
     void orphanedServerIsDetectedAndCanBeTerminated()
     {

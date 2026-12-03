@@ -64,11 +64,11 @@ void TestPageStatusQml::initTestCase()
     QVERIFY(!m_qmlRoot.isEmpty());
 
     m_uiController = std::make_unique<FakeUiController>();
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     const auto registerFile = [](const QString &path, const char *name) {
         const QUrl url = QUrl::fromLocalFile(path);
-        qmlRegisterSingletonType(url, "LLocr", 1, 0, name);
+        qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
     };
     registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme");
     registerFile(m_qmlRoot + QStringLiteral("/PageStatus.qml"), "PageStatus");
@@ -79,9 +79,9 @@ void TestPageStatusQml::initTestCase()
             m_warnings.append(error.toString());
     });
 
-    m_status = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("PageStatus"));
+    m_status = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("PageStatus"));
     QVERIFY(m_status);
-    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(m_theme);
 }
 

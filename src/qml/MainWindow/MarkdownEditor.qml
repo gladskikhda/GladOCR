@@ -4,7 +4,7 @@ import QtQuick
 import QtWebChannel
 import QtWebEngine
 
-import LLocr
+import GladOCR
 import "../Common"
 
 Item {

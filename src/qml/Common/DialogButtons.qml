@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 
 // The footer of a confirmation dialog: the cancel and the primary action on
 // the right, the same order and the same emphasis as the window footers.

@@ -65,16 +65,16 @@ void TestSegmentedControlQml::initTestCase()
 
     m_settings = std::make_unique<SettingsStore>();
     m_uiController = std::make_unique<UiController>(*m_settings);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     // The switch, its icon and the theme it paints itself with are loaded
     // from the source tree, under the module the app uses.
     const auto registerFile = [](const QString &path, const char *name, bool singleton) {
         const QUrl url = QUrl::fromLocalFile(path);
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, name);
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
         else
-            qmlRegisterType(url, "LLocr", 1, 0, name);
+            qmlRegisterType(url, "GladOCR", 1, 0, name);
     };
     registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
     registerFile(m_qmlRoot + QStringLiteral("/Common/Icon.qml"), "Icon", false);
@@ -211,7 +211,7 @@ void TestSegmentedControlQml::theBindingToTheStoredValueSurvivesAClick()
 {
     const std::unique_ptr<QObject> control = loadInline(QStringLiteral(R"(
 import QtQuick
-import LLocr
+import GladOCR
 
 SegmentedControl {
     id: sw

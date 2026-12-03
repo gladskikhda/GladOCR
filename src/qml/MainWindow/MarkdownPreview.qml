@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtWebEngine
 
-import LLocr
+import GladOCR
 import "../Common"
 
 Item {

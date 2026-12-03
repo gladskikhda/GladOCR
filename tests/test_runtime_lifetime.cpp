@@ -55,10 +55,10 @@ private slots:
         RuntimeController runtime(settings, launchProfiles);
 
         QQmlEngine engine;
-        qmlRegisterSingletonInstance("LLocr", 1, 0, "Runtime", &runtime);
+        qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", &runtime);
 
         QQmlComponent component(&engine);
-        component.setData(QByteArray("import LLocr 1.0\n"
+        component.setData(QByteArray("import GladOCR 1.0\n"
                                      "import QtQml 2.0\n"
                                      "QtObject { property var rt: Runtime }\n"),
                           QUrl(QStringLiteral("qrc:/test/instance.qml")));

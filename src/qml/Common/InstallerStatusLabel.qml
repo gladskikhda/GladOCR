@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 
 LLOLabel {
     id: root

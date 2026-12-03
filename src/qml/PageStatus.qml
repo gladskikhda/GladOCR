@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQuick
 
-import LLocr
+import GladOCR
 
 QtObject {
     // The page status (ADR 338): one vocabulary with the block. The

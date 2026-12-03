@@ -3406,25 +3406,25 @@ private slots:
         QVERIFY(controller.hasResult());
         const QString recognized = controller.resultText();
 
-        qmlRegisterSingletonInstance("LLocr", 1, 0, "Controller", &controller);
-        qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", m_settings.get());
+        qmlRegisterSingletonInstance("GladOCR", 1, 0, "Controller", &controller);
+        qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settings.get());
         gladocr::UiController uiController(*m_settings);
-        qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", &uiController);
+        qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &uiController);
         // The WYSIWYG tab instantiates its bridge (main.cpp registers the
         // type; this engine has no main.cpp registration cascade).
-        qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
+        qmlRegisterType<gladocr::EditorBridge>("GladOCR", 1, 0, "EditorBridge");
         // A disk-loaded WorkPanel.qml reaches the QML singletons through the
-        // LLocr module; the engine here has no main.cpp registration cascade,
+        // GladOCR module; the engine here has no main.cpp registration cascade,
         // so the five module singletons are registered from their source files.
         const QString qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
-        const auto registerSingleton = [&qmlRoot](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/%1.qml").arg(name)), "LLocr", 1, 0, name); };
+        const auto registerSingleton = [&qmlRoot](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/%1.qml").arg(name)), "GladOCR", 1, 0, name); };
         registerSingleton("BlockNames");
         registerSingleton("PageStatus");
         registerSingleton("RoleProfiles");
         registerSingleton("TaskStatus");
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
-        // Common/*.qml read Theme without importing LLocr (module-wide
+        // Common/*.qml read Theme without importing GladOCR (module-wide
         // visibility inside the app); a context property covers them when the
         // panel is loaded from disk.
         QQmlComponent themeComponent(&engine, QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")));

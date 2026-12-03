@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQuick
 
-import LLocr
+import GladOCR
 
 QtObject {
     readonly property bool dark: UiController.dark

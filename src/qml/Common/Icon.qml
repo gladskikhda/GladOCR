@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 
-import LLocr
+import GladOCR
 
 // Monochrome SVG glyph from qrc:/icons/ui/<name>.svg, colorized at runtime so
 // one asset set serves both themes. The assets ship with a white stroke: the

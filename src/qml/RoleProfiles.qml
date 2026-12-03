@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQml
 
-import LLocr
+import GladOCR
 
 // Task-keyed dispatch for the four model tasks ("blockRecognition",
 // "decision", "layout", "fix"): every task-conditional binding goes through

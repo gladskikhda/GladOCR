@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 
 // A button with a Lucide glyph before its caption; the highlight turns the
 // caption into the warm accent (the «Исправить» badge). In stop mode the

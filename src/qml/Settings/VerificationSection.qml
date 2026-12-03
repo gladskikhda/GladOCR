@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import LLocr
+import GladOCR
 
 // The block types are edited in the live model and are written to the user
 // file on save; the session-start state is the undo for them.

@@ -125,8 +125,8 @@ void TestPreviewPage::theWrapperPushesTheMarkdownAndTheTheme()
 {
     const QString qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
     QVERIFY(!qmlRoot.isEmpty());
-    qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")), "LLocr", 1, 0, "Theme");
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", &m_uiController);
+    qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")), "GladOCR", 1, 0, "Theme");
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &m_uiController);
 
     QQmlEngine engine;
     QQmlComponent component(&engine, QUrl::fromLocalFile(qmlRoot + QStringLiteral("/MainWindow/MarkdownPreview.qml")));

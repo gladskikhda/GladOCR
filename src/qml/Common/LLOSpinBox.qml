@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-import LLocr
+import GladOCR
 
 // The flat number field. The Fusion default paints a 3D panel with its own
 // arrows; the app's surfaces are flat, so the control keeps the Fusion

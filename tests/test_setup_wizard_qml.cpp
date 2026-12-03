@@ -380,25 +380,25 @@ void TestSetupWizardQml::initTestCase()
     m_uiController = std::make_unique<UiController>(*m_settings);
     m_i18n = std::make_unique<I18n>(*m_settings);
 
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", m_settings.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "ModelInstaller", m_modelInstaller.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RuntimeInstaller", m_runtimeInstaller.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Runtime", m_runtime.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "SelfTest", m_selfTest.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "HardwareInfo", m_hardwareInfo.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "I18n", m_i18n.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settings.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "ModelInstaller", m_modelInstaller.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeInstaller", m_runtimeInstaller.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", m_runtime.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "SelfTest", m_selfTest.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "HardwareInfo", m_hardwareInfo.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "I18n", m_i18n.get());
 
     // The profile stores are not part of this test: one empty stand-in answers
     // for all of them.
     m_profiles = std::make_unique<FakeProfilesStore>();
     m_launchProfiles = std::make_unique<FakeProfilesStore>();
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "LaunchProfiles", m_launchProfiles.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "LaunchProfiles", m_launchProfiles.get());
     for (const char *name : {"RequestProfilesBlock", "RequestProfilesDecision", "RequestProfilesLayout", "RequestProfilesFix"})
-        qmlRegisterSingletonInstance("LLocr", 1, 0, name, m_profiles.get());
+        qmlRegisterSingletonInstance("GladOCR", 1, 0, name, m_profiles.get());
 
     // The module's own singletons, read from the source tree.
-    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "LLocr", 1, 0, name); };
+    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "GladOCR", 1, 0, name); };
     registerSingleton("BlockNames");
     registerSingleton("PageStatus");
     registerSingleton("RoleProfiles");
@@ -414,8 +414,8 @@ void TestSetupWizardQml::initTestCase()
     });
 
     // The steps are loaded from the source tree, so the Common components they
-    // use read Theme without importing LLocr: a context property covers them.
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    // use read Theme without importing GladOCR: a context property covers them.
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 
@@ -439,9 +439,9 @@ void TestSetupWizardQml::registerModuleTypes()
         const bool singleton = head.contains("pragma Singleton");
         const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
         else
-            qmlRegisterType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
     };
 
     const QFileInfoList entries = root.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);

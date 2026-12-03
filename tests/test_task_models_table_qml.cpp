@@ -293,22 +293,22 @@ void TestTaskModelsTableQml::initTestCase()
     m_uiController = std::make_unique<FakeUiController>();
     m_settings = std::make_unique<SettingsStore>();
 
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", m_settings.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "ModelInstaller", m_modelInstaller.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Runtime", m_runtime.get());
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settings.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "ModelInstaller", m_modelInstaller.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", m_runtime.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     // The gear popup's parameter tables ask the profile stores for their
     // draft; the stores are not part of this test, so one empty stand-in
     // answers for all of them.
     m_profiles = std::make_unique<FakeProfilesStore>();
     m_launchProfiles = std::make_unique<FakeProfilesStore>();
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "LaunchProfiles", m_launchProfiles.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "LaunchProfiles", m_launchProfiles.get());
     for (const char *name : {"RequestProfilesBlock", "RequestProfilesDecision", "RequestProfilesLayout", "RequestProfilesFix"})
-        qmlRegisterSingletonInstance("LLocr", 1, 0, name, m_profiles.get());
+        qmlRegisterSingletonInstance("GladOCR", 1, 0, name, m_profiles.get());
 
     // The module's own singletons, read from the source tree.
-    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "LLocr", 1, 0, name); };
+    const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "GladOCR", 1, 0, name); };
     registerSingleton("BlockNames");
     registerSingleton("PageStatus");
     registerSingleton("RoleProfiles");
@@ -316,7 +316,7 @@ void TestTaskModelsTableQml::initTestCase()
     registerSingleton("Theme");
 
     // The QML module of the app (qt_add_qml_module) turns every file into a
-    // type of the LLocr module. The table is loaded from the source tree here,
+    // type of the GladOCR module. The table is loaded from the source tree here,
     // so the same types are registered by hand — otherwise the components it
     // uses (LLOLabel, LaunchTab, …) would not resolve.
     registerModuleTypes();
@@ -327,10 +327,10 @@ void TestTaskModelsTableQml::initTestCase()
             m_warnings.append(error.toString());
     });
 
-    // Common/*.qml read Theme without importing LLocr (module-wide visibility
+    // Common/*.qml read Theme without importing GladOCR (module-wide visibility
     // inside the app); a context property covers them when the table is
     // loaded from disk.
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 
@@ -350,9 +350,9 @@ void TestTaskModelsTableQml::registerModuleTypes()
         const bool singleton = head.contains("pragma Singleton");
         const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
         else
-            qmlRegisterType(url, "LLocr", 1, 0, info.completeBaseName().toLatin1().constData());
+            qmlRegisterType(url, "GladOCR", 1, 0, info.completeBaseName().toLatin1().constData());
     };
 
     const QFileInfoList entries = root.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
@@ -527,7 +527,7 @@ void TestTaskModelsTableQml::theTableLoadsWithoutWarnings()
 
 void TestTaskModelsTableQml::theTaskTextsKeepTheirTranslationContext()
 {
-    auto *roles = m_engine->singletonInstance<QObject *>(QStringLiteral("LLocr"), QStringLiteral("RoleProfiles"));
+    auto *roles = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("RoleProfiles"));
     QVERIFY(roles);
 
     ContextSpy spy;

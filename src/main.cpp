@@ -92,11 +92,11 @@ void connectShutdownHandlers(QGuiApplication &app,
 
 void setupQmlEngine(QQmlApplicationEngine &engine, gladocr::AppController &appController, gladocr::UiController &uiController)
 {
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Controller", &appController);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", &uiController);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Controller", &appController);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &uiController);
     // The editor wrapper instantiates its bridge per view; a bare type name
     // inside WebChannel.registeredObjects resolves to null.
-    qmlRegisterType<gladocr::EditorBridge>("LLocr", 1, 0, "EditorBridge");
+    qmlRegisterType<gladocr::EditorBridge>("GladOCR", 1, 0, "EditorBridge");
 
     engine.addImageProvider(QStringLiteral("ocr"), new gladocr::OcrImageProvider(&appController));
 }
@@ -114,63 +114,63 @@ int main(int argc, char *argv[])
     applyVisualStyle(app);
 
     gladocr::SettingsStore settingsStore;
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Settings", &settingsStore);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", &settingsStore);
 
     gladocr::I18n i18n(settingsStore);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "I18n", &i18n);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "I18n", &i18n);
 
     const QList<gladocr::ModelProfiles::Profile> modelProfiles = gladocr::ModelProfiles::instance();
 
     gladocr::RequestProfileStore requestProfilesBlock(settingsStore, gladocr::ConnectionRole::BlockRecognition);
     requestProfilesBlock.setModelProfiles(modelProfiles);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesBlock", &requestProfilesBlock);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RequestProfilesBlock", &requestProfilesBlock);
 
     gladocr::RequestProfileStore requestProfilesDecision(settingsStore, gladocr::ConnectionRole::Decision);
     requestProfilesDecision.setModelProfiles(modelProfiles);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesDecision", &requestProfilesDecision);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RequestProfilesDecision", &requestProfilesDecision);
 
     gladocr::RequestProfileStore requestProfilesLayout(settingsStore, gladocr::ConnectionRole::Layout);
     requestProfilesLayout.setModelProfiles(modelProfiles);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesLayout", &requestProfilesLayout);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RequestProfilesLayout", &requestProfilesLayout);
 
     gladocr::RequestProfileStore requestProfilesFix(settingsStore, gladocr::ConnectionRole::Fix);
     requestProfilesFix.setModelProfiles(modelProfiles);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RequestProfilesFix", &requestProfilesFix);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RequestProfilesFix", &requestProfilesFix);
 
     gladocr::VerificationPromptStore verificationPrompts(settingsStore);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Verification", &verificationPrompts);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Verification", &verificationPrompts);
 
     gladocr::LaunchProfileStore launchProfiles(settingsStore);
     launchProfiles.setModelProfiles(modelProfiles);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "LaunchProfiles", &launchProfiles);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "LaunchProfiles", &launchProfiles);
 
     gladocr::InstalledState installedState(settingsStore);
 
     // Loggers outlive their owners by construction: declared first so the
     // owners' teardown cannot touch a dead log target.
     gladocr::RuntimeLog runtimeLog(settingsStore);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RuntimeLog", &runtimeLog);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeLog", &runtimeLog);
 
     gladocr::RuntimeController runtimeController(settingsStore, launchProfiles, &installedState);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Runtime", &runtimeController);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", &runtimeController);
     runtimeController.setLogTarget(&runtimeLog);
 
     // The settings ask the server whether it answers: the check belongs to
     // the runtime layer, so the UI does not touch the network itself.
     gladocr::ConnectionProbe connectionProbe(settingsStore);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "ConnectionProbe", &connectionProbe);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "ConnectionProbe", &connectionProbe);
 
     gladocr::SelfTestController selfTestController(settingsStore, runtimeController, requestProfilesBlock);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "SelfTest", &selfTestController);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "SelfTest", &selfTestController);
 
     gladocr::RuntimeInstaller runtimeInstaller(settingsStore, installedState);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "RuntimeInstaller", &runtimeInstaller);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeInstaller", &runtimeInstaller);
 
     gladocr::HardwareInfo hardwareInfo;
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "HardwareInfo", &hardwareInfo);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "HardwareInfo", &hardwareInfo);
 
     gladocr::ModelInstaller modelInstaller(settingsStore, runtimeController, installedState);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "ModelInstaller", &modelInstaller);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "ModelInstaller", &modelInstaller);
 
     gladocr::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
     prepareRuntimeDirectories(runtimePaths);
@@ -188,7 +188,7 @@ int main(int argc, char *argv[])
     gladocr::ProblemLog problemLog;
     gladocr::AppController appController(settingsStore, runtimeController, requestProfilesBlock, requestProfilesLayout, requestProfilesFix, verificationPrompts);
     appController.setProblemLog(&problemLog);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "Log", &problemLog);
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "Log", &problemLog);
     gladocr::UiController uiController(settingsStore);
 
     QQmlApplicationEngine engine;
@@ -212,7 +212,7 @@ int main(int argc, char *argv[])
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, []() { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
 
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/LLocr/Main.qml")));
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/GladOCR/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return -1;
 

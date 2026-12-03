@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-import LLocr
+import GladOCR
 
 // The radio button in the app's theme: a flat ring with a dot, the twin of
 // the square of the checkbox.

@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-import LLocr
+import GladOCR
 import "../Common"
 
 // The section list on the left of the settings window (ADR 297). The window

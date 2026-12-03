@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 
 import "../Common"
 
@@ -102,7 +102,7 @@ Item {
 
     function toggleToolTipText() {
         if (Runtime.lockedOut)
-            return qsTr("The local runtime is owned by another LLocr instance.")
+            return qsTr("The local runtime is owned by another GladOCR instance.")
         if (root.serverActive)
             return qsTr("Stop the managed llama-server and unload the model.")
         if (!Runtime.configValid)

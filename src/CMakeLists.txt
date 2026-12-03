@@ -566,7 +566,7 @@ target_compile_definitions(gladocr PRIVATE
 
 # The QML tree is a real module: the file list is globbed, so a new .qml file
 # no longer has to be added by hand, and qmllint/qmlcachegen can resolve the
-# module. Files land as qrc:/qt/qml/LLocr/… (main.cpp loads that URL). The
+# module. Files land as qrc:/qt/qml/GladOCR/… (main.cpp loads that URL). The
 # C++ singletons are still registered by hand in main.cpp
 # (qmlRegisterSingletonInstance); the QML API is unchanged either way.
 #
@@ -605,7 +605,7 @@ foreach(_singleton Theme.qml BlockNames.qml RoleProfiles.qml PageStatus.qml Bloc
 endforeach()
 
 qt_add_qml_module(gladocr
-    URI LLocr
+    URI GladOCR
     VERSION 1.0
     QML_FILES ${GLADOCR_QML_FILES}
     QML_FILES

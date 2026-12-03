@@ -52,14 +52,14 @@ void TestSettingsNavQml::initTestCase()
 
     m_settings = std::make_unique<SettingsStore>();
     m_uiController = std::make_unique<UiController>(*m_settings);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     const auto registerFile = [](const QString &path, const char *name, bool singleton) {
         const QUrl url = QUrl::fromLocalFile(path);
         if (singleton)
-            qmlRegisterSingletonType(url, "LLocr", 1, 0, name);
+            qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
         else
-            qmlRegisterType(url, "LLocr", 1, 0, name);
+            qmlRegisterType(url, "GladOCR", 1, 0, name);
     };
     registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
     registerFile(m_qmlRoot + QStringLiteral("/Common/Icon.qml"), "Icon", false);

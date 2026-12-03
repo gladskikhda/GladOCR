@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 
 // A key that lives in the OS secret store. The stored key is never shown
 // back: the field carries a mask and takes a new one. The mask is the

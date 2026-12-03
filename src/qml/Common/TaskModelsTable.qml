@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import LLocr
+import GladOCR
 
 // The task rows shared by the Models window (ADR 168) and the setup
 // wizard's hardware step (ADR 170): task | runtime ▾ | model ▾ | quant ▾ |

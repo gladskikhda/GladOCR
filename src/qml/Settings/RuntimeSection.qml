@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-import LLocr
+import GladOCR
 
 // The runtime section mixes a draft (the timeouts, the endpoint) with live
 // writes (the backend, the release): the live ones are restored from the

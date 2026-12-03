@@ -56,11 +56,11 @@ void TestIconToolButtonQml::initTestCase()
 
     m_settings = std::make_unique<SettingsStore>();
     m_uiController = std::make_unique<UiController>(*m_settings);
-    qmlRegisterSingletonInstance("LLocr", 1, 0, "UiController", m_uiController.get());
+    qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
     // The theme the button paints itself with is loaded from the source tree,
     // under the module the app uses.
-    qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Theme.qml")), "LLocr", 1, 0, "Theme");
+    qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Theme.qml")), "GladOCR", 1, 0, "Theme");
 
     m_engine = std::make_unique<QQmlEngine>();
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
