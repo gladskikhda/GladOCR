@@ -8,6 +8,10 @@ project(GladOCR
     LANGUAGES CXX
 )
 
+# Marks the top-level project: src/ and tests/ are not projects of their own
+# and refuse to configure on their own (see src/CMakeLists.txt).
+set(GLADOCR_TOP_LEVEL_PROJECT TRUE)
+
 # --- Global settings ---------------------------------------------------------
 if (MSVC)
     add_compile_options(/utf-8)

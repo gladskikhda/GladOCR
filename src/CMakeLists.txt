@@ -23,6 +23,13 @@
 # SettingsStore/LaunchProfileStore/RequestProfileStore, and the stores need
 # RuntimePaths).
 
+if(NOT GLADOCR_TOP_LEVEL_PROJECT)
+    message(FATAL_ERROR
+        "GladOCR is configured from the repository root: point the IDE at "
+        "${CMAKE_SOURCE_DIR}/.. (the top-level CMakeLists.txt), not at src/. "
+        "The Qt modules, ZLIB and the layer targets are set up there.")
+endif()
+
 # ---- gladocr_core --------------------------------------------------------------
 qt_add_library(gladocr_core STATIC
     core/OcrResult.h
