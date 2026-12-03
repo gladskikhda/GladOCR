@@ -1112,7 +1112,23 @@ appendix at the end of this file.
   in `VisionChatModel::stripControlTokens` — a closed block is dropped whole,
   an unterminated one takes the rest of the reply (there is no answer behind
   it). See `docs/10-external-runtime.md`.
-
+- **360.** PaddleOCR-VL-1.8 returns to the catalog as a **blockRecognition**
+  model (`resources/profiles/models/paddleocr-vl-1.8.json`; the role's
+  default stays MinerU, ADR 252). The architecture is the 1.6 one — the GGUF
+  headers of 1.8 carry the shape of 1.6 (18 layers, 16 heads / 2 KV heads,
+  head dim 128, embedding 1024, feed-forward 3072), and the projector of 1.8
+  names the 1.6 model as its base — so the archived 1.6 profile (ADR 255) is
+  the same profile with two new file names. What 1.8 adds over 1.6 is
+  accuracy on the card's own numbers: faithful transcription on CHAOS-Bench
+  10.73 → 31.41 (hallucination 83.71 → 63.32), rare Chinese characters
+  47.92 → 98.91, CMLOCRBench 0.582 → 0.868, tables +1.80 TEDS. The
+  faithfulness number is what matters here: the decision task compares the
+  OCR's text with the image, and a model that invents less produces fewer
+  false mismatches. The profile carries the six trained prompts of the card
+  (`OCR:`, `Table Recognition:`, `Formula Recognition:`, `Seal Recognition:`
+  — the chart and the spotting prompts have no task to land on), `minBuild`
+  b8200, BF16 (the only quant the official repository ships) and a mandatory
+  mmproj. Manual: `docs/20-model-paddleocr-vl-1.8.md`.
 ### Verification & fix
 
 - **134.** The verification queue asks only for blocks that have no answer

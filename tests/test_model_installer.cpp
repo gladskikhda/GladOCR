@@ -476,7 +476,7 @@ private slots:
         QStringList checkKeys;
         for (int i = 0; i < check->rowCount(); ++i)
             checkKeys.append(roleAt(check, i, ModelQuantModel::KeyRole).toString());
-        QCOMPARE(checkKeys, QStringList({QStringLiteral("mineru"), QStringLiteral("glm-ocr")}));
+        QCOMPARE(checkKeys, QStringList({QStringLiteral("mineru"), QStringLiteral("glm-ocr"), QStringLiteral("paddleocr-vl-1.8")}));
 
         // The decision list serves the decision task only; the default model
         // leads, the rest sort by title (ModelProfiles::forRole).
@@ -913,8 +913,8 @@ private slots:
         QVERIFY(checkList);
         QVERIFY(allList);
         QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_ocr")), -1);
-        QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_chat")), 2);
-        QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_verify")), 3);
+        QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_chat")), 3);
+        QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_verify")), 4);
         QCOMPARE(pathOf(mi, QStringLiteral("org__repo_chat"), QStringLiteral("blockRecognition")), textPath);
         QCOMPARE(pathOf(mi, QStringLiteral("org__repo_verify"), QStringLiteral("blockRecognition")), verifierPath);
         QVERIFY(rowOfKey(allList, QStringLiteral("org__repo_ocr")) >= 0);
@@ -928,7 +928,7 @@ private slots:
         // projector-bearing verifier, no longer the active model, drops back
         // out of the list.
         settings.setCheckLaunchModelPath(textPath);
-        QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_chat")), 2);
+        QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_chat")), 3);
         QCOMPARE(rowOfKey(checkList, QStringLiteral("org__repo_verify")), -1);
     }
 
@@ -973,7 +973,7 @@ private slots:
         // user brought themselves — a legacy entry with an mmproj stays out of
         // the role lists (the page task it read as is gone), the management
         // list is where it lives.
-        QCOMPARE(models->rowCount(), 9);
+        QCOMPARE(models->rowCount(), 10);
 
         const QHash<int, QByteArray> names = models->roleNames();
         QCOMPARE(names.value(ModelQuantModel::KeyRole), QByteArray("key"));
@@ -998,7 +998,7 @@ private slots:
         QSignalSpy resetSpy(models, &QAbstractItemModel::modelReset);
         installer.refreshInstalled();
         QCOMPARE(resetSpy.count(), 0);
-        QCOMPARE(models->rowCount(), 9);
+        QCOMPARE(models->rowCount(), 10);
 
         // Activating the model re-reads the highlight from the settings: the
         // management list marks nothing active — the role list is where the

@@ -78,7 +78,7 @@ llama-server (`managed`) или на своём внешнем эндпоинт�
 
 ## 2. Матрица «модель → задачи»
 
-В `resources/profiles/models/` поставляется восемь профилей; вырезанные
+В `resources/profiles/models/` поставляется девять профилей; вырезанные
 профили живут в `archive/models/profiles/` (ADR 251). Ровно один профиль на
 задачу несёт `"default": true` — он питает автовыбор (ADR 169).
 
@@ -86,6 +86,7 @@ llama-server (`managed`) или на своём внешнем эндпоинт�
 |---|---|---|
 | `mineru.json` | layout, blockRecognition | layout, blockRecognition |
 | `glm-ocr.json` | blockRecognition | — |
+| `paddleocr-vl-1.8.json` | blockRecognition | — |
 | `minicpm-jev.json` | decision | decision |
 | `qwen3.5-4b.json` | fix | fix |
 | `qwen3.5-9b.json` | fix | — |

@@ -25,6 +25,7 @@ private slots:
     // against the values the model card and the launcher actually document.
     void shippedProfilesAreTheOnesTheDocsDescribe();
     void mineruShipsTheTrainedTwoStepProtocol();
+    void paddleOcrShipsTheTrainedElementPrompts();
     void everyShippedQuantResolvesToItsName();
     void draftModuleReachesThePresets();
     void roleDefaultsFollowTheShippedProfiles();
@@ -101,6 +102,7 @@ void TestModelPresetCatalog::shippedProfilesAreTheOnesTheDocsDescribe()
         {"glm-ocr", "blockRecognition", "b8096", "q8_0,f16", "flash-attn,image-min-tokens,image-max-tokens"},
         {"mineru", "layout,blockRecognition", "b4000", "q8_0,q6_k,q5_k_m,q4_k_m,q3_k_m", "special"},
         {"minicpm-jev", "decision", "b11928", "q8_0,q6_k,q5_k_m,q4_k_m,iq4_xs", "ctx-size,batch-size,ubatch-size,flash-attn"},
+        {"paddleocr-vl-1.8", "blockRecognition", "b8200", "bf16", ""},
     };
 
     for (const Expected &e : expected) {
@@ -175,6 +177,86 @@ void TestModelPresetCatalog::mineruShipsTheTrainedTwoStepProtocol()
 
     QVERIFY(!ModelProfiles::roleFor(QStringLiteral("mineru"), QStringLiteral("decision")));
     QVERIFY(!ModelProfiles::roleFor(QStringLiteral("mineru"), QStringLiteral("fix")));
+}
+
+// PaddleOCR-VL-1.8 is an element-recognition model: it answers the six
+// trained element prompts of the card and nothing else, so the profile's
+// prompt map is the model's own vocabulary. A prompt map that drifts from
+// the card (or a table that gets the text prompt) sends the model a mode it
+// was not trained for, and the reply comes back in an unknown shape.
+void TestModelPresetCatalog::paddleOcrShipsTheTrainedElementPrompts()
+{
+    const ModelProfiles::Profile *profile = ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("paddleocr-vl-1.8"));
+    QVERIFY(profile);
+    QCOMPARE(profile->roles.size(), 1);
+
+    const ModelProfiles::Role *blocks = ModelProfiles::roleFor(QStringLiteral("paddleocr-vl-1.8"), QStringLiteral("blockRecognition"));
+    QVERIFY(blocks);
+    QCOMPARE(blocks->parser, QStringLiteral("raw"));
+    QCOMPARE(blocks->alias, QStringLiteral("gladocr-blockrecognition"));
+    QCOMPARE(blocks->maxOutput, 8192);
+    // The model layer sets nothing: its prompts are plain text, so the chat
+    // template needs no expansion and the reply carries no det tokens.
+    QVERIFY(blocks->launch.isEmpty());
+
+    QCOMPARE(blocks->blockPrompts.value(QStringLiteral("text")), QStringLiteral("OCR:"));
+    QCOMPARE(blocks->blockPrompts.value(QStringLiteral("table")), QStringLiteral("Table Recognition:"));
+    QCOMPARE(blocks->blockPrompts.value(QStringLiteral("equation")), QStringLiteral("Formula Recognition:"));
+    QCOMPARE(blocks->blockPrompts.value(QStringLiteral("seal")), QStringLiteral("Seal Recognition:"));
+
+    // Every type the markup pass can name needs a prompt, or the pipeline
+    // sends an empty one.
+    for (const QString &type : {QStringLiteral("text"),
+                                QStringLiteral("title"),
+                                QStringLiteral("table"),
+                                QStringLiteral("formula"),
+                                QStringLiteral("list"),
+                                QStringLiteral("code"),
+                                QStringLiteral("abstract"),
+                                QStringLiteral("image_caption"),
+                                QStringLiteral("table_caption"),
+                                QStringLiteral("figure_footnote"),
+                                QStringLiteral("table_footnote"),
+                                QStringLiteral("ref_text"),
+                                QStringLiteral("reference"),
+                                QStringLiteral("header"),
+                                QStringLiteral("footer"),
+                                QStringLiteral("page_number"),
+                                QStringLiteral("seal")}) {
+        QVERIFY2(blocks->blockPrompts.contains(type), qPrintable(QStringLiteral("no block prompt for %1").arg(type)));
+        QVERIFY2(!blocks->blockPrompts.value(type).isEmpty(), qPrintable(QStringLiteral("empty block prompt for %1").arg(type)));
+    }
+
+    // One quant (BF16 is all the official repository ships) and a mandatory
+    // projector: without it the model sees no image.
+    QCOMPARE(profile->files.quants.size(), 1);
+    QCOMPARE(profile->files.quants.constFirst().id, QStringLiteral("bf16"));
+    QCOMPARE(profile->files.quants.constFirst().file, QStringLiteral("PaddleOCR-VL-1.8-GGUF.gguf"));
+    QCOMPARE(profile->files.quants.constFirst().sizeBytes, 935768736);
+    QCOMPARE(profile->files.mmproj.file, QStringLiteral("PaddleOCR-VL-1.8-GGUF-mmproj.gguf"));
+    QCOMPARE(profile->files.mmproj.sizeBytes, 881770560);
+
+    // The measured architecture (scripts/measure-memory.sh): the 1.8 weights
+    // carry the shape of the archived 1.6 ones.
+    QVERIFY(profile->memory.valid);
+    QCOMPARE(profile->memory.nLayer, 18);
+    QCOMPARE(profile->memory.nHead, 16);
+    QCOMPARE(profile->memory.nKvHead, 2);
+    QCOMPARE(profile->memory.headDim, 128);
+    QCOMPARE(profile->memory.nEmbd, 1024);
+    QCOMPARE(profile->memory.nFf, 3072);
+    QCOMPARE(profile->memory.visionTokens, 1369);
+
+    // Greedy decoding, one complete answer, the prompt cache on.
+    QHash<QString, QVariant> request;
+    for (const RequestParameter &parameter : blocks->request)
+        request.insert(parameter.name, parameter.value);
+    QVERIFY(request.contains(QStringLiteral("temperature")));
+    QVERIFY(request.contains(QStringLiteral("stream")));
+    QVERIFY(request.contains(QStringLiteral("cache_prompt")));
+    QCOMPARE(request.value(QStringLiteral("temperature")).toDouble(), 0.0);
+    QCOMPARE(request.value(QStringLiteral("stream")).toBool(), false);
+    QCOMPARE(request.value(QStringLiteral("cache_prompt")).toBool(), true);
 }
 
 // Every shipped quantization must resolve to a name the UI can show. A file

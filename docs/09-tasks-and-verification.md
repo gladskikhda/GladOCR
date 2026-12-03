@@ -73,7 +73,7 @@ exactly as before, and decision/layout are untouched.
 
 ## 2. Model → task matrix
 
-Eight profiles ship in `resources/profiles/models/`; cut profiles live in
+Nine profiles ship in `resources/profiles/models/`; cut profiles live in
 `archive/models/profiles/` (ADR 251). Exactly one profile per task carries
 `"default": true` — it feeds auto-selection (ADR 169).
 
@@ -81,6 +81,7 @@ Eight profiles ship in `resources/profiles/models/`; cut profiles live in
 |---|---|---|
 | `mineru.json` | layout, blockRecognition | layout, blockRecognition |
 | `glm-ocr.json` | blockRecognition | — |
+| `paddleocr-vl-1.8.json` | blockRecognition | — |
 | `minicpm-jev.json` | decision | decision |
 | `qwen3.5-4b.json` | fix | fix |
 | `qwen3.5-9b.json` | fix | — |
