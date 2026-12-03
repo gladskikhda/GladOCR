@@ -168,9 +168,28 @@
   The Windows machine has Visual Studio 2022 (Community) and Qt
   `C:/Qt/6.10.3` with both `mingw_64` and `msvc2022_64` packages. **Use only
   `msvc2022_64`** — the MinGW package has no Qt WebEngine, so `find_package`
-  fails and the app cannot build. ZLIB comes from vcpkg at `C:/vcpkg`
-  (toolchain `x64-windows`; vcpkg participates only on Windows, not on the
-  macOS build; see `THIRD_PARTY_NOTICES.md`).
+  fails and the app cannot build. ZLIB comes from vcpkg (toolchain
+  `x64-windows`); the dependency and its version are pinned in `vcpkg.json`
+  (the vcpkg manifest), vcpkg participates only on Windows, not on the macOS
+  build; see `THIRD_PARTY_NOTICES.md`.
+
+  A clean checkout has no vcpkg, and that is what used to break the configure
+  with a bare “Could NOT find ZLIB”. One command now prepares everything:
+  `scripts/bootstrap-windows.ps1` finds MSVC, Qt and Ninja, installs vcpkg at
+  the pinned baseline, installs the declared dependencies, builds the optional
+  DjVuLibre codec from the pinned upstream sources (ADR 357; `-SkipDjvu` leaves
+  it out) and configures the `dev-win` preset. `CMakeLists.txt` takes the vcpkg
+  toolchain over itself —
+  it includes the toolchain of the checkout that holds the pinned baseline
+  before `project()`, because CMake reads the toolchain of a build tree only
+  at its first configure and Qt Creator injects a wrapper instead of it. A Qt
+  Creator kit therefore needs no CMake arguments, and a tree that was
+  configured before keeps working (ADR 356).
+
+  ```bat
+  :: A clean checkout (once): installs vcpkg + zlib, configures the tree
+  powershell -ExecutionPolicy Bypass -File scripts\bootstrap-windows.ps1
+  ```
 
   The ready-made tree is `build/win-msvc2022` (the `dev-win` preset: Ninja,
   Debug). Incremental builds reuse it directly; a from-scratch build is the

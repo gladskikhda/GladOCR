@@ -502,6 +502,22 @@ if(GLADOCR_DJVU_AVAILABLE)
         Qt6::Test
         gladocr_app
     )
+    if(WIN32)
+        add_custom_command(TARGET test_djvu_document POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:DjVuLibre::DjVuLibre>"
+                "$<TARGET_FILE_DIR:test_djvu_document>"
+            VERBATIM
+        )
+        if(TARGET DjVuLibre::JpegRuntime)
+            add_custom_command(TARGET test_djvu_document POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    "$<TARGET_FILE:DjVuLibre::JpegRuntime>"
+                    "$<TARGET_FILE_DIR:test_djvu_document>"
+                VERBATIM
+            )
+        endif()
+    endif()
     add_test(NAME test_djvu_document COMMAND test_djvu_document)
 endif()
 
@@ -533,6 +549,14 @@ if(WIN32 AND GLADOCR_DJVU_AVAILABLE)
             "$<TARGET_FILE_DIR:test_app_import>"
         VERBATIM
     )
+    if(TARGET DjVuLibre::JpegRuntime)
+        add_custom_command(TARGET test_app_import POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:DjVuLibre::JpegRuntime>"
+                "$<TARGET_FILE_DIR:test_app_import>"
+            VERBATIM
+        )
+    endif()
 endif()
 # --- Import, settings, request/launch profiles ---
 add_test(NAME test_app_import COMMAND test_app_import)

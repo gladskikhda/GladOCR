@@ -91,7 +91,10 @@ ctest --test-dir build
 > **Windows:** используйте пакет Qt `msvc2022_64` и компилятор MSVC 2022
 > 64-bit; готовое дерево пресета — `build/win-msvc2022`
 > (`cmake --preset dev-win`). Перед запуском тестов добавьте Qt DLL в
-> `PATH`. См. `docs/06-dev-setup.ru.md`.
+> `PATH`. Чистой копии нужна C++-зависимость (ZLIB) — одна команда ставит
+> её, собирает опциональный кодек DjVu и конфигурирует дерево:
+> `powershell -ExecutionPolicy Bypass -File scripts\bootstrap-windows.ps1`.
+> См. `docs/06-dev-setup.ru.md`.
 
 ## Документация
 

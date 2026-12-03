@@ -34,6 +34,9 @@ Makefile*
 # Build trees of any IDE, at any depth: the presets put one in build/, an IDE
 # that is pointed at a subdirectory puts one inside it (src/build/).
 build/
+# The vcpkg manifest tree. The preset keeps it inside build/, a manual
+# "vcpkg install" in the repository root drops one next to vcpkg.json.
+vcpkg_installed/
 /.cache/
 # The scratch directory of the agent's measurements: probe scripts, raw
 # server replies. Nothing here belongs in a commit.

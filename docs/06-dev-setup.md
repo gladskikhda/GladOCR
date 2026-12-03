@@ -108,6 +108,8 @@ and builds **without** DjVu support: `DjVuDocument.cpp` and the DjVu paths of
 are skipped, and opening a `.djvu` file in the app reports an error advising
 how to enable support (ADR 69; the ADR 65 hard requirement is superseded).
 Pass `-DGLADOCR_WITH_DJVU=OFF` to skip the discovery and the warning explicitly.
+On Windows the repository builds the library itself — see "Windows: prepare a
+native MSVC x64 dependency" below.
 
 ### macOS and Linux
 
@@ -149,28 +151,42 @@ the fetched `libdjvu/portfile.cmake` / `libdjvu/vcpkg.json` paths under
 `microsoft/vcpkg/master/ports` returned 404. vcpkg remains the documented
 source of zlib, not a verified DjVuLibre installation route.
 
-Use a trusted, matching MSVC x64 development build or prepare one separately
-from [upstream DjVuLibre](https://github.com/DjVuLibre/djvulibre):
+The project builds the library itself: upstream ships no CMake build and its
+Visual Studio solution is **Win32 only**, so neither can produce the x64 MSVC
+library the application links against. `scripts/djvulibre/CMakeLists.txt` is a
+CMake wrapper around the upstream sources, and one command builds and installs
+them:
 
-1. Select and record the upstream release/commit you build. Read its `README`
-   Windows section, `win32/djvulibre/dirs.props`, and the prerequisite README
-   files under `win32/`. The solution expects separate JPEG/zlib/TIFF source
-   trees; an existing vcpkg zlib installation does not automatically populate
-   those trees. The `libdjvulibre` project itself references `libjpeg`.
-2. Open `win32/djvulibre/djvulibre.sln` in Visual Studio 2022. The upstream
-   files inspected here define **only Debug/Release Win32**, with an explicit
-   `MachineX86` linker setting. Retarget the toolset/SDK and create genuine
-   **x64** configurations for the library and its dependency projects;
-   update architecture-specific linker settings and inherited property
-   sheets as needed. Merely selecting the x64 command prompt is insufficient.
-3. Build the `libdjvulibre` **DLL** and its import library for Release (`/MD`)
-   and, preferably, Debug (`/MDd`). Upstream uses the `libdjvulibre` basename
-   for both configurations, in separate output directories. Retargeting this
-   legacy solution with MSVC 2022 has **not been build-verified here**; these
-   are preparation requirements, not a tested one-command upstream build.
-4. Provide the headers and actual `.lib` paths to GladOCR as below. A DLL alone
-   is not a development package. Do not use a 32-bit or MinGW `.a` library
-   with this application's MSVC x64 Qt kit.
+```bat
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap-djvu-windows.ps1
+```
+
+It fetches the pinned upstream release (`release.3.5.30` of the canonical
+[SourceForge repository](https://git.code.sf.net/p/djvu/djvulibre-git)), builds
+the library with MSVC x64 in Debug and Release, and installs it into
+`build/deps/djvulibre-msvc-x64` — the prefix the project looks for on its
+own:
+
+```text
+build/deps/djvulibre-msvc-x64/include/libdjvu/ddjvuapi.h
+build/deps/djvulibre-msvc-x64/lib/Debug/djvulibre.lib
+build/deps/djvulibre-msvc-x64/lib/Release/djvulibre.lib
+build/deps/djvulibre-msvc-x64/bin/Debug/djvulibre.dll
+build/deps/djvulibre-msvc-x64/bin/Release/djvulibre.dll
+```
+
+The JPEG decoder comes from libjpeg-turbo, which the vcpkg manifest in
+`scripts/djvulibre/` installs; without it the library cannot decode the
+JPEG-compressed pages of a scanned document. The library itself needs no
+zlib — the BZZ chunk codec it uses is part of the sources.
+
+`scripts/bootstrap-windows.ps1` calls this step, so a clean checkout gets
+DjVu input support from the same one command that installs zlib. Pass
+`-SkipDjvu` to leave it out.
+
+A dependency prepared elsewhere still works: point `DJVULIBRE_ROOT` at it (or
+at the `DJVULIBRE_*` variables below). Do not use a 32-bit or MinGW library
+with this application's MSVC x64 Qt kit.
 
 ### CMake discovery and overrides
 
@@ -227,6 +243,11 @@ nearby `bin` directories, plus `DJVULIBRE_ROOT` layouts `bin/Debug`,
 `DJVULIBRE_DLL_DEBUG` / `DJVULIBRE_DLL_RELEASE` for other layouts. A missing
 DLL disables DjVu input support with a warning (the DLL copy step is then
 omitted); it is no longer a configure error (ADR 69).
+
+`djvulibre.dll` imports the JPEG runtime of libjpeg-turbo, so that DLL travels
+with it: the build installs it into the prefix (`bin/<config>/jpeg62.dll`),
+looks for it next to the DjVuLibre DLL and copies it beside the executable the
+same way.
 
 Qt DLLs and any additional dynamic dependencies of DjVuLibre still need to
 be deployed or available on `PATH`. Tests built without building `gladocr`
@@ -287,35 +308,48 @@ on `PATH` for the build/test commands below. These commands reuse the cached
 (or a dependency prefix on `CMAKE_PREFIX_PATH`).
 
 ZLIB (ZIP/gzip decompression in `ArchiveExtractor`) is resolved by
-`find_package(ZLIB REQUIRED)`; on Windows the vcpkg toolchain provides it
-(`C:/vcpkg/installed/x64-windows`, version 1.3.x) — see `THIRD_PARTY_NOTICES.md`.
+`find_package(ZLIB)`; on Windows the vcpkg toolchain provides it — the
+dependency and its version are declared in `vcpkg.json` (the vcpkg manifest),
+see `THIRD_PARTY_NOTICES.md`.
 
-### Windows: setting up vcpkg + zlib (first-time, in Qt Creator)
-On Windows GladOCR needs ZLIB at configure time (`find_package(ZLIB REQUIRED)`),
-and it is **not** bundled with the source. On a fresh machine, set it up once
-as follows:
+### Windows: one-command setup
+On Windows GladOCR needs ZLIB at configure time, and it does **not** ship with
+the sources. One script prepares a clean checkout:
 
-1. **Install vcpkg** (if not present). Open PowerShell as Administrator (a
-   normal prompt works too if you don't want to write under `Program Files`):
-   ```cmd
-   git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
-   C:\vcpkg\bootstrap-vcpkg.bat
-   ```
-2. **Install zlib for MSVC 64-bit**:
-   ```cmd
-   C:\vcpkg\vcpkg.exe install zlib:x64-windows
-   ```
-3. **Point the project at vcpkg.** In Qt Creator: *Projects → Build & Run →
-   your kit → Build Settings*, and in the **CMake arguments** field add:
-   ```
-   -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
-   ```
-   The command-line equivalent for a from-scratch configure is shown in the
-   “From scratch” example below.
+```bat
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap-windows.ps1
+```
+
+It finds the MSVC 2022 toolchain (through `vswhere`), Qt 6.10 or newer (the
+`msvc2022_64` package only — the MinGW build has no WebEngine) and Ninja,
+installs vcpkg at the baseline pinned in `vcpkg.json` (into `C:\vcpkg` when
+that is writable, otherwise into `%LOCALAPPDATA%\GladOCR\vcpkg`), installs the
+declared dependencies, builds the optional DjVuLibre codec from the pinned
+upstream sources and configures the `dev-win` preset. Apart from the
+build tree in `build/` it changes nothing in the repository.
+
+| Switch | Effect |
+| --- | --- |
+| `-CheckOnly` | report the environment and change nothing |
+| `-QtPrefix <path>` | build against another Qt installation |
+| `-VcpkgRoot <path>` | use another vcpkg location |
+| `-SkipConfigure` | install the dependencies, do not configure |
+| `-SkipVcpkgInstall` | use the dependencies that are already installed |
+| `-SkipDjvu` | leave the DjVuLibre codec out (the build degrades to no `.djvu` input) |
+
+`CMakeLists.txt` takes the vcpkg over itself: it picks the checkout that
+holds the baseline pinned in `vcpkg.json` and includes its toolchain before
+`project()` runs. CMake reads the toolchain of a build tree only at its first
+configure, and Qt Creator injects a wrapper instead of the toolchain itself —
+so a tree that was configured before would keep failing, and a kit in Qt
+Creator needed CMake arguments that no one remembers. Now a kit needs none:
+the manifest mode of vcpkg installs `zlib` during the configure. When ZLIB is
+missing, the configure stops with the command to run instead of a bare
+"Could NOT find ZLIB" (ADR 356).
 
 The ready-made tree is `build/win-msvc2022` (the `dev-win` preset from
-`CMakePresets.json`: **Ninja**, Debug, Qt at `C:/Qt/6.10.3/msvc2022_64`,
-vcpkg toolchain). Incremental builds reuse it directly; a from-scratch build
+`CMakePresets.json`: **Ninja**, Debug, Qt at `C:/Qt/6.10.3/msvc2022_64`).
+Incremental builds reuse it directly; a from-scratch build
 is the same two commands after deleting the tree (ADR 176):
 
 ```bat

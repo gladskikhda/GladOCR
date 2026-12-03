@@ -89,7 +89,10 @@ ctest --test-dir build
 > **Windows:** use the `msvc2022_64` Qt package and the MSVC 2022 64-bit
 > compiler; the ready-made preset tree is `build/win-msvc2022`
 > (`cmake --preset dev-win`). Put the Qt DLLs on `PATH` before running
-> tests. See `docs/06-dev-setup.md`.
+> tests. A clean checkout needs the C++ dependency (ZLIB) — one command
+> installs it, builds the optional DjVu codec and configures the tree:
+> `powershell -ExecutionPolicy Bypass -File scripts\bootstrap-windows.ps1`.
+> See `docs/06-dev-setup.md`.
 
 ## Documentation
 

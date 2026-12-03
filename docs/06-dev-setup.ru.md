@@ -116,7 +116,8 @@ DjVu: `DjVuDocument.cpp` и DjVu-ветки `DocumentModel` исключаютс
 файла `.djvu` в приложении сообщает об ошибке и подсказывает, как включить
 поддержку (ADR 69; жёсткое требование ADR 65 отменено). Передайте
 `-DGLADOCR_WITH_DJVU=OFF`, чтобы явно пропустить поиск зависимости и
-предупреждение.
+предупреждение. На Windows библиотеку собирает сам репозиторий — см. раздел
+«Windows: сборка нативной зависимости MSVC x64» ниже.
 
 ### macOS и Linux
 
@@ -162,30 +163,41 @@ vcpkg остаётся документированным источником z
 установки DjVuLibre.
 
 Используйте доверенную совместимую dev-сборку MSVC x64 или подготовьте её
-отдельно из [upstream DjVuLibre](https://github.com/DjVuLibre/djvulibre):
+отдельно — проект собирает библиотеку сам: upstream не поставляет CMake-сборку,
+а его решение Visual Studio — **только Win32**, поэтому ни то, ни другое не
+даёт x64-библиотеку MSVC, на которую ссылается приложение.
+`scripts/djvulibre/CMakeLists.txt` — это CMake-обёртка над upstream-исходниками,
+и одна команда собирает и устанавливает их:
 
-1. Выберите и зафиксируйте upstream-релиз/коммит, который собираете.
-   Прочитайте его раздел `README` про Windows, `win32/djvulibre/dirs.props`
-   и README-файлы зависимостей под `win32/`. Решение ожидает отдельные
-   деревья исходников JPEG/zlib/TIFF; уже установленный vcpkg-вариант zlib
-   эти деревья автоматически не заполняет. Сам проект `libdjvulibre`
-   ссылается на `libjpeg`.
-2. Откройте `win32/djvulibre/djvulibre.sln` в Visual Studio 2022.
-   Просмотренные здесь upstream-файлы определяют **только Debug/Release
-   Win32** с явной настройкой линковщика `MachineX86`. Перенацельте
-   toolset/SDK и создайте настоящие конфигурации **x64** для библиотеки и её
-   проектов-зависимостей; обновите зависящие от архитектуры настройки
-   линковщика и наследуемые листы свойств по мере необходимости. Простого
-   выбора командной строки x64 недостаточно.
-3. Соберите **DLL** `libdjvulibre` и её библиотеку импорта для Release
-   (`/MD`) и, желательно, Debug (`/MDd`). Upstream использует базовое имя
-   `libdjvulibre` для обеих конфигураций, в отдельных выходных каталогах.
-   Перенацеливание этого устаревшего решения под MSVC 2022 **здесь не было
-   проверено сборкой**; это требования подготовки, а не проверенная сборка
-   одной командой.
-4. Предоставьте GladOCR заголовки и реальные пути `.lib`, как описано ниже.
-   Одна DLL — это не пакет разработки. Не используйте 32-битную или MinGW
-   `.a`-библиотеку с набором MSVC x64 Qt этого приложения.
+```bat
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap-djvu-windows.ps1
+```
+
+Скрипт тянет закреплённый upstream-релиз (`release.3.5.30` канонического
+[репозитория SourceForge](https://git.code.sf.net/p/djvu/djvulibre-git)), собирает
+библиотеку через MSVC x64 в Debug и Release и устанавливает её в
+`build/deps/djvulibre-msvc-x64` — префикс, который проект находит сам:
+
+```text
+build/deps/djvulibre-msvc-x64/include/libdjvu/ddjvuapi.h
+build/deps/djvulibre-msvc-x64/lib/Debug/djvulibre.lib
+build/deps/djvulibre-msvc-x64/lib/Release/djvulibre.lib
+build/deps/djvulibre-msvc-x64/bin/Debug/djvulibre.dll
+build/deps/djvulibre-msvc-x64/bin/Release/djvulibre.dll
+```
+
+JPEG-декодер берётся из libjpeg-turbo, который ставит манифест vcpkg в
+`scripts/djvulibre/`; без него библиотека не декодирует JPEG-сжатые страницы
+сканированного документа. Самой библиотеке zlib не нужен — кодек BZZ входит
+в исходники.
+
+`scripts/bootstrap-windows.ps1` вызывает этот шаг, поэтому чистый клон получает
+ввод DjVu той же одной командой, что ставит zlib. Ключ `-SkipDjvu` его
+пропускает.
+
+Подготовленная где-то ещё зависимость тоже подходит: укажите `DJVULIBRE_ROOT`
+(или переменные `DJVULIBRE_*` ниже). Не используйте 32-битную или MinGW
+библиотеку с набором MSVC x64 Qt этого приложения.
 
 ### Поиск в CMake и переопределения
 
@@ -245,6 +257,10 @@ Debug-DLL; Release/RelWithDebInfo/MinSizeRel используют Release, с т
 `DJVULIBRE_DLL_RELEASE`. Отсутствующая DLL отключает поддержку ввода DjVu
 с предупреждением (шаг копирования DLL тогда опускается); ошибкой
 конфигурации это больше не является (ADR 69).
+
+`djvulibre.dll` импортирует JPEG-рантайм libjpeg-turbo, поэтому эта DLL едет
+вместе с ней: сборка ставит её в префикс (`bin/<config>/jpeg62.dll`), находит
+рядом с DLL DjVuLibre и копирует её рядом с исполняемым файлом так же.
 
 Qt DLL и любые дополнительные динамические зависимости DjVuLibre всё ещё
 нужно разворачивать или держать доступными на `PATH`. Тесты, собранные без
@@ -309,37 +325,48 @@ Qt поставляет отдельные бинарники Windows под к�
 `CMAKE_PREFIX_PATH`).
 
 ZLIB (распаковка ZIP/gzip в `ArchiveExtractor`) разрешается через
-`find_package(ZLIB REQUIRED)`; на Windows её поставляет toolchain vcpkg
-(`C:/vcpkg/installed/x64-windows`, версия 1.3.x) — см.
+`find_package(ZLIB)`; на Windows её поставляет toolchain vcpkg — зависимость
+и её версия объявлены в `vcpkg.json` (манифест vcpkg), см.
 `THIRD_PARTY_NOTICES.md`.
 
-### Windows: настройка vcpkg + zlib (первый раз, в Qt Creator)
-На Windows GladOCR нужен ZLIB на этапе конфигурации
-(`find_package(ZLIB REQUIRED)`), и с исходниками он **не** поставляется.
-На новой машине настройте его один раз так:
+### Windows: настройка одной командой
+На Windows GladOCR нужен ZLIB на этапе конфигурации, и с исходниками он
+**не** поставляется. Чистую копию готовит один скрипт:
 
-1. **Установите vcpkg** (если его нет). Откройте PowerShell от имени
-   администратора (подойдёт и обычный терминал, если не хотите писать под
-   `Program Files`):
-   ```cmd
-   git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
-   C:\vcpkg\bootstrap-vcpkg.bat
-   ```
-2. **Установите zlib для MSVC 64-bit**:
-   ```cmd
-   C:\vcpkg\vcpkg.exe install zlib:x64-windows
-   ```
-3. **Укажите проекту на vcpkg.** В Qt Creator: *Projects → Build & Run →
-   ваш набор → Build Settings*, и в поле **CMake arguments** добавьте:
-   ```
-   -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
-   ```
-   Эквивалент для командной строки при конфигурации с нуля показан
-   в примере ниже.
+```bat
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap-windows.ps1
+```
+
+Скрипт находит тулчейн MSVC 2022 (через `vswhere`), Qt 6.10 или новее (только
+пакет `msvc2022_64` — в MinGW-сборке нет WebEngine) и Ninja, ставит vcpkg на
+зафиксированный в `vcpkg.json` baseline (в `C:\vcpkg`, если туда можно
+писать, иначе в `%LOCALAPPDATA%\GladOCR\vcpkg`), устанавливает объявленные
+зависимости, собирает опциональный кодек DjVuLibre из закреплённых
+upstream-исходников и конфигурирует пресет `dev-win`. Кроме дерева сборки в
+`build/` он ничего в репозитории не меняет.
+
+| Ключ | Действие |
+| --- | --- |
+| `-CheckOnly` | только показать состояние окружения, ничего не менять |
+| `-QtPrefix <путь>` | собирать против другой установки Qt |
+| `-VcpkgRoot <путь>` | использовать другое расположение vcpkg |
+| `-SkipConfigure` | поставить зависимости, но не конфигурировать |
+| `-SkipVcpkgInstall` | использовать уже установленные зависимости |
+| `-SkipDjvu` | не собирать кодек DjVuLibre (сборка деградирует без ввода `.djvu`) |
+
+Toolchain vcpkg `CMakeLists.txt` берёт на себя: он выбирает checkout, где
+лежит зафиксированный в `vcpkg.json` baseline, и подключает его toolchain до
+`project()`. CMake читает toolchain дерева сборки только при первой
+конфигурации, а Qt Creator подставляет wrapper вместо самого toolchain — из-за
+этого уже настроенное дерево продолжало падать, а набору в Qt Creator нужны
+были аргументы CMake, о которых мало кто помнит. Теперь набору ничего не
+нужно: манифестный режим vcpkg ставит `zlib` прямо во время конфигурации.
+Если ZLIB не найден, конфигурация останавливается с командой, которую надо
+выполнить, а не с голым «Could NOT find ZLIB» (ADR 356).
 
 Готовое дерево — `build/win-msvc2022` (пресет `dev-win` из
-`CMakePresets.json`: **Ninja**, Debug, Qt в `C:/Qt/6.10.3/msvc2022_64`,
-toolchain vcpkg). Инкрементальные сборки переиспользуют его напрямую;
+`CMakePresets.json`: **Ninja**, Debug, Qt в `C:/Qt/6.10.3/msvc2022_64`).
+Инкрементальные сборки переиспользуют его напрямую;
 сборка с нуля — те же две команды после удаления дерева (ADR 176):
 
 ```bat

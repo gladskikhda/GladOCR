@@ -2,6 +2,79 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 cmake_minimum_required(VERSION 3.21)
 
+# --- Windows: the vcpkg toolchain ---------------------------------------------
+# ZLIB is the only native dependency, and on Windows it comes from vcpkg. The
+# toolchain has to be in charge before project() runs: that is when the vcpkg
+# manifest mode installs the dependencies declared in vcpkg.json.
+#
+# CMake reads the toolchain of a build tree only at its first configure, and
+# Qt Creator injects a wrapper (its own vcpkg plus the compiler of the kit)
+# instead of the toolchain itself. A tree that was configured before the
+# toolchain was known never reads it again - so the toolchain is taken over
+# here and included directly. The wrapper keeps its own job; the vcpkg in it
+# comes second and adds nothing.
+if(WIN32)
+    set(_gladocr_vcpkg_roots "")
+    if(DEFINED ENV{VCPKG_ROOT} AND NOT "$ENV{VCPKG_ROOT}" STREQUAL "")
+        list(APPEND _gladocr_vcpkg_roots "$ENV{VCPKG_ROOT}")
+    endif()
+    list(APPEND _gladocr_vcpkg_roots "C:/vcpkg" "$ENV{LOCALAPPDATA}/GladOCR/vcpkg")
+
+    # The baseline pinned in vcpkg.json has to be in the checkout, otherwise
+    # the manifest cannot be installed from it. The snapshot Visual Studio
+    # ships is no checkout at all.
+    set(_gladocr_baseline "")
+    if(EXISTS "${CMAKE_SOURCE_DIR}/vcpkg.json")
+        file(READ "${CMAKE_SOURCE_DIR}/vcpkg.json" _gladocr_manifest)
+        string(JSON _gladocr_baseline ERROR_VARIABLE _gladocr_json_error
+               GET "${_gladocr_manifest}" "builtin-baseline")
+        if(_gladocr_json_error)
+            set(_gladocr_baseline "")
+        endif()
+    endif()
+    find_program(_gladocr_git git)
+
+    set(_gladocr_vcpkg_toolchain "")
+    foreach(_gladocr_vcpkg_pass "baseline" "any")
+        foreach(_gladocr_vcpkg_root IN LISTS _gladocr_vcpkg_roots)
+            if(NOT EXISTS "${_gladocr_vcpkg_root}/scripts/buildsystems/vcpkg.cmake")
+                continue()
+            endif()
+            if(_gladocr_vcpkg_pass STREQUAL "baseline")
+                if(NOT _gladocr_baseline OR NOT _gladocr_git)
+                    continue()
+                endif()
+                execute_process(
+                    COMMAND "${_gladocr_git}" -C "${_gladocr_vcpkg_root}" cat-file -e
+                            "${_gladocr_baseline}^{commit}"
+                    RESULT_VARIABLE _gladocr_git_result OUTPUT_QUIET ERROR_QUIET)
+                if(NOT _gladocr_git_result EQUAL 0)
+                    continue()
+                endif()
+            endif()
+            set(_gladocr_vcpkg_toolchain "${_gladocr_vcpkg_root}/scripts/buildsystems/vcpkg.cmake")
+            break()
+        endforeach()
+        if(_gladocr_vcpkg_toolchain)
+            break()
+        endif()
+    endforeach()
+    unset(_gladocr_vcpkg_roots)
+    unset(_gladocr_vcpkg_root)
+    unset(_gladocr_vcpkg_pass)
+    unset(_gladocr_manifest)
+    unset(_gladocr_baseline)
+    unset(_gladocr_json_error)
+    unset(_gladocr_git)
+    unset(_gladocr_git_result)
+
+    if(_gladocr_vcpkg_toolchain)
+        include("${_gladocr_vcpkg_toolchain}")
+        message(STATUS "vcpkg toolchain: ${_gladocr_vcpkg_toolchain}")
+    endif()
+    unset(_gladocr_vcpkg_toolchain)
+endif()
+
 project(GladOCR
     VERSION 0.2.0
     DESCRIPTION "Cross-platform OCR application powered by local LLMs"
@@ -104,7 +177,24 @@ if(Qt6_FOUND)
     unset(_qt6_mod_prefix)
 endif()
 
-find_package(ZLIB REQUIRED)
+find_package(ZLIB QUIET)
+if(NOT ZLIB_FOUND)
+    if(WIN32)
+        message(FATAL_ERROR
+            "ZLIB was not found. On Windows it comes from vcpkg, pinned in "
+            "vcpkg.json. One command installs vcpkg and configures this "
+            "build tree:\n"
+            "    powershell -ExecutionPolicy Bypass -File scripts\\bootstrap-windows.ps1\n"
+            "If vcpkg is already installed elsewhere, point VCPKG_ROOT at it - "
+            "the toolchain is searched in VCPKG_ROOT, C:\\vcpkg and "
+            "%LOCALAPPDATA%\\GladOCR\\vcpkg - and configure again.")
+    else()
+        message(FATAL_ERROR
+            "ZLIB was not found. Install the zlib development headers "
+            "(macOS: brew install zlib; Debian/Ubuntu: apt install zlib1g-dev) "
+            "and configure again.")
+    endif()
+endif()
 
 if(APPLE AND TARGET ZLIB::ZLIB)
     # Xcode 26+ relocates libc++ into <SDK>/usr/include/c++/v1 and requires it to
@@ -143,6 +233,29 @@ set(GLADOCR_DJVU_AVAILABLE OFF)
 if(NOT GLADOCR_WITH_DJVU)
     message(STATUS "DjVu input support disabled by GLADOCR_WITH_DJVU=OFF")
 else()
+
+# The DjVuLibre prefix the bootstrap script builds. A clean checkout has
+# none, so the dependency is looked up where the scripts put it instead of
+# being asked for on every machine.
+if(WIN32 AND NOT DJVULIBRE_ROOT)
+    set(_gladocr_djvulibre_roots "")
+    if(DEFINED ENV{DJVULIBRE_ROOT} AND NOT "$ENV{DJVULIBRE_ROOT}" STREQUAL "")
+        list(APPEND _gladocr_djvulibre_roots "$ENV{DJVULIBRE_ROOT}")
+    endif()
+    list(APPEND _gladocr_djvulibre_roots
+        "${CMAKE_SOURCE_DIR}/build/deps/djvulibre-msvc-x64"
+        "$ENV{LOCALAPPDATA}/GladOCR/djvulibre")
+    foreach(_gladocr_djvulibre_root IN LISTS _gladocr_djvulibre_roots)
+        if(EXISTS "${_gladocr_djvulibre_root}/include/libdjvu/ddjvuapi.h")
+            set(DJVULIBRE_ROOT "${_gladocr_djvulibre_root}" CACHE PATH
+                "DjVuLibre installation prefix (or source tree with built libraries)" FORCE)
+            message(STATUS "DjVuLibre: ${DJVULIBRE_ROOT}")
+            break()
+        endif()
+    endforeach()
+    unset(_gladocr_djvulibre_roots)
+    unset(_gladocr_djvulibre_root)
+endif()
 
 # Avoid picking up a Unix/MSYS pkg-config library in an MSVC build. Explicit
 # paths also take precedence over pkg-config for custom Unix installations.
@@ -190,7 +303,9 @@ else()
             "or set DJVULIBRE_ROOT / DJVULIBRE_INCLUDE_DIR and "
             "DJVULIBRE_LIBRARY_RELEASE / DJVULIBRE_LIBRARY_DEBUG to a matching "
             "native build (Windows needs MSVC x64 DLL import libraries, not "
-            "MinGW or Win32 binaries). No dependency is downloaded automatically. "
+            "MinGW or Win32 binaries). On Windows the repository builds it for "
+            "you: powershell -ExecutionPolicy Bypass -File "
+            "scripts\\bootstrap-djvu-windows.ps1 "
             "See docs/06-dev-setup.md. Pass -DGLADOCR_WITH_DJVU=OFF to silence "
             "this warning."
         )
@@ -222,14 +337,16 @@ else()
             if(WIN32)
                 get_filename_component(djvulibre_lib_dir "${DJVULIBRE_LIBRARY_${config}}" DIRECTORY)
                 if(config STREQUAL "DEBUG")
+                    set(djvulibre_bin_dir Debug)
                     set(djvulibre_dll_suffixes bin/Debug debug/bin Debug)
                 else()
+                    set(djvulibre_bin_dir Release)
                     set(djvulibre_dll_suffixes bin/Release bin Release)
                 endif()
                 find_file(DJVULIBRE_DLL_${config}
                     NAMES libdjvulibre.dll djvulibre.dll
                     HINTS "${djvulibre_lib_dir}" "${djvulibre_lib_dir}/../bin"
-                        "${djvulibre_lib_dir}/../../bin/${config}"
+                        "${djvulibre_lib_dir}/../../bin/${djvulibre_bin_dir}"
                         "${DJVULIBRE_ROOT}"
                     PATH_SUFFIXES ${djvulibre_dll_suffixes}
                     NO_DEFAULT_PATH
@@ -246,6 +363,15 @@ else()
                 set_target_properties(DjVuLibre::DjVuLibre PROPERTIES
                     IMPORTED_IMPLIB_${config} "${DJVULIBRE_LIBRARY_${config}}"
                     IMPORTED_LOCATION_${config} "${DJVULIBRE_DLL_${config}}"
+                )
+                # djvulibre.dll links against the JPEG runtime of libjpeg-turbo.
+                # The loader needs that DLL beside the executable as well, so it
+                # is looked up next to the DjVuLibre DLL.
+                get_filename_component(djvulibre_dll_dir "${DJVULIBRE_DLL_${config}}" DIRECTORY)
+                find_file(DJVULIBRE_JPEG_DLL_${config}
+                    NAMES jpeg62.dll jpeg.dll libjpeg.dll
+                    HINTS "${djvulibre_dll_dir}"
+                    NO_DEFAULT_PATH
                 )
             else()
                 set_target_properties(DjVuLibre::DjVuLibre PROPERTIES
@@ -279,6 +405,34 @@ else()
                     MAP_IMPORTED_CONFIG_DEBUG "${djvulibre_default_config}"
                 )
                 message(STATUS "DjVuLibre: only ${djvulibre_default_config} found; using it for all configurations")
+            endif()
+            if(WIN32 AND (DJVULIBRE_JPEG_DLL_RELEASE OR DJVULIBRE_JPEG_DLL_DEBUG))
+                if(DJVULIBRE_JPEG_DLL_RELEASE AND DJVULIBRE_JPEG_DLL_DEBUG)
+                    set(djvulibre_jpeg_default_config RELEASE)
+                elseif(DJVULIBRE_JPEG_DLL_RELEASE)
+                    set(djvulibre_jpeg_default_config RELEASE)
+                else()
+                    set(djvulibre_jpeg_default_config DEBUG)
+                endif()
+                add_library(DjVuLibre::JpegRuntime SHARED IMPORTED)
+                set_target_properties(DjVuLibre::JpegRuntime PROPERTIES
+                    IMPORTED_LOCATION "${DJVULIBRE_JPEG_DLL_${djvulibre_jpeg_default_config}}"
+                )
+                foreach(_gladocr_jpeg_config RELEASE DEBUG RELWITHDEBINFO MINSIZEREL)
+                    if(DJVULIBRE_JPEG_DLL_${_gladocr_jpeg_config})
+                        set_property(TARGET DjVuLibre::JpegRuntime PROPERTY
+                            IMPORTED_LOCATION_${_gladocr_jpeg_config}
+                            "${DJVULIBRE_JPEG_DLL_${_gladocr_jpeg_config}}"
+                        )
+                    else()
+                        set_property(TARGET DjVuLibre::JpegRuntime PROPERTY
+                            IMPORTED_LOCATION_${_gladocr_jpeg_config}
+                            "${DJVULIBRE_JPEG_DLL_${djvulibre_jpeg_default_config}}"
+                        )
+                    endif()
+                endforeach()
+                unset(_gladocr_jpeg_config)
+                message(STATUS "DjVuLibre: the JPEG runtime is ${DJVULIBRE_JPEG_DLL_${djvulibre_jpeg_default_config}}")
             endif()
             set(GLADOCR_DJVU_AVAILABLE ON)
             message(STATUS "DjVu input support enabled (DjVuLibre found)")

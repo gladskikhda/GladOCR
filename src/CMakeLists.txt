@@ -418,6 +418,15 @@ if(GLADOCR_DJVU_AVAILABLE)
             COMMENT "Copying DjVuLibre DLL beside gladocr.exe"
             VERBATIM
         )
+        if(TARGET DjVuLibre::JpegRuntime)
+            add_custom_command(TARGET gladocr POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    "$<TARGET_FILE:DjVuLibre::JpegRuntime>"
+                    "$<TARGET_FILE_DIR:gladocr>"
+                COMMENT "Copying the JPEG runtime DLL beside gladocr.exe"
+                VERBATIM
+            )
+        endif()
     endif()
 endif()
 

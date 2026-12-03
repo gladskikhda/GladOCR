@@ -337,6 +337,35 @@ appendix at the end of this file.
   is a frozen snapshot of what was cut (ADR 251), and its old names are the
   historical record. The history is not rewritten either.
 
+- **356.** The Windows dependency is a vcpkg manifest in the repository, and
+  the build takes the vcpkg toolchain over itself. `vcpkg.json` declares
+  `zlib` and the `builtin-baseline` it is taken from, so the version of the
+  dependency travels with the sources; `scripts/bootstrap-windows.ps1`
+  installs vcpkg at that baseline (`VCPKG_ROOT` → `C:\vcpkg` →
+  `%LOCALAPPDATA%\GladOCR\vcpkg`), installs the declared dependencies and
+  configures the `dev-win` preset. `CMakeLists.txt` picks the checkout that
+  holds the pinned baseline and includes its toolchain before `project()`
+  runs: CMake reads the toolchain of a build tree only at its first
+  configure, and Qt Creator injects a wrapper instead of the toolchain
+  itself, so a tree that was configured before would never read it again. A
+  kit in Qt Creator therefore needs no CMake arguments, and a clean checkout
+  no longer stops at "Could NOT find ZLIB". A path in a preset is not a
+  dependency: it was correct only on the machine that wrote it.
+
+- **357.** The optional DjVu codec is built from the sources by the repository
+  itself, not waited for from outside. Upstream DjVuLibre ships no CMake build
+  and its Visual Studio solution is Win32 only, so neither can produce the x64
+  MSVC library the application links against, and vcpkg has no port for it.
+  `scripts/djvulibre/CMakeLists.txt` is therefore a CMake wrapper around the
+  pinned upstream sources (`release.3.5.30`), and
+  `scripts/bootstrap-djvu-windows.ps1` builds and installs them into
+  `build/deps/djvulibre-msvc-x64` — the prefix the root `CMakeLists.txt`
+  looks for on its own. `scripts/bootstrap-windows.ps1` calls that step, so
+  one command prepares zlib and the codec; `-SkipDjvu` leaves it out. The
+  dependency stays optional in the sense of ADR 69: without the prefix the
+  build degrades with the same warning, but that warning no longer describes
+  a state a clean checkout cannot leave.
+
 ### Runtime & install
 
 - **12.** Only OpenAI-compatible (llama.cpp-style) servers are supported — one

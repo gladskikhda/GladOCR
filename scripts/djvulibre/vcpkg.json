@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "gladocr-djvulibre",
+  "version": "0.2.0",
+  "description": "The dependencies of the DjVuLibre build (scripts/djvulibre)",
+  "builtin-baseline": "794de0fc4752561d5a17c34f83195b3192e9764f",
+  "dependencies": [
+    "libjpeg-turbo"
+  ]
+}

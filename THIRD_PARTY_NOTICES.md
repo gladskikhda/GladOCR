@@ -103,10 +103,12 @@ the licenses that govern it. Each component's full license text is kept in the
 - **Usage:** The runtime installer's `ArchiveExtractor` uses zlib for ZIP
   deflate/inflate (`method 8`) with CRC-32 verification and for `.tar.gz` /
   gzip decompression of downloaded llama.cpp release archives (ADR 34).
-- **Source of the library:** resolved by `find_package(ZLIB REQUIRED)`. On
-  **Windows** it comes from **vcpkg** (triplet `x64-windows`, currently
-  v1.3.x at `C:/vcpkg/installed/x64-windows`); on macOS/Linux the system zlib
-  is used. It is **not** bundled into the GladOCR source tree.
+- **Source of the library:** resolved by `find_package(ZLIB)`. On **Windows** it
+  comes from **vcpkg** (triplet `x64-windows`); the dependency and the version
+  it is taken from are pinned in `vcpkg.json` (the vcpkg manifest with its
+  `builtin-baseline`), and `scripts/bootstrap-windows.ps1` installs it; on
+  macOS/Linux the system zlib is used. It is **not** bundled into the GladOCR
+  source tree.
 - **Copyright:** Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler.
 - **License text:** [`licenses/zlib-LICENSE.txt`](licenses/zlib-LICENSE.txt)
 
@@ -123,12 +125,16 @@ the licenses that govern it. Each component's full license text is kept in the
   in the combined GladOCR application; GladOCR remains GPLv3.
 - **Usage:** Required native decoding dependency of `DjVuDocument`, used by
   `DocumentModel` for DjVu input. Linked through `DjVuLibre::DjVuLibre`;
-  library source/binaries are not bundled in this repository or downloaded
-  by GladOCR's CMake configuration.
-- **Acquisition:** Unix development packages expose `ddjvuapi.pc`; Windows
-  uses a separately supplied MSVC x64 DLL plus its `.lib` import library.
-  No vcpkg port is assumed: the checked `djvulibre` and `libdjvu` port paths
-  returned 404. See [build instructions](docs/06-dev-setup.md#djvulibre-required).
+  library source/binaries are not bundled in this repository — the Windows
+  build compiles them from the pinned upstream sources into
+  `build/deps/djvulibre-msvc-x64` (ADR 357).
+- **Acquisition:** Unix development packages expose `ddjvuapi.pc`. On Windows
+  `scripts/bootstrap-djvu-windows.ps1` builds the pinned upstream release
+  (`release.3.5.30` of the canonical SourceForge repository) with MSVC x64
+  through the CMake wrapper `scripts/djvulibre/CMakeLists.txt`, and
+  `scripts/bootstrap-windows.ps1` calls that step. No vcpkg port is assumed:
+  the checked `djvulibre` and `libdjvu` port paths returned 404. See
+  [build instructions](docs/06-dev-setup.md#djvulibre-optional-enables-djvu-input).
 - **Copyright notices in the public API header:** Copyright (c) 2002 Leon
   Bottou and Yann Le Cun; Copyright (c) 2001 AT&T; derived from the DjVu
   Reference Library, Copyright (c) 1999–2001 LizardTech, Inc. Other source
