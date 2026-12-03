@@ -95,6 +95,7 @@ use larger corpora in the same layout (see `OCRtest/tools/README.md`).
 | `decision_models/` | P(match) of the visual-diff decision model; thresholds per block type | `decision_models/test 2/iteration8/README.md` (ADR 258) |
 | `fix_models/` | The fix protocol: OK/FIX/REVIEW behaviour, candidate/no-candidate experiments, order axis, thinking | `fix_models/README.md`, `FIX_REQUEST_EXPERIMENT.md`, `ORDER_AXIS.md`, `PROBE_SUMMARY.md`, `READ_PROTOCOL.md` |
 | `orientation_eval/` | The two-stage orientation detector and the layout-model rotation tokens | `docs/12-orientation-pipeline.md` §7 |
+| `tables/` | The table crops of the orientation corpus: which model reads a table with merged cells and formulas better | `tables/README.md`, `tables/report.md` (ADR 361) |
 | `tools/` | Reusable eval drivers moved from the out-of-repo model-eval workdir | `tools/README.md` |
 
 ### What the stands established (the numbers behind the ADRs)
@@ -120,7 +121,7 @@ use larger corpora in the same layout (see `OCRtest/tools/README.md`).
   (so auto-turn is off by default), and 180° stays unread — projections are
   half-turn invariant.
 - **Memory calibration** (`docs/18-memory-estimate.md`): the estimator's
-  formula was calibrated against measured servers for all eight shipped
+  formula was calibrated against measured servers for all nine shipped
   models (`scripts/measure-memory.sh`, `scripts/memory-from-log.py`).
 
 ### Running a stand

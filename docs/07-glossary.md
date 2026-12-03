@@ -1129,6 +1129,35 @@ appendix at the end of this file.
   — the chart and the spotting prompts have no task to land on), `minBuild`
   b8200, BF16 (the only quant the official repository ships) and a mandatory
   mmproj. Manual: `docs/20-model-paddleocr-vl-1.8.md`.
+- **361.** Granite Vision 5.0 4B is **not** in the catalog yet: the app runs
+  one model per task, and the model's strength is tables and charts — the
+  part the app cannot yet route to a separate model. Adding it as a
+  blockRecognition model would take the whole role away from MinerU and
+  GLM-OCR, whose strength is the text blocks; adding it as a table-only
+  model needs the missing mechanism «block kind → its own model». What ships
+  instead is the groundwork: the manual (`docs/21-model-granite-vision.md`),
+  the draft profile kept out of the catalog
+  (`OCRtest/tables/granite-vision-5.0-4b.profile.json`) and the measured
+  table stand (`OCRtest/tables/`, the report in `OCRtest/tables/report.md`).
+  The facts that matter for the day it lands: llama.cpp learned the
+  architecture in PR #23545 («model: Granite4 Vision», 2026-06-05, build
+  b9536); the task tags (`<tables_html>`, `<tables_otsl>`) are expanded by
+  the chat template, so **`--jinja` is mandatory** — without it the server
+  answers `undefined`; the HTML table output is the format the app can
+  read (the OTSL one is not: the app's reader knows `<fcel>` without the
+  slash, Granite emits `<fcel/>`); and the card documents the multilingual
+  coverage as charts in 12 languages and tables in Chinese and Japanese, so
+  the Russian tables of the stand are the model's weak spot.
+- **362.** Granite Docling V2 2B is **not** supported: llama.cpp has no
+  architecture for it (the feature request #33596 and its PR #33607 of
+  2026-12-03 are open, the branch is not deployed), the model has no
+  official GGUF, its output is a DocLang document that the app would have to
+  parse with a parser of its own, and its full-page pipeline needs an
+  external endpoint (vLLM) rather than the managed local runtime. The
+  alternative for the same job — a full-page converter — stays out of the
+  app anyway: the layout task is MinerU's (ADR 252) and the single-pass
+  page recognition task was cut (ADR 252).
+
 ### Verification & fix
 
 - **134.** The verification queue asks only for blocks that have no answer

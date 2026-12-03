@@ -53,6 +53,7 @@
   | `docs/18-memory-estimate.md` | The VRAM requirement (ADR 191): formula, calibration of all eight models, measurement scripts |
   | `docs/19-testing.md` | The unit-test suite map and the evaluation stands |
   | `docs/20-model-paddleocr-vl-1.8.md` | Model manual: PaddleOCR-VL-1.8 (blockRecognition; the six trained prompts) |
+  | `docs/21-model-granite-vision.md` | Model manual: Granite Vision 5.0 4B (tables only; not in the catalog yet, ADR 361) and the table stand |
   | `archive/README.md` | The release archive (ADR 251): the cut models' profiles (`archive/models/profiles/`), parsers, manuals (`archive/models/docs/`), the single-pass controller and the text-decision harness; the tag `archive/pre-cleanup` reaches every file the cut touched |
 
   ## Rules for the agent

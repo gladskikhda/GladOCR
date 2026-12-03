@@ -129,6 +129,7 @@ ctest --test-dir build
 | 17 | MiniCPM-OCR Jev (визуальный дифф) | decision | [17-model-minicpm-jev.ru.md](docs/17-model-minicpm-jev.ru.md) | [en](docs/17-model-minicpm-jev.md) |
 | 18 | Оценка видеопамяти: формула и калибровка всех моделей | — | [18-memory-estimate.ru.md](docs/18-memory-estimate.ru.md) | [en](docs/18-memory-estimate.md) |
 | 20 | PaddleOCR-VL-1.8 | blockRecognition | [20-model-paddleocr-vl-1.8.ru.md](docs/20-model-paddleocr-vl-1.8.ru.md) | [en](docs/20-model-paddleocr-vl-1.8.md) |
+| 21 | Granite Vision 5.0 4B (таблицы; в каталоге пока нет) | blockRecognition (таблицы) | [21-model-granite-vision.ru.md](docs/21-model-granite-vision.ru.md) | [en](docs/21-model-granite-vision.md) |
 
 ### Архив
 
