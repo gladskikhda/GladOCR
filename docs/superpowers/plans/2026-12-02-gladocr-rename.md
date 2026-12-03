@@ -35,6 +35,7 @@
   | 6 | `LLM OCR` | `GladOCR` | the identity layer only (Task 4) |
 
 - Files are written as UTF-8 **without** a BOM (`New-Object System.Text.UTF8Encoding $false`). The repository's `.gitattributes` keeps the working copy CRLF; `git` normalises on commit.
+- The working copy uses **CRLF** (`core.autocrlf=true`, `.gitattributes: * text=auto`); every file under the tree is CRLF today. A sweep only replaces substrings inside a line, so it never touches a line ending. Every **inserted** line must end with CRLF (`"`r`n"` in PowerShell) — a bare `"`n"` would leave a mixed-ending file.
 - Each layer ends green: configure → build → ctest → clang-format dry-run → qmllint.
 
 ## The toolchain on this machine
@@ -440,10 +441,10 @@ $t = $t.Replace('for %%D in ("%APPDATA%" "%LOCALAPPDATA%") do (' + "`r`n" + '   
 ```powershell
 $f = 'scripts/reset-settings-macos.sh'
 $t = [IO.File]::ReadAllText($f)
-$t = $t.Replace('ORG="gladocr"', 'ORG="gladocr"' + "`n" + 'OLD_ORG="llocr"')
+$t = $t.Replace('ORG="gladocr"', 'ORG="gladocr"' + "`r`n" + 'OLD_ORG="llocr"')
 $t = $t.Replace('if pgrep -x "$ORG" >/dev/null 2>&1; then', 'if pgrep -x "$ORG" >/dev/null 2>&1 || pgrep -x "$OLD_ORG" >/dev/null 2>&1; then')
-$t = $t.Replace('"$LIB/Saved Application State/"*"llocr"*.savedState', '"$LIB/Saved Application State/"*"llocr"*.savedState' + "`n" + '            "$LIB/Saved Application State/"*"gladocr"*.savedState')
-$t = $t.Replace('"$LIB/Preferences/"*"llocr"*.plist', '"$LIB/Preferences/"*"llocr"*.plist' + "`n" + '            "$LIB/Preferences/"*"gladocr"*.plist')
+$t = $t.Replace('"$LIB/Saved Application State/"*"llocr"*.savedState', '"$LIB/Saved Application State/"*"llocr"*.savedState' + "`r`n" + '            "$LIB/Saved Application State/"*"gladocr"*.savedState')
+$t = $t.Replace('"$LIB/Preferences/"*"llocr"*.plist', '"$LIB/Preferences/"*"llocr"*.plist' + "`r`n" + '            "$LIB/Preferences/"*"gladocr"*.plist')
 $t = $t.Replace("grep -i gladocr || true", "grep -iE 'llocr|gladocr' || true")
 [IO.File]::WriteAllText($f, $t, $utf8)
 ```
@@ -564,6 +565,8 @@ The ADR goes at the end of the «Stack & build» group in `docs/07-glossary.md` 
   historical record. The history is not rewritten either.
 ```
 
+Insert the block with CRLF line endings, at the end of the «Stack & build» group — between the last entry of that group and the `### Runtime & install` heading.
+
 - [ ] **Step 4: Note the archive in its README**
 
 Append to `archive/README.md`:
@@ -573,6 +576,8 @@ Append to `archive/README.md`:
 > cut. The project they belonged to is now GladOCR (ADR 355); the archive is a
 > frozen snapshot and is not rewritten.
 ```
+
+Append the three lines with CRLF line endings.
 
 - [ ] **Step 5: Verify the documentation**
 
