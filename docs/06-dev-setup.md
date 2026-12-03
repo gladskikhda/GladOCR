@@ -54,15 +54,19 @@
 > `QtCore.framework` → `Cellar/qtbase/<ver>`) BEFORE the installed Qt's dirs.
 > dyld searches that variable **first** for any name containing `.framework` —
 > it beats `LC_RPATH` and even absolute references (verified), so no
-> binary-side rewrite can help. Qt Creator injects it via `disclaim`, which
-> translates its internal `_QTC_DYLD_FRAMEWORK_PATH`/`_QTC_DYLD_LIBRARY_PATH`
-> (visible in the run env) into `DYLD_*` for the launched process.
+> binary-side rewrite can help. Qt Creator puts such a `DYLD_FRAMEWORK_PATH`
+> into the launch environment of the process it starts through `disclaim`
+> (Creator manages its own `_QTC_DYLD_*` variables itself).
 >   1. **Dev-build launcher (this repo, automatic):** `src/CMakeLists.txt` adds a
 >      POST_BUILD step (non-bundle macOS) that turns the build output `bin/gladocr`
->      into a wrapper script: it re-execs the real binary (`bin/gladocr.real`,
->      kept beside it) with `env -u DYLD_FRAMEWORK_PATH -u DYLD_LIBRARY_PATH`.
->      dyld of that child then resolves Qt 6.10.3 via the binary's `LC_RPATH`,
->      so Run from Qt Creator just works. Re-created on every build.
+>      into the launcher built from `scripts/gladocr-launcher.cpp`: it re-execs
+>      the real binary (`bin/gladocr.real`, kept beside it) with
+>      `DYLD_FRAMEWORK_PATH` and `DYLD_LIBRARY_PATH` removed. dyld of that child
+>      then resolves Qt 6.10.3 via the binary's `LC_RPATH`, so Run from Qt
+>      Creator just works. The launcher is a Mach-O executable and not a shell
+>      script: a process started through `disclaim` may not exec an interpreted
+>      file, so a script wrapper fails with `Operation not permitted` (exit 126)
+>      before the app starts (ADR 359). Re-created on every build.
 >   2. **Terminal**: `scripts/run-macos.sh` does the same (`env -u …`). The app
 >      prints the actually-loaded QtCore at startup (`runtime Qt: <ver> <libs
 >      path>`), so any mixing regression is visible instantly.

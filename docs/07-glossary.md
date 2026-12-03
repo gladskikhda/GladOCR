@@ -366,6 +366,18 @@ appendix at the end of this file.
   build degrades with the same warning, but that warning no longer describes
   a state a clean checkout cannot leave.
 
+- **359.** The macOS dev-build launcher is a Mach-O executable, not a shell
+  script. Qt Creator starts the app through `disclaim`, and a process started
+  that way may not exec an interpreted file: the script wrapper died with
+  `Operation not permitted` (exit 126) before the app ever started, so "Run" in
+  Qt Creator failed with the application never launched.
+  `scripts/gladocr-launcher.cpp` therefore takes the place of the build output
+  `bin/gladocr` (the real binary stays beside it as `bin/gladocr.real`) and
+  execs it with `DYLD_FRAMEWORK_PATH` and `DYLD_LIBRARY_PATH` removed — the
+  protection the script gave, in a form the launcher is allowed to exec. A
+  wrapper has to be a program here, not a text file; the launcher finds the
+  real binary next to itself, so the build layout stays the same.
+
 ### Runtime & install
 
 - **12.** Only OpenAI-compatible (llama.cpp-style) servers are supported — one

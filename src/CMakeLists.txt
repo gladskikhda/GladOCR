@@ -642,23 +642,35 @@ qt_add_translations(gladocr
 set_property(GLOBAL PROPERTY GLADOCR_QM_FILE "${CMAKE_CURRENT_BINARY_DIR}/gladocr_ru.qm")
 
 # --- macOS dev-build launcher -------------------------------------------------
-# Qt Creator's run step translates its internal _QTC_DYLD_FRAMEWORK_PATH into
-# DYLD_FRAMEWORK_PATH for the launched process; that value may list /opt/homebrew
-# lib BEFORE the installed Qt's dirs (Homebrew Qt). Because dyld searches
-# DYLD_FRAMEWORK_PATH first for any ".framework" name, the app can mix Qt
-# versions and die at startup ("Symbol not found: ... QtPrivate_6_10_3"). No
-# binary-side change can beat that variable, so for DEV builds we ship a small
-# launcher script (the build output "gladocr" is a wrapper; the real binary is
-# "gladocr.real" beside it) that re-execs the binary with a clean environment.
+# Qt Creator's run step puts its own DYLD_FRAMEWORK_PATH into the launched
+# process; that value may list /opt/homebrew lib BEFORE the installed Qt's dirs
+# (Homebrew Qt). dyld searches that variable first for any ".framework" name, so
+# the app can mix Qt versions and die at startup ("Symbol not found: ...
+# QtPrivate_6_10_3"). No binary-side change can beat that variable, so for DEV
+# builds we ship a small launcher (the build output "gladocr" is the launcher;
+# the real binary is "gladocr.real" beside it) that re-execs the binary with a
+# clean environment.
+#
+# The launcher is a Mach-O executable and not a shell script: Qt Creator starts
+# the app through "disclaim", and a process started that way may not exec an
+# interpreted file — a script wrapper fails with "Operation not permitted"
+# (exit 126) before the app starts (ADR 359).
+#
 # The .app bundle does NOT need this: macdeployqt copies the frameworks into the
 # bundle and rewrites install names (@executable_path) + hardened runtime strips
-# DYLD_*, so we skip the wrapper in bundle mode.
+# DYLD_*, so we skip the launcher in bundle mode.
 if(APPLE AND NOT GLADOCR_MACOS_APP_BUNDLE)
-    configure_file(
-        "${CMAKE_SOURCE_DIR}/scripts/gladocr-launcher.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/gladocr-launcher.sh"
-        @ONLY
+    add_executable(gladocr_launcher "${CMAKE_SOURCE_DIR}/scripts/gladocr-launcher.cpp")
+    set_target_properties(gladocr_launcher PROPERTIES
+        OUTPUT_NAME gladocr-launcher
+        AUTOMOC OFF
+        CXX_STANDARD 20
+        CXX_STANDARD_REQUIRED ON
     )
+    add_dependencies(gladocr gladocr_launcher)
+    # A changed launcher must reach bin/gladocr, and that file IS the link
+    # output — so the link has to run again when the launcher is rebuilt.
+    set_property(TARGET gladocr APPEND PROPERTY LINK_DEPENDS "$<TARGET_FILE:gladocr_launcher>")
     add_custom_command(TARGET gladocr POST_BUILD
         COMMENT "Wrapping gladocr in the macOS DYLD_*-clean launcher"
         # 1) keep the freshly linked real binary as gladocr.real (the linker just
@@ -669,10 +681,8 @@ if(APPLE AND NOT GLADOCR_MACOS_APP_BUNDLE)
         #    API key across rebuilds (ADR 232). A no-op when the developer has
         #    not created the identity (scripts/macos-dev-sign.sh --create).
         COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/macos-dev-sign.sh" --sign "$<TARGET_FILE:gladocr>.real"
-        # 3) replace the build output with the launcher script
-        COMMAND ${CMAKE_COMMAND} -E copy
-            "${CMAKE_CURRENT_BINARY_DIR}/gladocr-launcher.sh" "$<TARGET_FILE:gladocr>"
-        COMMAND chmod +x "$<TARGET_FILE:gladocr>"
+        # 3) replace the build output with the launcher
+        COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:gladocr_launcher>" "$<TARGET_FILE:gladocr>"
         VERBATIM
     )
 endif()
