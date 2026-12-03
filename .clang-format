@@ -1,5 +1,5 @@
 ---
-# Project C++ code style for LLocr.
+# Project C++ code style for GladOCR.
 # Run `clang-format -i` across src/ to normalize; CI enforces it (dry-run).
 Language:        Cpp
 BasedOnStyle:    LLVM

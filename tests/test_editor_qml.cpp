@@ -129,7 +129,7 @@ void TestEditorQml::theEditorWiringRegistersABridgeAndReachesPageReady()
 void TestEditorQml::theZoomWordsComeFromTheAppsCatalog()
 {
     QTranslator translator;
-    QVERIFY2(translator.load(QStringLiteral(LLOCR_QM_FILE)), LLOCR_QM_FILE);
+    QVERIFY2(translator.load(QStringLiteral(GLADOCR_QM_FILE)), GLADOCR_QM_FILE);
     QVERIFY(QCoreApplication::installTranslator(&translator));
 
     QQmlComponent component(&m_engine, QUrl::fromLocalFile(QDir(QFINDTESTDATA(QStringLiteral("../src/qml"))).filePath(QStringLiteral("MainWindow/MarkdownEditor.qml"))));

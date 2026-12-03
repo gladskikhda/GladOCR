@@ -74,7 +74,7 @@ class DocumentModel
 public:
     // DjVuDocument.h is header-only w.r.t. the DjVuLibre C API (it forward
     // declares the ddjvu_* structs), so the DjVu members below are declared
-    // unconditionally: LLOCR_HAVE_DJVU changes only which implementation the
+    // unconditionally: GLADOCR_HAVE_DJVU changes only which implementation the
     // .cpp compiles, never the class layout. A build-time #ifdef in this header
     // would give every translation unit a different DocumentModel.
     struct PreparedDjVu {

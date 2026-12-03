@@ -1,4 +1,4 @@
-# Continuous verification for LLocr — two tiers on purpose.
+# Continuous verification for GladOCR — two tiers on purpose.
 #
 #   format          every push/PR: clang-format only, no Qt, ~30 s
 #   build-and-test  workflow_dispatch only: configure → build → ctest → qmllint
@@ -119,5 +119,5 @@ jobs:
             echo "qmllint not available on this runner — skipped" >&2
             exit 0
           fi
-          find resources/qml -name '*.qml' | sort > /tmp/llocr-qml-files.txt
-          xargs "$QMLLINT" --max-warnings 0 -I build-ci/src < /tmp/llocr-qml-files.txt
+          find resources/qml -name '*.qml' | sort > /tmp/gladocr-qml-files.txt
+          xargs "$QMLLINT" --max-warnings 0 -I build-ci/src < /tmp/gladocr-qml-files.txt

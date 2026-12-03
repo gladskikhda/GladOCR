@@ -10,8 +10,8 @@
 
 using namespace llocr;
 
-#ifndef LLOCR_MOCK_SERVER
-#define LLOCR_MOCK_SERVER "mock_llama_server"
+#ifndef GLADOCR_MOCK_SERVER
+#define GLADOCR_MOCK_SERVER "mock_llama_server"
 #endif
 
 class TestServerProcess : public QObject
@@ -41,7 +41,7 @@ private slots:
 static LlamaServerProcess *makeServer(const QStringList &extraArgs, int timeoutMs, bool autoRestart, QTemporaryDir &dir, QString &logFile, const QString &ownerJsonPath = QString())
 {
     LlamaServerProcess::Options opts;
-    opts.program = QString::fromUtf8(LLOCR_MOCK_SERVER);
+    opts.program = QString::fromUtf8(GLADOCR_MOCK_SERVER);
     QStringList argv = {QStringLiteral("--hello"), QStringLiteral("5")};
     argv.append(extraArgs);
     opts.arguments = argv;

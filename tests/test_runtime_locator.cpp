@@ -11,9 +11,9 @@
 using namespace llocr;
 
 // Path to the mock_llama_server test double, injected by tests/CMakeLists.txt
-// as a compile definition (LLOCR_MOCK_SERVER).
-#ifndef LLOCR_MOCK_SERVER
-#define LLOCR_MOCK_SERVER "mock_llama_server"
+// as a compile definition (GLADOCR_MOCK_SERVER).
+#ifndef GLADOCR_MOCK_SERVER
+#define GLADOCR_MOCK_SERVER "mock_llama_server"
 #endif
 
 class TestRuntimeLocator : public QObject
@@ -41,7 +41,7 @@ private slots:
 
 static QString mockPath()
 {
-    return QString::fromUtf8(LLOCR_MOCK_SERVER);
+    return QString::fromUtf8(GLADOCR_MOCK_SERVER);
 }
 
 void TestRuntimeLocator::probeValidBinary()

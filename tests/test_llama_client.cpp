@@ -9,8 +9,8 @@
 
 using namespace llocr;
 
-#ifndef LLOCR_MOCK_SERVER
-#define LLOCR_MOCK_SERVER "mock_llama_server"
+#ifndef GLADOCR_MOCK_SERVER
+#define GLADOCR_MOCK_SERVER "mock_llama_server"
 #endif
 
 namespace {
@@ -150,7 +150,7 @@ private:
             environment.insert(entry.left(eq), entry.mid(eq + 1));
         }
         m_mock.setProcessEnvironment(environment);
-        m_mock.start(QString::fromUtf8(LLOCR_MOCK_SERVER), {QStringLiteral("--port"), QStringLiteral("0")});
+        m_mock.start(QString::fromUtf8(GLADOCR_MOCK_SERVER), {QStringLiteral("--port"), QStringLiteral("0")});
         if (!m_mock.waitForStarted())
             return 0;
         const QByteArray listening = QByteArrayLiteral("llama server listening on http://127.0.0.1:");

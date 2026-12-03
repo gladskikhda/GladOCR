@@ -49,7 +49,7 @@ bool ServerOwner::isOrphan(const ServerOwnerRecord &record)
 
     const QString image = ProcessGuard::processImagePath(record.pid);
     if (!image.isEmpty() && !record.program.isEmpty()) {
-        // Both sides can be symlinks (llocr.real vs llocr, a shim, /opt/homebrew
+        // Both sides can be symlinks (gladocr.real vs gladocr, a shim, /opt/homebrew
         // links), so compare the resolved paths and fall back to the file name.
         const QFileInfo live(image);
         const QFileInfo recorded(record.program);

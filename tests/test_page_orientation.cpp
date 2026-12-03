@@ -251,7 +251,7 @@ private slots:
     // being turned over.
     void theCorpusPagesKeepTheirAxis()
     {
-        const QString dir = QStringLiteral(LLOCR_CORPUS_RENDERS);
+        const QString dir = QStringLiteral(GLADOCR_CORPUS_RENDERS);
         if (!QDir(dir).exists())
             QSKIP("this checkout carries no corpus");
         const QStringList files = QDir(dir).entryList({QStringLiteral("*.png")}, QDir::Files, QDir::Name);

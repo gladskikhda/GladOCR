@@ -30,8 +30,8 @@
 
 using namespace llocr;
 
-#ifndef LLOCR_MOCK_SERVER
-#define LLOCR_MOCK_SERVER "mock_llama_server"
+#ifndef GLADOCR_MOCK_SERVER
+#define GLADOCR_MOCK_SERVER "mock_llama_server"
 #endif
 
 namespace {
@@ -159,7 +159,7 @@ private slots:
 
         QProcess server;
         server.setProcessChannelMode(QProcess::MergedChannels);
-        server.start(QLatin1String(LLOCR_MOCK_SERVER), {QStringLiteral("--port"), QStringLiteral("0")});
+        server.start(QLatin1String(GLADOCR_MOCK_SERVER), {QStringLiteral("--port"), QStringLiteral("0")});
         QVERIFY(server.waitForStarted(10000));
 
         // The mock prints the port it bound to.
@@ -322,7 +322,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("ocr-Q4_K_M.gguf")));
         store.setDecisionLaunchModelPath(dir.filePath(QStringLiteral("decision-Q8_0.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
@@ -386,7 +386,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("ocr-Q4_K_M.gguf")));
         store.setFixLaunchModelPath(dir.filePath(QStringLiteral("fix-Q4_K_M.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
@@ -469,7 +469,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("shared-Q4_K_M.gguf")));
         store.setLayoutLaunchModelPath(dir.filePath(QStringLiteral("shared-Q4_K_M.gguf")));
         store.setModelRecipeId(QStringLiteral("shared"));
@@ -524,7 +524,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("shared-Q4_K_M.gguf")));
         store.setLayoutLaunchModelPath(dir.filePath(QStringLiteral("shared-Q4_K_M.gguf")));
         store.setModelRecipeId(QStringLiteral("shared"));
@@ -576,7 +576,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("a-Q4_K_M.gguf")));
         store.setModelRecipeId(QStringLiteral("a"));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
@@ -654,7 +654,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         // The decision task has no model at all: a Decision restart would be
         // refused outright, which is how the test tells the roles apart.
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("check-Q4_K_M.gguf")));
@@ -695,7 +695,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("ocr-Q4_K_M.gguf")));
         store.setDecisionLaunchModelPath(dir.filePath(QStringLiteral("decision-Q8_0.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
@@ -749,7 +749,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
         store.setStartOnDemand(true);
@@ -800,7 +800,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("ocr-Q4_K_M.gguf")));
         store.setLayoutLaunchModelPath(dir.filePath(QStringLiteral("layout-Q4_K_M.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
@@ -847,7 +847,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -871,7 +871,7 @@ private slots:
             file.close();
             return true;
         };
-        const QString mock = QFileInfo(QString::fromUtf8(LLOCR_MOCK_SERVER)).absoluteFilePath();
+        const QString mock = QFileInfo(QString::fromUtf8(GLADOCR_MOCK_SERVER)).absoluteFilePath();
 
         // No record at all: nothing to report.
         RuntimeController runtime(store, launchProfiles);
@@ -968,7 +968,7 @@ private slots:
         // the *longest gap* between timer ticks, not on the tick count — the rest
         // of the start is asynchronous and would keep the loop busy, so a count
         // would pass even with a blocking probe.
-        const QString mock = QFileInfo(QString::fromUtf8(LLOCR_MOCK_SERVER)).absoluteFilePath();
+        const QString mock = QFileInfo(QString::fromUtf8(GLADOCR_MOCK_SERVER)).absoluteFilePath();
         const QString serverCopy = QDir(dir.path()).filePath(QStringLiteral("llama-server-copy"));
         QVERIFY(QFile::copy(mock, serverCopy));
         store.setServerPath(serverCopy);
@@ -1031,7 +1031,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("model-Q4_K_M.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1073,7 +1073,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1111,7 +1111,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1150,7 +1150,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1194,7 +1194,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1231,7 +1231,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1273,7 +1273,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1320,7 +1320,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(model.fileName());
         store.setCheckLaunchModelPath(checkModel.fileName());
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
@@ -1364,7 +1364,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1402,7 +1402,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1457,7 +1457,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1502,7 +1502,7 @@ private slots:
         QTemporaryDir dir;
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         // launchModelPath intentionally left empty.
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1534,7 +1534,7 @@ private slots:
         QTemporaryDir dir;
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("gone.gguf")));
         // The manual start serves the first managed task (the layout one), the
         // recognition gate asks for the block-recognition one: both name the
@@ -1570,7 +1570,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1602,7 +1602,7 @@ private slots:
         QTemporaryDir dir;
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         // launchModelPath intentionally left empty: the start stops at the model
         // gate right after the host one, so no server is started on 0.0.0.0.
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
@@ -1629,7 +1629,7 @@ private slots:
         QTemporaryDir dir;
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
         store.setStartOnDemand(true);
@@ -1710,7 +1710,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(modelPath);
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1753,7 +1753,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1893,7 +1893,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("m.gguf")));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
@@ -1940,7 +1940,7 @@ private slots:
 
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setLayoutLaunchModelPath(dir.filePath(QStringLiteral("layout-Q4_K_M.gguf")));
         // The recognition task talks to an endpoint that is not there: a
         // self-test that reached it could not pass.
@@ -2003,7 +2003,7 @@ private slots:
         SettingsStore settings;
         LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("managed"));
-        settings.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        settings.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         settings.setLayoutLaunchModelPath(layoutModel);
         settings.setCheckLaunchModelPath(checkModel);
         settings.setRuntimeModeForRole(QStringLiteral("blockRecognition"), QStringLiteral("external"));
@@ -2024,7 +2024,7 @@ private slots:
         QTemporaryDir dir;
         SettingsStore store;
         store.setConnectionMode(QStringLiteral("managed"));
-        store.setServerPath(QString::fromUtf8(LLOCR_MOCK_SERVER));
+        store.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         store.setRuntimeModeForRole(QStringLiteral("blockRecognition"), QStringLiteral("external"));
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));

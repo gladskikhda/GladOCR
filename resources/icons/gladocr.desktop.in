@@ -7,8 +7,8 @@ Name[ru]=LLM OCR
 GenericName=OCR application
 Comment=Cross-platform OCR application powered by local LLMs
 # Path to the installed icon (freedesktop hicolor theme) is resolved by name:
-Icon=llocr
-Exec=@LLOCR_EXECUTABLE@
+Icon=gladocr
+Exec=@GLADOCR_EXECUTABLE@
 Terminal=false
 Categories=Office;Graphics;Viewer;
 StartupNotify=true

@@ -49,12 +49,12 @@ void I18n::install(const QString &language)
         return;  // "en" (and unknown values): source strings are English.
 
     m_appTranslator = new QTranslator(this);
-    if (m_appTranslator->load(QStringLiteral(":/i18n/llocr_ru.qm"))) {
+    if (m_appTranslator->load(QStringLiteral(":/i18n/gladocr_ru.qm"))) {
         QCoreApplication::installTranslator(m_appTranslator);
     } else {
         // The catalog did not reach the app: the whole interface would stay
         // in English, and nothing else would say so.
-        qWarning("The Russian catalog is missing from the app (%s)", qPrintable(QStringLiteral(":/i18n/llocr_ru.qm")));
+        qWarning("The Russian catalog is missing from the app (%s)", qPrintable(QStringLiteral(":/i18n/gladocr_ru.qm")));
         delete m_appTranslator;
         m_appTranslator = nullptr;
         emit catalogMissing();

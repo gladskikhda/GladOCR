@@ -6,10 +6,10 @@
 # the test against a different translation-unit set than the app. Linking the
 # same targets the app links also means a test cannot drift from the build.
 #
-#   llocr_core      value types, transport
-#   llocr_config    settings + profile stores + RuntimePaths
-#   llocr_parsers   output parsers            llocr_models  model adapters
-#   llocr_runtime   managed runtime           llocr_app      document + view models
+#   gladocr_core      value types, transport
+#   gladocr_config    settings + profile stores + RuntimePaths
+#   gladocr_parsers   output parsers            gladocr_models  model adapters
+#   gladocr_runtime   managed runtime           gladocr_app      document + view models
 #
 # Per-test resources (JSON catalogs, the preview bundle) stay on the test target:
 # they are fixtures, not code.
@@ -17,7 +17,7 @@
 # The model profiles: one file per model, and a test that reads a model contract
 # needs the shipped data. Declared once so adding a model does not mean editing
 # every test target (docs/19-testing.md, finding 6).
-set(LLOCR_MODEL_PROFILE_FILES
+set(GLADOCR_MODEL_PROFILE_FILES
     "${CMAKE_SOURCE_DIR}/resources/profiles/models/external-universal.json"
     "${CMAKE_SOURCE_DIR}/resources/profiles/models/qwen3.5-4b.json"
     "${CMAKE_SOURCE_DIR}/resources/profiles/models/qwen3.5-9b.json"
@@ -33,7 +33,7 @@ set(LLOCR_MODEL_PROFILE_FILES
 # model profile names the prompt profile it takes its texts from, so a test
 # that reads a model contract needs this too. The read task has its own
 # profile (ADR 259): its prompts are shared by every model.
-set(LLOCR_REQUEST_PROFILE_FILES
+set(GLADOCR_REQUEST_PROFILE_FILES
     "${CMAKE_SOURCE_DIR}/resources/profiles/requests/fix-requests.json"
     "${CMAKE_SOURCE_DIR}/resources/profiles/requests/read-requests.json"
 )
@@ -41,16 +41,16 @@ set(LLOCR_REQUEST_PROFILE_FILES
 # The shipped profiles a test reads: the model profiles and the request
 # profiles they point at. One call per target so adding a profile does not mean
 # editing every test target (docs/19-testing.md, finding 6).
-function(llocr_add_profile_resources target)
+function(gladocr_add_profile_resources target)
     qt_add_resources(${target} "${target}_model_profiles"
         PREFIX "/profiles/models"
         BASE "${CMAKE_SOURCE_DIR}/resources/profiles/models"
-        FILES ${LLOCR_MODEL_PROFILE_FILES}
+        FILES ${GLADOCR_MODEL_PROFILE_FILES}
     )
     qt_add_resources(${target} "${target}_request_profiles"
         PREFIX "/profiles/requests"
         BASE "${CMAKE_SOURCE_DIR}/resources/profiles/requests"
-        FILES ${LLOCR_REQUEST_PROFILE_FILES}
+        FILES ${GLADOCR_REQUEST_PROFILE_FILES}
     )
 endfunction()
 
@@ -61,7 +61,7 @@ endfunction()
 file(GLOB UI_ICON_FILES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/resources/icons/ui/*.svg")
 
-function(llocr_add_ui_icons target)
+function(gladocr_add_ui_icons target)
     qt_add_resources(${target} "${target}_ui_icons"
         PREFIX "/icons/ui"
         BASE "${CMAKE_SOURCE_DIR}/resources/icons/ui"
@@ -84,7 +84,7 @@ qt_add_executable(test_block_box_map test_block_box_map.cpp)
 
 target_link_libraries(test_block_box_map PRIVATE
     Qt6::Test
-    llocr_parsers
+    gladocr_parsers
 )
 
 # --- Parsers ---
@@ -94,8 +94,8 @@ qt_add_executable(test_page_document test_page_document.cpp)
 
 target_link_libraries(test_page_document PRIVATE
     Qt6::Test
-    llocr_parsers
-    llocr_core
+    gladocr_parsers
+    gladocr_core
 )
 
 add_test(NAME test_page_document COMMAND test_page_document)
@@ -104,7 +104,7 @@ qt_add_executable(test_block_placement test_block_placement.cpp)
 
 target_link_libraries(test_block_placement PRIVATE
     Qt6::Test
-    llocr_core
+    gladocr_core
 )
 
 add_test(NAME test_block_placement COMMAND test_block_placement)
@@ -113,7 +113,7 @@ qt_add_executable(test_editor_bridge test_editor_bridge.cpp)
 
 target_link_libraries(test_editor_bridge PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 
 add_test(NAME test_editor_bridge COMMAND test_editor_bridge)
@@ -128,7 +128,7 @@ target_link_libraries(test_editor_page PRIVATE
     Qt6::WebEngineQuick
     Qt6::WebEngineCore
     Qt6::WebChannel
-    llocr_app
+    gladocr_app
 )
 
 file(GLOB_RECURSE TEST_EDITOR_FILES
@@ -155,7 +155,7 @@ target_link_libraries(test_editor_pull PRIVATE
     Qt6::WebEngineQuick
     Qt6::WebEngineCore
     Qt6::WebChannel
-    llocr_app
+    gladocr_app
 )
 
 qt_add_resources(test_editor_pull "editor_pull_res"
@@ -178,7 +178,7 @@ target_link_libraries(test_editor_qml PRIVATE
     Qt6::Quick
     Qt6::QuickControls2
     Qt6::WebEngineQuick
-    llocr_app
+    gladocr_app
 )
 
 qt_add_resources(test_editor_qml "editor_qml_res"
@@ -186,10 +186,10 @@ qt_add_resources(test_editor_qml "editor_qml_res"
     BASE "${CMAKE_SOURCE_DIR}/resources/editor"
     FILES ${TEST_EDITOR_FILES}
 )
-get_property(LLOCR_QM_FILE GLOBAL PROPERTY LLOCR_QM_FILE)
-target_compile_definitions(test_editor_qml PRIVATE LLOCR_QM_FILE="${LLOCR_QM_FILE}")
-if(TARGET llocr_llocr_translations)
-    add_dependencies(test_editor_qml llocr_llocr_translations)
+get_property(GLADOCR_QM_FILE GLOBAL PROPERTY GLADOCR_QM_FILE)
+target_compile_definitions(test_editor_qml PRIVATE GLADOCR_QM_FILE="${GLADOCR_QM_FILE}")
+if(TARGET gladocr_gladocr_translations)
+    add_dependencies(test_editor_qml gladocr_gladocr_translations)
 endif()
 add_test(NAME test_editor_qml COMMAND test_editor_qml)
 set_tests_properties(test_editor_qml PROPERTIES RESOURCE_LOCK webengine
@@ -205,7 +205,7 @@ target_link_libraries(test_preview_page PRIVATE
     Qt6::Test
     Qt6::WebEngineQuick
     Qt6::WebEngineCore
-    llocr_app
+    gladocr_app
 )
 
 file(GLOB_RECURSE TEST_PREVIEW_PAGE_FILES
@@ -225,7 +225,7 @@ qt_add_executable(test_det_parser test_det_parser.cpp)
 
 target_link_libraries(test_det_parser PRIVATE
     Qt6::Test
-    llocr_parsers
+    gladocr_parsers
 )
 
 qt_add_resources(test_det_parser "det_parser_labels_res"
@@ -234,7 +234,7 @@ qt_add_resources(test_det_parser "det_parser_labels_res"
     FILES
         "${CMAKE_SOURCE_DIR}/resources/profiles/labels.json"
 )
-llocr_add_profile_resources(test_det_parser)
+gladocr_add_profile_resources(test_det_parser)
 # --- Parsers ---
 add_test(NAME test_det_parser COMMAND test_det_parser)
 
@@ -242,7 +242,7 @@ qt_add_executable(test_profile_storage test_profile_storage.cpp)
 
 target_link_libraries(test_profile_storage PRIVATE
     Qt6::Test
-    llocr_config
+    gladocr_config
 )
 # --- Config layer: profile storage, secrets ---
 add_test(NAME test_profile_storage COMMAND test_profile_storage)
@@ -253,7 +253,7 @@ qt_add_executable(test_secret_store test_secret_store.cpp)
 
 target_link_libraries(test_secret_store PRIVATE
     Qt6::Test
-    llocr_config
+    gladocr_config
 )
 add_test(NAME test_secret_store COMMAND test_secret_store)
 
@@ -266,10 +266,10 @@ target_link_libraries(test_runtime_tab_external_qml PRIVATE
     Qt6::QuickControls2
     Qt6::Network
     Qt6::Concurrent
-    llocr_runtime
+    gladocr_runtime
 )
 # The tab draws icons (the check, the store's warning).
-llocr_add_ui_icons(test_runtime_tab_external_qml)
+gladocr_add_ui_icons(test_runtime_tab_external_qml)
 # --- App layer: pipeline, queue, availability ---
 add_test(NAME test_runtime_tab_external_qml COMMAND test_runtime_tab_external_qml)
 
@@ -277,14 +277,14 @@ add_test(NAME test_runtime_tab_external_qml COMMAND test_runtime_tab_external_qm
 # answers, and the status it shows says what the answer was.
 qt_add_executable(test_connection_probe test_connection_probe.cpp)
 target_compile_definitions(test_connection_probe PRIVATE
-    LLOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
 target_link_libraries(test_connection_probe PRIVATE
     Qt6::Test
     Qt6::Network
     Qt6::Concurrent
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_connection_probe COMMAND test_connection_probe)
 
@@ -292,7 +292,7 @@ qt_add_executable(test_verification_prompts test_verification_prompts.cpp)
 
 target_link_libraries(test_verification_prompts PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_verification_prompts COMMAND test_verification_prompts)
 
@@ -301,7 +301,7 @@ qt_add_executable(test_remedy_legs test_remedy_legs.cpp)
 
 target_link_libraries(test_remedy_legs PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_remedy_legs COMMAND test_remedy_legs)
 
@@ -311,7 +311,7 @@ qt_add_executable(test_auto_pipeline test_auto_pipeline.cpp)
 
 target_link_libraries(test_auto_pipeline PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_auto_pipeline COMMAND test_auto_pipeline)
 
@@ -322,9 +322,9 @@ qt_add_executable(test_verification_queue test_verification_queue.cpp)
 
 target_link_libraries(test_verification_queue PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
-llocr_add_profile_resources(test_verification_queue)
+gladocr_add_profile_resources(test_verification_queue)
 add_test(NAME test_verification_queue COMMAND test_verification_queue)
 
 # The availability presenter: the flags the toolbar reads and the announcement
@@ -333,7 +333,7 @@ qt_add_executable(test_availability_presenter test_availability_presenter.cpp)
 
 target_link_libraries(test_availability_presenter PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_availability_presenter COMMAND test_availability_presenter)
 
@@ -341,10 +341,10 @@ qt_add_executable(test_ocr_models test_ocr_models.cpp)
 
 target_link_libraries(test_ocr_models PRIVATE
     Qt6::Test
-    llocr_models
-    llocr_parsers
+    gladocr_models
+    gladocr_parsers
 )
-llocr_add_profile_resources(test_ocr_models)
+gladocr_add_profile_resources(test_ocr_models)
 qt_add_resources(test_ocr_models "ocr_model_labels"
     PREFIX "/profiles"
     BASE "${CMAKE_SOURCE_DIR}/resources/profiles"
@@ -357,7 +357,7 @@ qt_add_executable(test_pagemodel test_pagemodel.cpp)
 
 target_link_libraries(test_pagemodel PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_pagemodel COMMAND test_pagemodel)
 
@@ -367,7 +367,7 @@ qt_add_executable(test_page_edit_store test_page_edit_store.cpp)
 
 target_link_libraries(test_page_edit_store PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_page_edit_store COMMAND test_page_edit_store)
 
@@ -375,7 +375,7 @@ qt_add_executable(test_box_model test_box_model.cpp)
 
 target_link_libraries(test_box_model PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_box_model COMMAND test_box_model)
 
@@ -386,7 +386,7 @@ qt_add_executable(test_decision_model test_decision_model.cpp)
 
 target_link_libraries(test_decision_model PRIVATE
     Qt6::Test
-    llocr_models
+    gladocr_models
 )
 add_test(NAME test_decision_model COMMAND test_decision_model)
 
@@ -397,17 +397,17 @@ qt_add_executable(test_fix_protocol test_fix_protocol.cpp)
 
 target_link_libraries(test_fix_protocol PRIVATE
     Qt6::Test
-    llocr_models
+    gladocr_models
 )
 # The glyph stage reads the shipped fix role's cropGlyphHeightByBlock.
-llocr_add_profile_resources(test_fix_protocol)
+gladocr_add_profile_resources(test_fix_protocol)
 add_test(NAME test_fix_protocol COMMAND test_fix_protocol)
 
 qt_add_executable(test_fix_diff_gate test_fix_diff_gate.cpp)
 
 target_link_libraries(test_fix_diff_gate PRIVATE
     Qt6::Test
-    llocr_models
+    gladocr_models
 )
 add_test(NAME test_fix_diff_gate COMMAND test_fix_diff_gate)
 
@@ -418,8 +418,8 @@ qt_add_executable(test_external_runtime test_external_runtime.cpp)
 
 target_link_libraries(test_external_runtime PRIVATE
     Qt6::Test
-    llocr_models
-    llocr_runtime
+    gladocr_models
+    gladocr_runtime
 )
 add_test(NAME test_external_runtime COMMAND test_external_runtime)
 
@@ -430,7 +430,7 @@ qt_add_executable(test_page_status test_page_status.cpp)
 
 target_link_libraries(test_page_status PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 # --- Document, pages, layout, orientation ---
 add_test(NAME test_page_status COMMAND test_page_status)
@@ -441,30 +441,30 @@ qt_add_executable(test_layout test_layout.cpp)
 
 target_link_libraries(test_layout PRIVATE
     Qt6::Test
-    llocr_models
-    llocr_parsers
+    gladocr_models
+    gladocr_parsers
 )
 add_test(NAME test_layout COMMAND test_layout)
 set_tests_properties(test_layout PROPERTIES TIMEOUT 60)
 
-# The project container (.llocr): ZipWriter <-> ArchiveExtractor round-trip and
+# The project container (.gladocr): ZipWriter <-> ArchiveExtractor round-trip and
 # the ProjectStore serialization (sources, boxes, edits, verification state).
 qt_add_executable(test_project_store test_project_store.cpp)
 
 target_link_libraries(test_project_store PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_project_store COMMAND test_project_store)
 
-# DjVu input is optional (ADR 69): llocr_app compiles DjVuDocument.cpp and
-# publishes LLOCR_HAVE_DJVU, so this target needs no per-test wiring — the
+# DjVu input is optional (ADR 69): gladocr_app compiles DjVuDocument.cpp and
+# publishes GLADOCR_HAVE_DJVU, so this target needs no per-test wiring — the
 # define and the library now travel together (ADR 95).
 qt_add_executable(test_document_model test_document_model.cpp)
 
 target_link_libraries(test_document_model PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_document_model COMMAND test_document_model)
 
@@ -474,7 +474,7 @@ qt_add_executable(test_page_rotation test_page_rotation.cpp)
 
 target_link_libraries(test_page_rotation PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_page_rotation COMMAND test_page_rotation)
 
@@ -484,29 +484,29 @@ qt_add_executable(test_page_orientation test_page_orientation.cpp)
 
 target_link_libraries(test_page_orientation PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 # The renders of the corpus the check is measured against. The test skips when
 # the checkout carries no corpus.
 target_compile_definitions(test_page_orientation PRIVATE
-    LLOCR_CORPUS_RENDERS="${CMAKE_SOURCE_DIR}/tests/fixtures/orientation-corpus"
+    GLADOCR_CORPUS_RENDERS="${CMAKE_SOURCE_DIR}/tests/fixtures/orientation-corpus"
 )
 add_test(NAME test_page_orientation COMMAND test_page_orientation)
 
 # The DjVu suite exercises the real decoder end-to-end; it is built only when
 # DjVuLibre was found (ADR 69).
-if(LLOCR_DJVU_AVAILABLE)
+if(GLADOCR_DJVU_AVAILABLE)
     qt_add_executable(test_djvu_document test_djvu_document.cpp)
 
     target_link_libraries(test_djvu_document PRIVATE
         Qt6::Test
-        llocr_app
+        gladocr_app
     )
     add_test(NAME test_djvu_document COMMAND test_djvu_document)
 endif()
 
 # Exercise the real AppController and its app/runtime dependencies, without the
-# GUI entry point or the llocr target's QML/resources. Built unconditionally
+# GUI entry point or the gladocr target's QML/resources. Built unconditionally
 # (ADR 99): the import/recognition/export flows run on generated PDF + raster
 # fixtures, so the ViewModel layer keeps its coverage in a build without
 # DjVuLibre. Only the DjVu-specific case (blank replacement pages + import
@@ -516,7 +516,7 @@ qt_add_executable(test_app_import test_app_import.cpp)
 target_link_libraries(test_app_import PRIVATE
     Qt6::Test
     Qt6::Quick
-    llocr_app
+    gladocr_app
 )
 qt_add_resources(test_app_import "app_import_profiles"
     PREFIX "/profiles"
@@ -525,8 +525,8 @@ qt_add_resources(test_app_import "app_import_profiles"
         "${CMAKE_SOURCE_DIR}/resources/profiles/serverLaunch.json"
         "${CMAKE_SOURCE_DIR}/resources/profiles/labels.json"
 )
-llocr_add_profile_resources(test_app_import)
-if(WIN32 AND LLOCR_DJVU_AVAILABLE)
+gladocr_add_profile_resources(test_app_import)
+if(WIN32 AND GLADOCR_DJVU_AVAILABLE)
     add_custom_command(TARGET test_app_import POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "$<TARGET_FILE:DjVuLibre::DjVuLibre>"
@@ -544,12 +544,12 @@ qt_add_executable(test_settings_store test_settings_store.cpp)
 
 target_link_libraries(test_settings_store PRIVATE
     Qt6::Test
-    llocr_config
+    gladocr_config
 )
-llocr_add_profile_resources(test_settings_store)
+gladocr_add_profile_resources(test_settings_store)
 # The QML signal-handler check needs the source tree, not just the resources.
 target_compile_definitions(test_settings_store PRIVATE
-    LLOCR_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    GLADOCR_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 )
 add_test(NAME test_settings_store COMMAND test_settings_store)
 
@@ -557,7 +557,7 @@ qt_add_executable(test_request_profile test_request_profile.cpp)
 
 target_link_libraries(test_request_profile PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_request_profile COMMAND test_request_profile)
 
@@ -565,7 +565,7 @@ qt_add_executable(test_request_budget test_request_budget.cpp)
 
 target_link_libraries(test_request_budget PRIVATE
     Qt6::Test
-    llocr_core
+    gladocr_core
 )
 add_test(NAME test_request_budget COMMAND test_request_budget)
 
@@ -574,18 +574,18 @@ qt_add_executable(test_request_contracts test_request_contracts.cpp)
 
 target_link_libraries(test_request_contracts PRIVATE
     Qt6::Test
-    llocr_core
+    gladocr_core
 )
-llocr_add_profile_resources(test_request_contracts)
+gladocr_add_profile_resources(test_request_contracts)
 add_test(NAME test_request_contracts COMMAND test_request_contracts)
 
 qt_add_executable(test_launch_profile test_launch_profile.cpp)
 
 # LaunchProfileStore::activeProfileId() uses ReleaseCatalog::detectPlatform,
-# which lives in llocr_runtime.
+# which lives in gladocr_runtime.
 target_link_libraries(test_launch_profile PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_launch_profile COMMAND test_launch_profile)
 
@@ -593,9 +593,9 @@ qt_add_executable(test_launch_config test_launch_config.cpp)
 
 target_link_libraries(test_launch_config PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
-llocr_add_profile_resources(test_launch_config)
+gladocr_add_profile_resources(test_launch_config)
 add_test(NAME test_launch_config COMMAND test_launch_config)
 
 # The Launch settings tab as QML: the memory-estimate label must not throw
@@ -610,7 +610,7 @@ target_link_libraries(test_launch_tab_qml PRIVATE
     # QQuickStyle: the app runs the Fusion style, and the native macOS style
     # warns about every customized control.
     Qt6::QuickControls2
-    llocr_config
+    gladocr_config
 )
 # --- QML: launch tab, task models table, wizard ---
 add_test(NAME test_launch_tab_qml COMMAND test_launch_tab_qml)
@@ -625,11 +625,11 @@ target_link_libraries(test_task_models_table_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_config
+    gladocr_config
 )
 # The table's icons come from the app's icon set; without them every Icon
 # would warn about a missing file.
-llocr_add_ui_icons(test_task_models_table_qml)
+gladocr_add_ui_icons(test_task_models_table_qml)
 add_test(NAME test_task_models_table_qml COMMAND test_task_models_table_qml)
 
 # The connection tab of a task as QML: the alias, the endpoint and the key are
@@ -642,11 +642,11 @@ target_link_libraries(test_task_connection_tab_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_config
+    gladocr_config
 )
 # The tab's icons come from the app's icon set; without them every Icon would
 # warn about a missing file.
-llocr_add_ui_icons(test_task_connection_tab_qml)
+gladocr_add_ui_icons(test_task_connection_tab_qml)
 add_test(NAME test_task_connection_tab_qml COMMAND test_task_connection_tab_qml)
 
 # The one settings window: the five sections, the switch between them, the
@@ -659,12 +659,12 @@ target_link_libraries(test_settings_window_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
-llocr_add_profile_resources(test_settings_window_qml)
+gladocr_add_profile_resources(test_settings_window_qml)
 # The window's icons come from the app's icon set; without them every Icon
 # would warn about a missing file.
-llocr_add_ui_icons(test_settings_window_qml)
+gladocr_add_ui_icons(test_settings_window_qml)
 add_test(NAME test_settings_window_qml COMMAND test_settings_window_qml)
 
 # The setup wizard's steps: the check step must not report a failure where
@@ -677,12 +677,12 @@ target_link_libraries(test_setup_wizard_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
-llocr_add_profile_resources(test_setup_wizard_qml)
+gladocr_add_profile_resources(test_setup_wizard_qml)
 # The wizard's first step shows the language and theme pickers, and the theme
 # picker draws icons.
-llocr_add_ui_icons(test_setup_wizard_qml)
+gladocr_add_ui_icons(test_setup_wizard_qml)
 add_test(NAME test_setup_wizard_qml COMMAND test_setup_wizard_qml)
 
 # The app's one switch: it must report the choice and never write the index
@@ -695,10 +695,10 @@ target_link_libraries(test_segmented_control_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 # The switch draws icons (the theme picker's monitor, sun and moon).
-llocr_add_ui_icons(test_segmented_control_qml)
+gladocr_add_ui_icons(test_segmented_control_qml)
 add_test(NAME test_segmented_control_qml COMMAND test_segmented_control_qml)
 
 # The section list of the settings window: the window owns the sections, the
@@ -710,11 +710,11 @@ target_link_libraries(test_settings_nav_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 # The rows draw icons (the sections' monitor, file-text, circle-check, server
 # and box).
-llocr_add_ui_icons(test_settings_nav_qml)
+gladocr_add_ui_icons(test_settings_nav_qml)
 add_test(NAME test_settings_nav_qml COMMAND test_settings_nav_qml)
 
 # The three panel menus — the thumbnails, the page and the preview — stand side
@@ -727,10 +727,10 @@ target_link_libraries(test_panel_menus_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 # The menus draw icons (the «Select all» glyph).
-llocr_add_ui_icons(test_panel_menus_qml)
+gladocr_add_ui_icons(test_panel_menus_qml)
 add_test(NAME test_panel_menus_qml COMMAND test_panel_menus_qml)
 
 # The footer's diagnostic banner: it must be closable, and its buttons must
@@ -742,10 +742,10 @@ target_link_libraries(test_footer_banner_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 # The banner draws icons (the close glyph).
-llocr_add_ui_icons(test_footer_banner_qml)
+gladocr_add_ui_icons(test_footer_banner_qml)
 add_test(NAME test_footer_banner_qml COMMAND test_footer_banner_qml)
 
 # The block panel's header: the divergence notice and the action that settles
@@ -757,7 +757,7 @@ target_link_libraries(test_block_panel_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_block_panel_qml COMMAND test_block_panel_qml)
 
@@ -769,7 +769,7 @@ target_link_libraries(test_page_status_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_page_status_qml COMMAND test_page_status_qml)
 
@@ -782,7 +782,7 @@ target_link_libraries(test_block_frame_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
 add_test(NAME test_block_frame_qml COMMAND test_block_frame_qml)
 
@@ -796,10 +796,10 @@ target_link_libraries(test_ui_icons PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
-llocr_add_ui_icons(test_ui_icons)
-llocr_add_profile_resources(test_ui_icons)
+gladocr_add_ui_icons(test_ui_icons)
+gladocr_add_profile_resources(test_ui_icons)
 add_test(NAME test_ui_icons COMMAND test_ui_icons)
 
 # The run indicator takes the icon's place and leaves the caption alone
@@ -812,10 +812,10 @@ target_link_libraries(test_icon_tool_button_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_app
+    gladocr_app
 )
-llocr_add_ui_icons(test_icon_tool_button_qml)
-llocr_add_profile_resources(test_icon_tool_button_qml)
+gladocr_add_ui_icons(test_icon_tool_button_qml)
+gladocr_add_profile_resources(test_icon_tool_button_qml)
 add_test(NAME test_icon_tool_button_qml COMMAND test_icon_tool_button_qml)
 
 qt_add_executable(test_runtime_installer test_runtime_installer.cpp)
@@ -823,7 +823,7 @@ qt_add_executable(test_runtime_installer test_runtime_installer.cpp)
 target_link_libraries(test_runtime_installer PRIVATE
     Qt6::Test
     Qt6::Network
-    llocr_runtime
+    gladocr_runtime
 )
 # --- Runtime installer and lifetime ---
 add_test(NAME test_runtime_installer COMMAND test_runtime_installer)
@@ -832,7 +832,7 @@ qt_add_executable(test_runtime_lifetime test_runtime_lifetime.cpp)
 
 target_link_libraries(test_runtime_lifetime PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_runtime_lifetime COMMAND test_runtime_lifetime)
 
@@ -840,11 +840,11 @@ qt_add_executable(test_exporter test_exporter.cpp)
 
 target_link_libraries(test_exporter PRIVATE
     Qt6::Test
-    llocr_app
+    gladocr_app
 )
 
 # Minimal fixture for the export-assembly tests: a fake katex.min.css with
-# data-URI-able font references. The real bundle lives in the llocr target
+# data-URI-able font references. The real bundle lives in the gladocr target
 # only, so the test registers its own copy under the same :/preview/ prefix.
 qt_add_resources(test_exporter "exporter_preview_fixture"
     PREFIX "/preview"
@@ -866,7 +866,7 @@ target_link_libraries(test_export_renderer PRIVATE
     # The test calls QtWebEngineQuick::initialize() itself, so it links the
     # Quick module directly rather than relying on the app's private link.
     Qt6::WebEngineQuick
-    llocr_app
+    gladocr_app
 )
 
 file(GLOB_RECURSE TEST_PREVIEW_FILES
@@ -889,7 +889,7 @@ qt_add_executable(test_candidate_renderer test_candidate_renderer.cpp)
 target_link_libraries(test_candidate_renderer PRIVATE
     Qt6::Test
     Qt6::WebEngineQuick
-    llocr_app
+    gladocr_app
 )
 
 file(GLOB_RECURSE TEST_CANDIDATE_PREVIEW_FILES
@@ -903,14 +903,14 @@ qt_add_resources(test_candidate_renderer "candidate_renderer_preview_res"
 )
 add_test(NAME test_candidate_renderer COMMAND test_candidate_renderer)
 
-# Helper, not a test: dumps the app's own candidate renders of a .llocr
+# Helper, not a test: dumps the app's own candidate renders of a .gladocr
 # project for the decision-eval stand (the visual-diff threshold calibration,
 # docs/17 §6, ADR 184).
 qt_add_executable(candidate_render_dump candidate_render_dump.cpp)
 
 target_link_libraries(candidate_render_dump PRIVATE
     Qt6::WebEngineQuick
-    llocr_app
+    gladocr_app
 )
 
 qt_add_resources(candidate_render_dump "candidate_render_dump_preview_res"
@@ -919,18 +919,18 @@ qt_add_resources(candidate_render_dump "candidate_render_dump_preview_res"
     FILES ${TEST_CANDIDATE_PREVIEW_FILES}
 )
 
-# Helper, not a test: dumps the block crops of a .llocr project exactly as
+# Helper, not a test: dumps the block crops of a .gladocr project exactly as
 # the fix/read tasks send them (the page render, the block crop, the ADR 287
 # stages of the fix role) for the manual stand's crop folder.
 qt_add_executable(remedy_crop_dump remedy_crop_dump.cpp)
 
 target_link_libraries(remedy_crop_dump PRIVATE
     Qt6::Gui
-    llocr_app
+    gladocr_app
 )
-llocr_add_profile_resources(remedy_crop_dump)
+gladocr_add_profile_resources(remedy_crop_dump)
 
-# Helper, not a test: dumps the visual-diff decision leg of a .llocr project
+# Helper, not a test: dumps the visual-diff decision leg of a .gladocr project
 # as the app assembles it (the page render, the block crop, the candidate
 # render) with the geometry of both pictures, so the stand can correlate a
 # score with the scale difference between the crop and the render.
@@ -938,7 +938,7 @@ qt_add_executable(decision_pair_dump decision_pair_dump.cpp)
 
 target_link_libraries(decision_pair_dump PRIVATE
     Qt6::WebEngineQuick
-    llocr_app
+    gladocr_app
 )
 
 qt_add_resources(decision_pair_dump "decision_pair_dump_preview_res"
@@ -946,14 +946,14 @@ qt_add_resources(decision_pair_dump "decision_pair_dump_preview_res"
     BASE "${CMAKE_SOURCE_DIR}/resources/preview"
     FILES ${TEST_CANDIDATE_PREVIEW_FILES}
 )
-llocr_add_profile_resources(decision_pair_dump)
+gladocr_add_profile_resources(decision_pair_dump)
 
 # ---- Shared HTTP policy (ADR 108) -----------------------------------------
 qt_add_executable(test_http_client test_http_client.cpp)
 
 target_link_libraries(test_http_client PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 # --- Transport and managed server ---
 add_test(NAME test_http_client COMMAND test_http_client)
@@ -963,7 +963,7 @@ qt_add_executable(test_capabilities test_capabilities.cpp)
 
 target_link_libraries(test_capabilities PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_capabilities COMMAND test_capabilities)
 
@@ -971,12 +971,12 @@ add_test(NAME test_capabilities COMMAND test_capabilities)
 qt_add_executable(test_runtime_locator test_runtime_locator.cpp)
 
 target_compile_definitions(test_runtime_locator PRIVATE
-    LLOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
 target_link_libraries(test_runtime_locator PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_runtime_locator COMMAND test_runtime_locator)
 
@@ -984,12 +984,12 @@ add_test(NAME test_runtime_locator COMMAND test_runtime_locator)
 qt_add_executable(test_server_process test_server_process.cpp)
 
 target_compile_definitions(test_server_process PRIVATE
-    LLOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
 target_link_libraries(test_server_process PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_server_process COMMAND test_server_process)
 
@@ -997,19 +997,19 @@ add_test(NAME test_server_process COMMAND test_server_process)
 qt_add_executable(test_ensure_connection test_ensure_connection.cpp)
 
 target_compile_definitions(test_ensure_connection PRIVATE
-    LLOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
 # minBuildIsComparedByNumber reads a model profile's minBuild, so the shipped
 # profiles have to be a resource of this binary too.
-llocr_add_profile_resources(test_ensure_connection)
+gladocr_add_profile_resources(test_ensure_connection)
 
-# llocr_app also carries CheckController: the check-stop contract is about what
+# gladocr_app also carries CheckController: the check-stop contract is about what
 # a job must NOT do to the runtime, so it belongs next to the resolve tests.
 target_link_libraries(test_ensure_connection PRIVATE
     Qt6::Test
-    llocr_runtime
-    llocr_app
+    gladocr_runtime
+    gladocr_app
 )
 add_test(NAME test_ensure_connection COMMAND test_ensure_connection)
 
@@ -1018,9 +1018,9 @@ qt_add_executable(test_model_memory_estimator test_model_memory_estimator.cpp)
 
 target_link_libraries(test_model_memory_estimator PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
-llocr_add_profile_resources(test_model_memory_estimator)
+gladocr_add_profile_resources(test_model_memory_estimator)
 # --- Downloads, catalogs, installs, locks ---
 add_test(NAME test_model_memory_estimator COMMAND test_model_memory_estimator)
 
@@ -1029,7 +1029,7 @@ qt_add_executable(test_download_manager test_download_manager.cpp)
 
 target_link_libraries(test_download_manager PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_download_manager COMMAND test_download_manager)
 
@@ -1038,7 +1038,7 @@ qt_add_executable(test_release_catalog test_release_catalog.cpp)
 
 target_link_libraries(test_release_catalog PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_release_catalog COMMAND test_release_catalog)
 
@@ -1046,10 +1046,10 @@ add_test(NAME test_release_catalog COMMAND test_release_catalog)
 qt_add_executable(test_archive_extractor test_archive_extractor.cpp)
 
 # The test builds ZIP fixtures with crc32 and includes <zlib.h> directly;
-# llocr_runtime links ZLIB PRIVATE, so its headers do not propagate here.
+# gladocr_runtime links ZLIB PRIVATE, so its headers do not propagate here.
 target_link_libraries(test_archive_extractor PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
     ZLIB::ZLIB
 )
 add_test(NAME test_archive_extractor COMMAND test_archive_extractor)
@@ -1059,7 +1059,7 @@ qt_add_executable(test_staged_install test_staged_install.cpp)
 
 target_link_libraries(test_staged_install PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_staged_install COMMAND test_staged_install)
 
@@ -1067,12 +1067,12 @@ add_test(NAME test_staged_install COMMAND test_staged_install)
 qt_add_executable(test_install_transaction test_install_transaction.cpp)
 
 target_compile_definitions(test_install_transaction PRIVATE
-    LLOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
 target_link_libraries(test_install_transaction PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
     ZLIB::ZLIB
 )
 add_test(NAME test_install_transaction COMMAND test_install_transaction)
@@ -1082,11 +1082,11 @@ qt_add_executable(test_model_catalog test_model_catalog.cpp)
 
 target_link_libraries(test_model_catalog PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 # The quantization of a shipped file comes from the model profile, so the
 # profiles have to be a resource of this binary.
-llocr_add_profile_resources(test_model_catalog)
+gladocr_add_profile_resources(test_model_catalog)
 add_test(NAME test_model_catalog COMMAND test_model_catalog)
 
 # ---- Stage E: model registry -----------------------------------------
@@ -1094,9 +1094,9 @@ qt_add_executable(test_model_registry test_model_registry.cpp)
 
 target_link_libraries(test_model_registry PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
-llocr_add_profile_resources(test_model_registry)
+gladocr_add_profile_resources(test_model_registry)
 add_test(NAME test_model_registry COMMAND test_model_registry)
 
 # ---- Wizard hardware probe (ADR 170) -------------------------------------
@@ -1104,7 +1104,7 @@ qt_add_executable(test_hardware_info test_hardware_info.cpp)
 
 target_link_libraries(test_hardware_info PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_hardware_info COMMAND test_hardware_info)
 
@@ -1114,11 +1114,11 @@ qt_add_executable(test_model_installer test_model_installer.cpp)
 # The built-in preset catalogs are Qt resources; register them under the
 # same :/profiles/ prefix so ModelInstaller::reloadPresetsInternal resolves
 # them.
-llocr_add_profile_resources(test_model_installer)
+gladocr_add_profile_resources(test_model_installer)
 
 target_link_libraries(test_model_installer PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_model_installer COMMAND test_model_installer)
 
@@ -1127,7 +1127,7 @@ qt_add_executable(test_model_install_transaction test_model_install_transaction.
 
 target_link_libraries(test_model_install_transaction PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_model_install_transaction COMMAND test_model_install_transaction)
 
@@ -1137,11 +1137,11 @@ qt_add_executable(test_model_preset_catalog test_model_preset_catalog.cpp)
 # The shipped built-in preset catalog is a Qt resource; register it under the
 # same :/profiles/ prefix so ModelPresetCatalog::kBuiltInOcrPath resolves
 # in-test.
-llocr_add_profile_resources(test_model_preset_catalog)
+gladocr_add_profile_resources(test_model_preset_catalog)
 
 target_link_libraries(test_model_preset_catalog PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_model_preset_catalog COMMAND test_model_preset_catalog)
 
@@ -1150,7 +1150,7 @@ qt_add_executable(test_install_lock test_install_lock.cpp)
 
 target_link_libraries(test_install_lock PRIVATE
     Qt6::Test
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_install_lock COMMAND test_install_lock)
 
@@ -1163,12 +1163,12 @@ add_test(NAME test_install_lock COMMAND test_install_lock)
 qt_add_executable(test_llama_client test_llama_client.cpp)
 
 target_compile_definitions(test_llama_client PRIVATE
-    LLOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
 target_link_libraries(test_llama_client PRIVATE
     Qt6::Test
-    llocr_core
+    gladocr_core
 )
 # --- Core: llama client, box transitions, text diff, latex ---
 add_test(NAME test_llama_client COMMAND test_llama_client)
@@ -1178,7 +1178,7 @@ qt_add_executable(test_box_transitions test_box_transitions.cpp)
 
 target_link_libraries(test_box_transitions PRIVATE
     Qt6::Test
-    llocr_core
+    gladocr_core
 )
 add_test(NAME test_box_transitions COMMAND test_box_transitions)
 
@@ -1187,7 +1187,7 @@ qt_add_executable(test_text_diff test_text_diff.cpp)
 
 target_link_libraries(test_text_diff PRIVATE
     Qt6::Test
-    llocr_core
+    gladocr_core
 )
 add_test(NAME test_text_diff COMMAND test_text_diff)
 
@@ -1196,7 +1196,7 @@ qt_add_executable(test_latex_text test_latex_text.cpp)
 
 target_link_libraries(test_latex_text PRIVATE
     Qt6::Test
-    llocr_core
+    gladocr_core
 )
 add_test(NAME test_latex_text COMMAND test_latex_text)
 
@@ -1205,7 +1205,7 @@ qt_add_executable(test_crop_scaling test_crop_scaling.cpp)
 
 target_link_libraries(test_crop_scaling PRIVATE
     Qt6::Test
-    llocr_models
+    gladocr_models
 )
 add_test(NAME test_crop_scaling COMMAND test_crop_scaling)
 
@@ -1215,7 +1215,7 @@ qt_add_executable(test_log_document_sync test_log_document_sync.cpp)
 target_link_libraries(test_log_document_sync PRIVATE
     Qt6::Test
     Qt6::Gui
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_log_document_sync COMMAND test_log_document_sync)
 
@@ -1225,7 +1225,7 @@ qt_add_executable(test_runtime_log test_runtime_log.cpp)
 target_link_libraries(test_runtime_log PRIVATE
     Qt6::Test
     Qt6::Quick
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_runtime_log COMMAND test_runtime_log)
 
@@ -1236,35 +1236,35 @@ target_link_libraries(test_server_log_window_qml PRIVATE
     Qt6::Test
     Qt6::Quick
     Qt6::QuickControls2
-    llocr_runtime
+    gladocr_runtime
 )
 add_test(NAME test_server_log_window_qml COMMAND test_server_log_window_qml)
 
-get_property(_llocr_all_tests DIRECTORY PROPERTY TESTS)
-foreach(_llocr_test IN LISTS _llocr_all_tests)
-    get_property(_llocr_timeout TEST ${_llocr_test} PROPERTY TIMEOUT)
-    if(NOT _llocr_timeout)
-        set_tests_properties(${_llocr_test} PROPERTIES TIMEOUT 300)
+get_property(_gladocr_all_tests DIRECTORY PROPERTY TESTS)
+foreach(_gladocr_test IN LISTS _gladocr_all_tests)
+    get_property(_gladocr_timeout TEST ${_gladocr_test} PROPERTY TIMEOUT)
+    if(NOT _gladocr_timeout)
+        set_tests_properties(${_gladocr_test} PROPERTIES TIMEOUT 300)
     endif()
-    get_property(_llocr_env TEST ${_llocr_test} PROPERTY ENVIRONMENT)
-    if(_llocr_test STREQUAL "test_export_renderer")
+    get_property(_gladocr_env TEST ${_gladocr_test} PROPERTY ENVIRONMENT)
+    if(_gladocr_test STREQUAL "test_export_renderer")
         # WebEngine needs a real render stack: keep the native platform plugin
         # and disable the GPU/sandbox instead.
-        if(NOT "${_llocr_env}" MATCHES "QTWEBENGINE_CHROMIUM_FLAGS")
-            list(APPEND _llocr_env
+        if(NOT "${_gladocr_env}" MATCHES "QTWEBENGINE_CHROMIUM_FLAGS")
+            list(APPEND _gladocr_env
                  "QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu --no-sandbox")
-            set_tests_properties(${_llocr_test} PROPERTIES ENVIRONMENT "${_llocr_env}")
+            set_tests_properties(${_gladocr_test} PROPERTIES ENVIRONMENT "${_gladocr_env}")
         endif()
     else()
-        list(FIND _llocr_env "QT_QPA_PLATFORM=offscreen" _llocr_has_offscreen)
-        if(_llocr_has_offscreen EQUAL -1)
-            list(APPEND _llocr_env "QT_QPA_PLATFORM=offscreen")
-            set_tests_properties(${_llocr_test} PROPERTIES ENVIRONMENT "${_llocr_env}")
+        list(FIND _gladocr_env "QT_QPA_PLATFORM=offscreen" _gladocr_has_offscreen)
+        if(_gladocr_has_offscreen EQUAL -1)
+            list(APPEND _gladocr_env "QT_QPA_PLATFORM=offscreen")
+            set_tests_properties(${_gladocr_test} PROPERTIES ENVIRONMENT "${_gladocr_env}")
         endif()
     endif()
 endforeach()
-unset(_llocr_all_tests)
-unset(_llocr_test)
-unset(_llocr_timeout)
-unset(_llocr_env)
-unset(_llocr_has_offscreen)
+unset(_gladocr_all_tests)
+unset(_gladocr_test)
+unset(_gladocr_timeout)
+unset(_gladocr_env)
+unset(_gladocr_has_offscreen)

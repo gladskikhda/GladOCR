@@ -186,7 +186,7 @@ case "${1:---create}" in
 *)
     binary="$1"
     if [ -z "$binary" ]; then
-        binary="$(cd "$(dirname "$0")/.." && pwd)/build/bin/llocr.real"
+        binary="$(cd "$(dirname "$0")/.." && pwd)/build/bin/gladocr.real"
     fi
     create_identity || true
     sign_binary "$binary" || true

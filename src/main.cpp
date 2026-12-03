@@ -41,7 +41,7 @@ QIcon makeWindowIcon()
 {
     QIcon windowIcon;
     for (const auto size : {16, 24, 32, 48, 64, 128, 256, 512, 1024})
-        windowIcon.addFile(QStringLiteral(":/icons/llocr-%1.png").arg(size), QSize(size, size));
+        windowIcon.addFile(QStringLiteral(":/icons/gladocr-%1.png").arg(size), QSize(size, size));
     return windowIcon;
 }
 

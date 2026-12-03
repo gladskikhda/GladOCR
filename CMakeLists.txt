@@ -2,7 +2,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 cmake_minimum_required(VERSION 3.21)
 
-project(LLocr
+project(GladOCR
     VERSION 0.2.0
     DESCRIPTION "Cross-platform OCR application powered by local LLMs"
     LANGUAGES CXX
@@ -38,12 +38,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # --- Options -----------------------------------------------------------------
 
-option(LLOCR_BUILD_TESTS "Build unit tests" ON)
+option(GLADOCR_BUILD_TESTS "Build unit tests" ON)
 
 # --- Dependencies ------------------------------------------------------------
 
 # Qt6 modules used across the project.
-set(LLOCR_QT6_COMPONENTS
+set(GLADOCR_QT6_COMPONENTS
     Core
     Gui
     Network
@@ -61,10 +61,10 @@ set(LLOCR_QT6_COMPONENTS
 # The Linux secret-store backend (the Secret Service) speaks D-Bus. Qt ships
 # no DBus module on macOS, so the component is Linux-only.
 if(UNIX AND NOT APPLE)
-    list(APPEND LLOCR_QT6_COMPONENTS DBus)
+    list(APPEND GLADOCR_QT6_COMPONENTS DBus)
 endif()
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS ${LLOCR_QT6_COMPONENTS})
+find_package(Qt6 6.10 REQUIRED COMPONENTS ${GLADOCR_QT6_COMPONENTS})
 
 # Guard: all resolved Qt6 modules must come from ONE Qt installation. Mixing
 # module dirs from different installs (e.g. some modules from Homebrew qtbase
@@ -74,7 +74,7 @@ find_package(Qt6 6.10 REQUIRED COMPONENTS ${LLOCR_QT6_COMPONENTS})
 # configure time, instead of at runtime.
 if(Qt6_FOUND)
     set(_qt6_required_prefixes "")
-    foreach(_qt6_comp ${LLOCR_QT6_COMPONENTS})
+    foreach(_qt6_comp ${GLADOCR_QT6_COMPONENTS})
         if(DEFINED Qt6${_qt6_comp}_DIR)
             # <Qt6Dir> is <prefix>/lib/cmake/Qt6<Comp>; the install prefix is 3
             # levels up. REALPATH defends against symlinked prefixes
@@ -131,13 +131,13 @@ endif()
 # DjVu input support is optional: without DjVuLibre the app builds and
 # works, and opening a .djvu file reports an actionable error at runtime.
 # Dependency acquisition is deliberately outside this build.
-option(LLOCR_WITH_DJVU "Enable DjVu input support (requires DjVuLibre)" ON)
+option(GLADOCR_WITH_DJVU "Enable DjVu input support (requires DjVuLibre)" ON)
 set(DJVULIBRE_ROOT "" CACHE PATH "DjVuLibre installation prefix (or source tree with built libraries)")
 
-set(LLOCR_DJVU_AVAILABLE OFF)
+set(GLADOCR_DJVU_AVAILABLE OFF)
 
-if(NOT LLOCR_WITH_DJVU)
-    message(STATUS "DjVu input support disabled by LLOCR_WITH_DJVU=OFF")
+if(NOT GLADOCR_WITH_DJVU)
+    message(STATUS "DjVu input support disabled by GLADOCR_WITH_DJVU=OFF")
 else()
 
 # Avoid picking up a Unix/MSYS pkg-config library in an MSVC build. Explicit
@@ -152,7 +152,7 @@ endif()
 
 if(TARGET PkgConfig::DJVULIBRE)
     add_library(DjVuLibre::DjVuLibre ALIAS PkgConfig::DJVULIBRE)
-    set(LLOCR_DJVU_AVAILABLE ON)
+    set(GLADOCR_DJVU_AVAILABLE ON)
     message(STATUS "DjVu input support enabled (DjVuLibre via pkg-config)")
 else()
     find_path(DJVULIBRE_INCLUDE_DIR
@@ -187,7 +187,7 @@ else()
             "DJVULIBRE_LIBRARY_RELEASE / DJVULIBRE_LIBRARY_DEBUG to a matching "
             "native build (Windows needs MSVC x64 DLL import libraries, not "
             "MinGW or Win32 binaries). No dependency is downloaded automatically. "
-            "See docs/06-dev-setup.md. Pass -DLLOCR_WITH_DJVU=OFF to silence "
+            "See docs/06-dev-setup.md. Pass -DGLADOCR_WITH_DJVU=OFF to silence "
             "this warning."
         )
     elseif((DJVULIBRE_LIBRARY_RELEASE AND NOT EXISTS "${DJVULIBRE_LIBRARY_RELEASE}") OR
@@ -276,7 +276,7 @@ else()
                 )
                 message(STATUS "DjVuLibre: only ${djvulibre_default_config} found; using it for all configurations")
             endif()
-            set(LLOCR_DJVU_AVAILABLE ON)
+            set(GLADOCR_DJVU_AVAILABLE ON)
             message(STATUS "DjVu input support enabled (DjVuLibre found)")
         endif()
     endif()
@@ -288,7 +288,7 @@ endif()
 
 add_subdirectory(src)
 
-if(LLOCR_BUILD_TESTS)
+if(GLADOCR_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
@@ -296,13 +296,13 @@ endif()
 # --- Linux icon packing (hicolor theme + desktop entry) ------------------------
 # Installs the application icon into the freedesktop hicolor icon theme so it is
 # used by KDE/GNOME/other .desktop launchers, plus a .desktop entry. Only wired
-# on non-Apple Unix (Linux). Uses @LLOCR_EXECUTABLE@ substituted in the .desktop
+# on non-Apple Unix (Linux). Uses @GLADOCR_EXECUTABLE@ substituted in the .desktop
 # template so it points at the installed binary.
 if(UNIX AND NOT APPLE)
     include(GNUInstallDirs)
 
     file(GLOB_RECURSE HICOLOR_PNGS RELATIVE "${CMAKE_SOURCE_DIR}/resources/icons/hicolor"
-        "${CMAKE_SOURCE_DIR}/resources/icons/hicolor/*/apps/llocr.png")
+        "${CMAKE_SOURCE_DIR}/resources/icons/hicolor/*/apps/gladocr.png")
 
     foreach(icon_rel ${HICOLOR_PNGS})
         install(FILES "${CMAKE_SOURCE_DIR}/resources/icons/hicolor/${icon_rel}"
@@ -310,10 +310,10 @@ if(UNIX AND NOT APPLE)
     endforeach()
 
     # Substitute the installed executable path into the desktop entry template.
-    set(LLOCR_EXECUTABLE "${CMAKE_INSTALL_FULL_BINDIR}/llocr")
-    configure_file("${CMAKE_SOURCE_DIR}/resources/icons/llocr.desktop.in"
-                   "${CMAKE_CURRENT_BINARY_DIR}/generated/llocr.desktop"
+    set(GLADOCR_EXECUTABLE "${CMAKE_INSTALL_FULL_BINDIR}/gladocr")
+    configure_file("${CMAKE_SOURCE_DIR}/resources/icons/gladocr.desktop.in"
+                   "${CMAKE_CURRENT_BINARY_DIR}/generated/gladocr.desktop"
                    @ONLY)
-    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/llocr.desktop"
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/gladocr.desktop"
             DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 endif()

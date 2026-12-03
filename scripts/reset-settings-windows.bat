@@ -8,7 +8,7 @@ rem Использование: reset-settings-windows.bat [-y]
 
 set ORG=llocr
 
-tasklist /FI "IMAGENAME eq llocr.exe" 2>nul | find /I "llocr.exe" >nul
+tasklist /FI "IMAGENAME eq gladocr.exe" 2>nul | find /I "gladocr.exe" >nul
 if not errorlevel 1 (
     echo Ошибка: LLocr запущен. Закройте приложение и повторите.
     exit /b 1

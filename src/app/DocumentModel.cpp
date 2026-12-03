@@ -133,7 +133,7 @@ bool DocumentModel::appendDjVu(const QString &path, QString *error)
 DocumentModel::PreparedDjVu DocumentModel::prepareDjVu(const QString &path)
 {
     PreparedDjVu prepared;
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
     try {
         const QString key = QFileInfo(path).absoluteFilePath();
         auto document = std::make_shared<DjVuDocument>();
@@ -314,7 +314,7 @@ QImage DocumentModel::renderSource(const DocumentPage &page, QString *error)
         placeholder.fill(Qt::white);
         return placeholder;
     }
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
     if (page.sourceType == DocumentSource::DjVu) {
         const auto document = m_djvus.value(page.sourcePath);
         if (!document) {
@@ -390,7 +390,7 @@ QImage DocumentModel::renderDetachedSource(const RenderRequest &request, QString
         placeholder.fill(Qt::white);
         return placeholder;
     }
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
     if (page.sourceType == DocumentSource::DjVu) {
         // The DjVuLibre context belongs to the thread that opened it: a
         // worker thread renders with its own handle (ADR 209).
@@ -464,7 +464,7 @@ std::shared_ptr<PdfDocument> DocumentModel::pdfForCurrentThread(const QString &p
     return pdf;
 }
 
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
 std::shared_ptr<DjVuDocument> DocumentModel::djvuForCurrentThread(const QString &path, QString *error)
 {
     if (t_threadDocuments.path != path) {

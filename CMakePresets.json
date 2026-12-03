@@ -4,7 +4,7 @@
   "configurePresets": [
     {
       "name": "dev",
-      "displayName": "LLocr dev (macOS, Unix Makefiles)",
+      "displayName": "GladOCR dev (macOS, Unix Makefiles)",
       "generator": "Unix Makefiles",
       "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
@@ -15,7 +15,7 @@
     },
     {
       "name": "dev-win",
-      "displayName": "LLocr dev (MSVC 2022 x64, Ninja)",
+      "displayName": "GladOCR dev (MSVC 2022 x64, Ninja)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/win-msvc2022",
       "cacheVariables": {

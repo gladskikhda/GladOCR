@@ -703,7 +703,7 @@ private slots:
         const QByteArray brokenBytes("Not an image\n");
         QCOMPARE(broken.write(brokenBytes), brokenBytes.size());
 
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
         m_multipage = fixture("multipage.djvu");
         QVERIFY(!m_multipage.isEmpty());
         m_malformed = m_dir.filePath(QStringLiteral("malformed.djvu"));
@@ -852,7 +852,7 @@ private slots:
         QCOMPARE(controller.currentPage(), 0);
     }
 
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
     // The following cases exercise the *asynchronous* import path, which today
     // only DjVu takes (a worker decodes and prepares the document). They need
     // the optional codec, so they are compiled in only with it.
@@ -934,7 +934,7 @@ private slots:
     // DjVu-specific: a page the decoder cannot read becomes a blank replacement
     // and the import reports per-page warnings. Requires the optional codec, so
     // it is the one case that only exists in a DjVu-enabled build.
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
     void damagedPagesImportWithWarningsAndKeepQueueOrder()
     {
         auto &controller = *m_controller;
@@ -1088,7 +1088,7 @@ private slots:
         QVERIFY(!thumb.isNull());
         compareWhite(thumb);
     }
-#endif  // LLOCR_HAVE_DJVU
+#endif  // GLADOCR_HAVE_DJVU
 
     void importingGuardsMutatingActions()
     {
@@ -1159,7 +1159,7 @@ private slots:
         QCOMPARE(controller.selectedPageCount(), 0);
         QCOMPARE(spy.count(), 1);
     }
-#endif  // LLOCR_HAVE_DJVU (asynchronous import path)
+#endif  // GLADOCR_HAVE_DJVU (asynchronous import path)
 
     // A diagnostic must not be able to grow the footer (ADR 119): the status
     // line keeps the count, the log keeps the reason. This is the case that
@@ -4535,7 +4535,7 @@ private slots:
         QVERIFY(m_controller->property("selectedBlockDocumentDiverged").toBool());
     }
 
-#ifdef LLOCR_HAVE_DJVU
+#ifdef GLADOCR_HAVE_DJVU
     void destructionWithOutstandingImport_data()
     {
         QTest::addColumn<bool>("holdWorker");
@@ -4571,7 +4571,7 @@ private slots:
         QCOMPARE(m_controller->pageCount(), 3);
         compareQuadrants(m_controller->pageImage(1), colors(1));
     }
-#endif  // LLOCR_HAVE_DJVU (asynchronous import path)
+#endif  // GLADOCR_HAVE_DJVU (asynchronous import path)
 };
 
 int main(int argc, char *argv[])

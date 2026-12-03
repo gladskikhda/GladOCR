@@ -22,8 +22,8 @@
 
 using namespace llocr;
 
-#ifndef LLOCR_MOCK_SERVER
-#define LLOCR_MOCK_SERVER "mock_llama_server"
+#ifndef GLADOCR_MOCK_SERVER
+#define GLADOCR_MOCK_SERVER "mock_llama_server"
 #endif
 
 class TestConnectionProbe : public QObject
@@ -68,7 +68,7 @@ int TestConnectionProbe::startServer(const QStringList &extraArgs)
     m_server.setProcessChannelMode(QProcess::MergedChannels);
     QStringList args = {QStringLiteral("--port"), QStringLiteral("0")};
     args.append(extraArgs);
-    m_server.start(QLatin1String(LLOCR_MOCK_SERVER), args);
+    m_server.start(QLatin1String(GLADOCR_MOCK_SERVER), args);
     if (!m_server.waitForStarted(10000))
         return 0;
 

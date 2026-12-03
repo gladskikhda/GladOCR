@@ -22,9 +22,9 @@
 using namespace llocr;
 
 // Path to the mock_llama_server test double, injected by tests/CMakeLists.txt
-// as a compile definition (LLOCR_MOCK_SERVER).
-#ifndef LLOCR_MOCK_SERVER
-#define LLOCR_MOCK_SERVER "mock_llama_server"
+// as a compile definition (GLADOCR_MOCK_SERVER).
+#ifndef GLADOCR_MOCK_SERVER
+#define GLADOCR_MOCK_SERVER "mock_llama_server"
 #endif
 
 // InstallTransaction dispatches on Q_OS_WIN and expects the platform's binary
@@ -256,7 +256,7 @@ void TestInstallTransaction::installsSuccessfully()
 {
     // The mock llama-server binary is the payload; it must answer --version so
     // the probe inside InstallTransaction::start succeeds.
-    const QString mock = QString::fromUtf8(LLOCR_MOCK_SERVER);
+    const QString mock = QString::fromUtf8(GLADOCR_MOCK_SERVER);
     QVERIFY2(QFile::exists(mock), qPrintable(mock));
     QFile mf(mock);
     QVERIFY2(mf.open(QIODevice::ReadOnly), "mock binary unreadable");
@@ -320,7 +320,7 @@ void TestInstallTransaction::installsFromTarGz()
 {
     // macOS ships a `.tar.gz` with the binary under a top-level build folder;
     // the transaction must locate llama-server inside it and commit.
-    const QString mock = QString::fromUtf8(LLOCR_MOCK_SERVER);
+    const QString mock = QString::fromUtf8(GLADOCR_MOCK_SERVER);
     QVERIFY2(QFile::exists(mock), qPrintable(mock));
     QFile mf(mock);
     QVERIFY2(mf.open(QIODevice::ReadOnly), "mock binary unreadable");
