@@ -229,6 +229,7 @@ Expected: one commit; `git status --short` is empty afterwards.
 
 **Files:**
 - Modify: every `src/**/*.cpp`, `src/**/*.h`, `src/**/*.mm` and `tests/**/*.cpp`, `tests/**/*.h` that mentions the namespace (330 files under `src/`, 92 under `tests/`)
+- Modify: `resources/i18n/gladocr_ru.ts` — **only** the namespace-qualified context names (`<name>llocr::CandidateRenderer</name>` and 10 more). lupdate derives the translation context of a class in a namespace from that namespace, so the catalog's contexts move with the namespace. Without this, eleven messages lose their Russian translation until Task 4. Nothing else in the catalog moves in this layer — the brand strings there are Task 4's.
 
 **Interfaces:**
 - Consumes: the target names from Task 1.
@@ -249,6 +250,23 @@ foreach ($f in $files) {
 ```
 
 Expected: `namespace llocr {` → `namespace gladocr {`, `}  // namespace llocr` → `}  // namespace gladocr`, every `llocr::` → `gladocr::`.
+
+Then the catalog's contexts, with the same narrow rule:
+
+```powershell
+$f = 'resources/i18n/gladocr_ru.ts'
+$t = [IO.File]::ReadAllText($f)
+$n = $t.Replace('llocr::', 'gladocr::')
+if ($n -ne $t) { [IO.File]::WriteAllText($f, $n, $utf8) }
+```
+
+Expected: the 11 `<name>llocr::…</name>` entries become `<name>gladocr::…</name>`, matching the contexts the code now uses. Verify with:
+
+```powershell
+Select-String -Path 'resources/i18n/gladocr_ru.ts' -Pattern '<name>(llocr|gladocr)::' | Measure-Object | Select-Object -ExpandProperty Count
+```
+
+Expected: **11**, all of them `gladocr::`.
 
 - [ ] **Step 2: Verify that no qualified use is left**
 
