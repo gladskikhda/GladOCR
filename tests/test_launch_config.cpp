@@ -103,7 +103,7 @@ void TestLaunchConfig::argvCoreFirstThenProfileRows()
     cfg.program = QStringLiteral("llama-server");
     cfg.modelPath = QStringLiteral("/models/model.gguf");
     cfg.mmprojPath = QStringLiteral("/models/mmproj.gguf");
-    cfg.modelAlias = QStringLiteral("llocr-local");
+    cfg.modelAlias = QStringLiteral("gladocr-local");
     cfg.host = QStringLiteral("127.0.0.1");
     cfg.port = 8080;
     cfg.parameters.append(makeParameter(QStringLiteral("ctx-size"), LaunchValueKind::Number, QVariant(16384.0), 1));
@@ -117,7 +117,7 @@ void TestLaunchConfig::argvCoreFirstThenProfileRows()
                           QStringLiteral("--mmproj"),
                           QStringLiteral("/models/mmproj.gguf"),
                           QStringLiteral("--alias"),
-                          QStringLiteral("llocr-local"),
+                          QStringLiteral("gladocr-local"),
                           QStringLiteral("--host"),
                           QStringLiteral("127.0.0.1"),
                           QStringLiteral("--port"),

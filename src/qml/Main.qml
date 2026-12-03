@@ -23,8 +23,8 @@ ApplicationWindow {
     minimumHeight: 600
     visible: true
     title: Controller.projectFileName !== ""
-           ? qsTr("LLM OCR — %1").arg(Controller.projectFileName)
-           : qsTr("LLM OCR")
+           ? qsTr("GladOCR — %1").arg(Controller.projectFileName)
+           : qsTr("GladOCR")
 
     color: Theme.background
 
@@ -193,7 +193,7 @@ ApplicationWindow {
         id: openProjectDialog
         title: qsTr("Open project")
         fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("GladOCR project (*.llocr)")]
+        nameFilters: [qsTr("GladOCR project (*.gladocr)")]
         onAccepted: Controller.openProject(selectedFile)
     }
 
@@ -201,8 +201,8 @@ ApplicationWindow {
         id: saveProjectDialog
         title: qsTr("Save project")
         fileMode: FileDialog.SaveFile
-        defaultSuffix: "llocr"
-        nameFilters: [qsTr("GladOCR project (*.llocr)")]
+        defaultSuffix: "gladocr"
+        nameFilters: [qsTr("GladOCR project (*.gladocr)")]
         onAccepted: Controller.saveProject(selectedFile)
     }
 

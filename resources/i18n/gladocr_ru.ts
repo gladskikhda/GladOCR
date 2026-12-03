@@ -945,8 +945,8 @@
     </message>
     <message>
         <location line="+59"/>
-        <source>DjVu support is not available in this build. Install DjVuLibre and rebuild LLocr (see docs/06-dev-setup.md), or convert the document to PDF.</source>
-        <translation>Поддержка DjVu в этой сборке недоступна. Установите DjVuLibre и пересоберите LLocr (см. docs/06-dev-setup.md) или преобразуйте документ в PDF.</translation>
+        <source>DjVu support is not available in this build. Install DjVuLibre and rebuild GladOCR (see docs/06-dev-setup.md), or convert the document to PDF.</source>
+        <translation>Поддержка DjVu в этой сборке недоступна. Установите DjVuLibre и пересоберите GladOCR (см. docs/06-dev-setup.md) или преобразуйте документ в PDF.</translation>
     </message>
     <message>
         <location line="+145"/>
@@ -1270,8 +1270,8 @@
     </message>
     <message>
         <location line="-43"/>
-        <source>The local runtime is owned by another LLocr instance.</source>
-        <translation>Локальный рантайм занят другим экземпляром LLocr.</translation>
+        <source>The local runtime is owned by another GladOCR instance.</source>
+        <translation>Локальный рантайм занят другим экземпляром GladOCR.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1927,8 +1927,8 @@
     <name>Main</name>
     <message>
         <location filename="../../src/qml/Main.qml" line="+27"/>
-        <source>LLM OCR</source>
-        <translation>LLM OCR</translation>
+        <source>GladOCR</source>
+        <translation>GladOCR</translation>
     </message>
     <message>
         <location line="+132"/>
@@ -1957,8 +1957,8 @@
     </message>
     <message>
         <location line="-152"/>
-        <source>LLM OCR — %1</source>
-        <translation>LLM OCR — %1</translation>
+        <source>GladOCR — %1</source>
+        <translation>GladOCR — %1</translation>
     </message>
     <message>
         <location line="+168"/>
@@ -1968,8 +1968,8 @@
     <message>
         <location line="+2"/>
         <location line="+9"/>
-        <source>LLocr project (*.llocr)</source>
-        <translation>Проект LLocr (*.llocr)</translation>
+        <source>GladOCR project (*.gladocr)</source>
+        <translation>Проект GladOCR (*.gladocr)</translation>
     </message>
     <message>
         <location line="-3"/>
@@ -2449,8 +2449,8 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>%1 is not an LLocr project.</source>
-        <translation>%1 не является проектом LLocr</translation>
+        <source>%1 is not a GladOCR project.</source>
+        <translation>%1 не является проектом GladOCR</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -2918,8 +2918,8 @@
     <message>
         <location line="+40"/>
         <location line="+13"/>
-        <source>Model registry is locked by another LLocr instance</source>
-        <translation>Реестр моделей заблокирован другим экземпляром LLocr</translation>
+        <source>Model registry is locked by another GladOCR instance</source>
+        <translation>Реестр моделей заблокирован другим экземпляром GladOCR</translation>
     </message>
     <message>
         <location line="+35"/>
@@ -4466,8 +4466,8 @@
     <name>StepIntro</name>
     <message>
         <location filename="../../src/qml/Setup/StepIntro.qml" line="+25"/>
-        <source>Welcome to LLM OCR</source>
-        <translation>Добро пожаловать в LLM OCR</translation>
+        <source>Welcome to GladOCR</source>
+        <translation>Добро пожаловать в GladOCR</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -4484,8 +4484,8 @@
     </message>
     <message>
         <location line="+8"/>
-        <source>LLM OCR will manage the server (LLM OCR downloads llama.cpp)</source>
-        <translation>LLM OCR будет управлять запуском сервера (LLM OCR скачает llama.cpp)</translation>
+        <source>GladOCR will manage the server (GladOCR downloads llama.cpp)</source>
+        <translation>GladOCR будет управлять запуском сервера (GladOCR скачает llama.cpp)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -5163,8 +5163,8 @@
     </message>
     <message>
         <location line="-13"/>
-        <source>Another LLocr instance is installing a model right now; try again in a moment.</source>
-        <translation>Другой экземпляр LLocr сейчас устанавливает модель; повторите попытку чуть позже.</translation>
+        <source>Another GladOCR instance is installing a model right now; try again in a moment.</source>
+        <translation>Другой экземпляр GladOCR сейчас устанавливает модель; повторите попытку чуть позже.</translation>
     </message>
     <message>
         <location line="+55"/>
@@ -5270,8 +5270,8 @@
     <name>gladocr::RuntimeController</name>
     <message>
         <location filename="../../src/runtime/RuntimeController.cpp" line="+652"/>
-        <source>Another LLocr instance is already running</source>
-        <translation>Уже запущен другой экземпляр LLocr</translation>
+        <source>Another GladOCR instance is already running</source>
+        <translation>Уже запущен другой экземпляр GladOCR</translation>
     </message>
     <message>
         <location line="+349"/>
@@ -5295,8 +5295,8 @@
     </message>
     <message>
         <location line="-256"/>
-        <source>A llama-server from a previous LLocr run is still running (pid %1, port %2).</source>
-        <translation>Остался запущенным llama-server от предыдущего запуска LLocr (pid %1, порт %2).</translation>
+        <source>A llama-server from a previous GladOCR run is still running (pid %1, port %2).</source>
+        <translation>Остался запущенным llama-server от предыдущего запуска GladOCR (pid %1, порт %2).</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -5315,8 +5315,8 @@
     </message>
     <message>
         <location line="+18"/>
-        <source>Another LLocr instance is already running; local server operations are disabled.</source>
-        <translation>Другой экземпляр LLocr уже запущен; операции с локальным сервером отключены.</translation>
+        <source>Another GladOCR instance is already running; local server operations are disabled.</source>
+        <translation>Другой экземпляр GladOCR уже запущен; операции с локальным сервером отключены.</translation>
     </message>
     <message>
         <source>Model file not found: %1 — re-select the model in Settings → Models</source>
@@ -5603,8 +5603,8 @@
     </message>
     <message>
         <location line="+14"/>
-        <source>Another LLocr instance is installing a runtime right now; try again in a moment.</source>
-        <translation>Другой экземпляр LLocr сейчас устанавливает рантайм; повторите попытку чуть позже.</translation>
+        <source>Another GladOCR instance is installing a runtime right now; try again in a moment.</source>
+        <translation>Другой экземпляр GladOCR сейчас устанавливает рантайм; повторите попытку чуть позже.</translation>
     </message>
     <message>
         <location line="+247"/>
@@ -5721,8 +5721,8 @@
     <name>gladocr::SingleInstanceGuard</name>
     <message>
         <location filename="../../src/runtime/SingleInstanceGuard.cpp" line="+18"/>
-        <source>Another LLocr instance is already running; local server operations are disabled.</source>
-        <translation>Другой экземпляр LLocr уже запущен; операции с локальным сервером отключены.</translation>
+        <source>Another GladOCR instance is already running; local server operations are disabled.</source>
+        <translation>Другой экземпляр GladOCR уже запущен; операции с локальным сервером отключены.</translation>
     </message>
 </context>
 </TS>

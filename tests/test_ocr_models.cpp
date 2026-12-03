@@ -126,7 +126,7 @@ private slots:
     }
 
     // The raw-response dump (which includes the full base64 page image) is
-    // opt-in via LLOCR_RAW_DEBUG — a normal recognition run must not write it.
+    // opt-in via GLADOCR_RAW_DEBUG — a normal recognition run must not write it.
     void rawDebugDumpIsOptIn()
     {
         QStandardPaths::setTestModeEnabled(true);
@@ -152,7 +152,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 15000);
         QCOMPARE(future.result().text, QStringLiteral("ok"));
 
-        QVERIFY2(!QDir(dumpDir).exists(), "the raw-debug dump must not be written unless LLOCR_RAW_DEBUG is set");
+        QVERIFY2(!QDir(dumpDir).exists(), "the raw-debug dump must not be written unless GLADOCR_RAW_DEBUG is set");
     }
 
     void unknownIdFallsBackToDefault()

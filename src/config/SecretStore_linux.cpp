@@ -28,7 +28,7 @@ constexpr const char *kServiceInterface = "org.freedesktop.Secret.Service";
 constexpr const char *kItemInterface = "org.freedesktop.Secret.Item";
 constexpr const char *kLabelProperty = "org.freedesktop.Secret.Item.Label";
 constexpr const char *kAttributesProperty = "org.freedesktop.Secret.Item.Attributes";
-constexpr const char *kAppService = "org.llocr.app";
+constexpr const char *kAppService = "org.gladocr.app";
 
 // The store's messages are the user's: they say what to do. They live in one
 // translation context, shared by the three backends.

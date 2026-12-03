@@ -24,12 +24,12 @@
 
 set -eu
 
-IDENTITY="LLocr Dev"
-KEYCHAIN_NAME="llocr-dev.keychain"
+IDENTITY="GladOCR Dev"
+KEYCHAIN_NAME="gladocr-dev.keychain"
 KEYCHAIN="$HOME/Library/Keychains/$KEYCHAIN_NAME"
 LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
-KEYCHAIN_PASSWORD="llocr-dev"
-WORK_DIR="${TMPDIR:-/tmp}/llocr-dev-sign.$$"
+KEYCHAIN_PASSWORD="gladocr-dev"
+WORK_DIR="${TMPDIR:-/tmp}/gladocr-dev-sign.$$"
 
 find_identity() {
     security find-identity -v -p codesigning "$KEYCHAIN" 2>/dev/null | grep -q "\"$IDENTITY\"" && return 0
@@ -67,14 +67,14 @@ create_identity() {
     # accept it as an identity, and "digitalSignature" is what it signs with.
     # Without the EKU the keychain stores the identity, and the code-signing
     # policy rejects it — "find-identity -p codesigning" then finds nothing.
-    cat > "$WORK_DIR/llocr-dev.cnf" <<'CONFIG'
+    cat > "$WORK_DIR/gladocr-dev.cnf" <<'CONFIG'
 [req]
 distinguished_name = dn
 x509_extensions = v3_code_signing
 prompt = no
 
 [dn]
-CN = LLocr Dev
+CN = GladOCR Dev
 
 [v3_code_signing]
 basicConstraints = critical,CA:FALSE
@@ -84,10 +84,10 @@ CONFIG
 
     echo "Creating a self-signed identity '$IDENTITY' in $KEYCHAIN"
     openssl req -x509 -newkey rsa:2048 -nodes \
-        -keyout "$WORK_DIR/llocr-dev.key" \
-        -out "$WORK_DIR/llocr-dev.crt" \
+        -keyout "$WORK_DIR/gladocr-dev.key" \
+        -out "$WORK_DIR/gladocr-dev.crt" \
         -days 3650 \
-        -config "$WORK_DIR/llocr-dev.cnf" >/dev/null 2>&1
+        -config "$WORK_DIR/gladocr-dev.cnf" >/dev/null 2>&1
 
     # "security create-keychain" writes the file with the "-db" suffix, and
     # refuses to create a second one with the same name.
@@ -108,23 +108,23 @@ CONFIG
     # One bundle: the certificate and its private key travel together, so the
     # keychain gets a paired identity instead of two loose items.
     if ! openssl pkcs12 -export \
-            -inkey "$WORK_DIR/llocr-dev.key" \
-            -in "$WORK_DIR/llocr-dev.crt" \
-            -out "$WORK_DIR/llocr-dev.p12" \
+            -inkey "$WORK_DIR/gladocr-dev.key" \
+            -in "$WORK_DIR/gladocr-dev.crt" \
+            -out "$WORK_DIR/gladocr-dev.p12" \
             -passout "pass:$KEYCHAIN_PASSWORD" \
             -name "$IDENTITY" >/dev/null 2>&1; then
         echo "The certificate bundle could not be built." >&2
         return 1
     fi
-    if ! security import "$WORK_DIR/llocr-dev.p12" -k "$KEYCHAIN" -T /usr/bin/codesign -A -P "$KEYCHAIN_PASSWORD"; then
-        if ! security import "$WORK_DIR/llocr-dev.crt" -k "$KEYCHAIN" -T /usr/bin/codesign -A; then
+    if ! security import "$WORK_DIR/gladocr-dev.p12" -k "$KEYCHAIN" -T /usr/bin/codesign -A -P "$KEYCHAIN_PASSWORD"; then
+        if ! security import "$WORK_DIR/gladocr-dev.crt" -k "$KEYCHAIN" -T /usr/bin/codesign -A; then
             echo "The certificate could not be imported into $KEYCHAIN." >&2
             return 1
         fi
     fi
     # A self-signed certificate is unknown to the system: the user's trust
     # settings have to accept it as a root, or it is not a valid identity.
-    security add-trusted-cert -r trustRoot -k "$LOGIN_KEYCHAIN" "$WORK_DIR/llocr-dev.crt" >/dev/null 2>&1 || true
+    security add-trusted-cert -r trustRoot -k "$LOGIN_KEYCHAIN" "$WORK_DIR/gladocr-dev.crt" >/dev/null 2>&1 || true
     # A key in a non-default keychain needs its partition list, or codesign
     # refuses to use it without a GUI confirmation.
     security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null 2>&1 || true

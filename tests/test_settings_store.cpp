@@ -98,7 +98,7 @@ private:
 private slots:
     void initTestCase()
     {
-        QCoreApplication::setOrganizationName(QStringLiteral("llocr_test"));
+        QCoreApplication::setOrganizationName(QStringLiteral("gladocr_test"));
         QCoreApplication::setApplicationName(QStringLiteral("test_settings"));
     }
 
@@ -790,13 +790,13 @@ private slots:
     void theResetKeepsTheRuntimePaths()
     {
         QSettings pre;
-        pre.setValue(QStringLiteral("runtime/rootDir"), QStringLiteral("/tmp/llocr-runtime"));
-        pre.setValue(QStringLiteral("runtime/modelsDir"), QStringLiteral("/tmp/llocr-models"));
+        pre.setValue(QStringLiteral("runtime/rootDir"), QStringLiteral("/tmp/gladocr-runtime"));
+        pre.setValue(QStringLiteral("runtime/modelsDir"), QStringLiteral("/tmp/gladocr-models"));
         pre.setValue(QStringLiteral("settings/schemaVersion"), 0);
 
         const SettingsStore fresh;
-        QCOMPARE(fresh.runtimeRootDir(), QStringLiteral("/tmp/llocr-runtime"));
-        QCOMPARE(fresh.runtimeModelsDir(), QStringLiteral("/tmp/llocr-models"));
+        QCOMPARE(fresh.runtimeRootDir(), QStringLiteral("/tmp/gladocr-runtime"));
+        QCOMPARE(fresh.runtimeModelsDir(), QStringLiteral("/tmp/gladocr-models"));
     }
 
     // The paths of the models on disk point at the user's disk, not at the
@@ -805,19 +805,19 @@ private slots:
     void theResetKeepsTheModelPaths()
     {
         SettingsStore store;
-        store.setLaunchModelPathForRole(QStringLiteral("blockRecognition"), QStringLiteral("/tmp/llocr-models/m.gguf"));
-        store.setLaunchModelPathForRole(QStringLiteral("decision"), QStringLiteral("/tmp/llocr-models/d.gguf"));
-        store.setServerPath(QStringLiteral("/tmp/llocr-runtime/llama-server"));
+        store.setLaunchModelPathForRole(QStringLiteral("blockRecognition"), QStringLiteral("/tmp/gladocr-models/m.gguf"));
+        store.setLaunchModelPathForRole(QStringLiteral("decision"), QStringLiteral("/tmp/gladocr-models/d.gguf"));
+        store.setServerPath(QStringLiteral("/tmp/gladocr-runtime/llama-server"));
         store.setInstalledBuild(QStringLiteral("b12000"));
         store.setRuntimeBackend(QStringLiteral("cpu"));
         store.setSetupVersion(1);
 
         store.resetToDefaults();
 
-        QCOMPARE(store.launchModelPathForRole(QStringLiteral("blockRecognition")), QStringLiteral("/tmp/llocr-models/m.gguf"));
-        QCOMPARE(store.launchModelPathForRole(QStringLiteral("decision")), QStringLiteral("/tmp/llocr-models/d.gguf"));
+        QCOMPARE(store.launchModelPathForRole(QStringLiteral("blockRecognition")), QStringLiteral("/tmp/gladocr-models/m.gguf"));
+        QCOMPARE(store.launchModelPathForRole(QStringLiteral("decision")), QStringLiteral("/tmp/gladocr-models/d.gguf"));
         // The installed server and its build are on the user's disk too.
-        QCOMPARE(store.serverPath(), QStringLiteral("/tmp/llocr-runtime/llama-server"));
+        QCOMPARE(store.serverPath(), QStringLiteral("/tmp/gladocr-runtime/llama-server"));
         QCOMPARE(store.installedBuild(), QStringLiteral("b12000"));
         // The backend belongs to the installed build: the launch preset
         // follows it, so a reset must not move the server to another one.

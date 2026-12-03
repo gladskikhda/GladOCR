@@ -1506,7 +1506,7 @@ void TestSettingsWindowQml::theFailedSaveKeepsTheRuntimeModes()
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_settings_window_qml"));
     TestSettingsWindowQml test;
     return QTest::qExec(&test, argc, argv);

@@ -20,10 +20,10 @@
 //                       the app filters)
 //
 // Environment:
-//   LLOCR_MOCK_MARKER            append one "invoke" line per spawn
-//   LLOCR_MOCK_ARGV_FILE         append the spawn's argv, one token per line
-//   LLOCR_MOCK_VERSION_DELAY_MS  delay the --version/--help answer by N ms
-//   LLOCR_MOCK_REQUIRE_BEARER    enforce auth even without --api-key: "argv"
+//   GLADOCR_MOCK_MARKER            append one "invoke" line per spawn
+//   GLADOCR_MOCK_ARGV_FILE         append the spawn's argv, one token per line
+//   GLADOCR_MOCK_VERSION_DELAY_MS  delay the --version/--help answer by N ms
+//   GLADOCR_MOCK_REQUIRE_BEARER    enforce auth even without --api-key: "argv"
 //                                requires the token the spawn was given, any
 //                                other value requires that exact token
 
@@ -47,16 +47,16 @@ int main(int argc, char *argv[])
     // Probe-cache tests need to observe how many times this binary is spawned
     // (a cache hit must NOT re-spawn). On Unix they used shell wrappers with a
     // marker file, but a shebang script is not runnable on Windows, so the mock
-    // itself records an invocation when the LLOCR_MOCK_MARKER environment
+    // itself records an invocation when the GLADOCR_MOCK_MARKER environment
     // variable names a file (only the probe-cache tests set it).
-    if (const char *marker = ::getenv("LLOCR_MOCK_MARKER")) {
+    if (const char *marker = ::getenv("GLADOCR_MOCK_MARKER")) {
         QFile f(QString::fromUtf8(marker));
         if (f.open(QIODevice::WriteOnly | QIODevice::Append)) {
             f.write("invoke\n");
             f.close();
         }
     }
-    if (const char *argvFile = ::getenv("LLOCR_MOCK_ARGV_FILE")) {
+    if (const char *argvFile = ::getenv("GLADOCR_MOCK_ARGV_FILE")) {
         QFile f(QString::fromUtf8(argvFile));
         if (f.open(QIODevice::WriteOnly | QIODevice::Append)) {
             for (const QString &arg : QCoreApplication::arguments())
@@ -111,10 +111,10 @@ int main(int argc, char *argv[])
     }
 
     // The probe runs `--version` / `--help`; keep them quick and truthful.
-    // LLOCR_MOCK_VERSION_DELAY_MS makes the probe deterministically slow, which
+    // GLADOCR_MOCK_VERSION_DELAY_MS makes the probe deterministically slow, which
     // is how the tests prove that a probe does not block the caller's event
     // loop (ADR 105) instead of relying on a fast machine.
-    const int versionDelayMs = qEnvironmentVariableIntValue("LLOCR_MOCK_VERSION_DELAY_MS");
+    const int versionDelayMs = qEnvironmentVariableIntValue("GLADOCR_MOCK_VERSION_DELAY_MS");
     if (versionDelayMs > 0)
         QThread::msleep(static_cast<unsigned long>(versionDelayMs));
     for (int i = 0; i < argc; ++i) {
@@ -181,10 +181,10 @@ int main(int argc, char *argv[])
     fflush(stderr);
 
     int healthHits = 0;
-    // LLOCR_MOCK_REQUIRE_BEARER turns the auth on even when the spawn carried
+    // GLADOCR_MOCK_REQUIRE_BEARER turns the auth on even when the spawn carried
     // no --api-key (the mismatch test needs a key the client cannot know).
     const QString requiredKey = [] {
-        const QString mode = QString::fromUtf8(::getenv("LLOCR_MOCK_REQUIRE_BEARER"));
+        const QString mode = QString::fromUtf8(::getenv("GLADOCR_MOCK_REQUIRE_BEARER"));
         return mode == QLatin1String("argv") ? QString() : mode;
     }();
     const QString expectedBearer = QStringLiteral("Bearer ") + (requiredKey.isEmpty() ? apiKey : requiredKey);
@@ -235,7 +235,7 @@ int main(int argc, char *argv[])
                 s->flush();
                 return;
             }
-            const QByteArray body = QJsonDocument(QJsonObject{{"object", "list"}, {"data", QJsonArray{{QJsonObject{{"id", "llocr-local"}, {"object", "model"}, {"max_model_len", 16384}}}}}})
+            const QByteArray body = QJsonDocument(QJsonObject{{"object", "list"}, {"data", QJsonArray{{QJsonObject{{"id", "gladocr-local"}, {"object", "model"}, {"max_model_len", 16384}}}}}})
                                         .toJson(QJsonDocument::Compact);
             s->write("HTTP/1.1 200 OK\r\n"
                      "Content-Type: application/json\r\n"
@@ -246,12 +246,12 @@ int main(int argc, char *argv[])
                      body);
             s->flush();
         } else if (req.contains("POST /v1/systemone")) {
-            // Decision-model endpoint (ADR 147). LLOCR_MOCK_SYSTEMONE_PROB
+            // Decision-model endpoint (ADR 147). GLADOCR_MOCK_SYSTEMONE_PROB
             // drives the answer: a number is the probability (spellings:
             // "flat" sends a bare number, default is the {"noul": x} object);
             // "invalid" sends a malformed body; "nomatch" omits the match
             // answer; "404" answers like a runtime without the endpoint.
-            const QString mode = QString::fromUtf8(::getenv("LLOCR_MOCK_SYSTEMONE_PROB"));
+            const QString mode = QString::fromUtf8(::getenv("GLADOCR_MOCK_SYSTEMONE_PROB"));
             if (mode == QLatin1String("404")) {
                 s->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                 s->flush();
@@ -279,15 +279,15 @@ int main(int argc, char *argv[])
                      body);
             s->flush();
         } else if (req.contains("POST /v1/chat/completions")) {
-            // LLOCR_MOCK_CHAT_REDIRECT answers a 302 to /moved (the client
-            // must refuse to follow it); LLOCR_MOCK_CHAT_HUGE_BODY=N streams
+            // GLADOCR_MOCK_CHAT_REDIRECT answers a 302 to /moved (the client
+            // must refuse to follow it); GLADOCR_MOCK_CHAT_HUGE_BODY=N streams
             // an N-megabyte body (the client must cap the response).
-            if (::getenv("LLOCR_MOCK_CHAT_REDIRECT")) {
+            if (::getenv("GLADOCR_MOCK_CHAT_REDIRECT")) {
                 s->write("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:9/moved\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                 s->flush();
                 return;
             }
-            const int hugeBodyMb = qEnvironmentVariableIntValue("LLOCR_MOCK_CHAT_HUGE_BODY");
+            const int hugeBodyMb = qEnvironmentVariableIntValue("GLADOCR_MOCK_CHAT_HUGE_BODY");
             if (hugeBodyMb > 0) {
                 const QByteArray body(hugeBodyMb * 1024 * 1024, 'x');
                 s->write("HTTP/1.1 200 OK\r\n"

@@ -41,9 +41,9 @@
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-RUNTIME="${LLOCR_RUNTIME:-}"
-MODELS="${LLOCR_MODELS:-}"
-OUT="${LLOCR_MEASURE_OUT:-build/measure-memory}"
+RUNTIME="${GLADOCR_RUNTIME:-}"
+MODELS="${GLADOCR_MODELS:-}"
+OUT="${GLADOCR_MEASURE_OUT:-build/measure-memory}"
 PORT=""
 BOOT=26
 CTX=""
@@ -103,17 +103,17 @@ fi
 
 if [ -z "$MODELS" ]; then
     case "$(uname -s)" in
-        Darwin) MODELS="$HOME/Library/Application Support/llocr/LLM OCR/models" ;;
-        Linux) MODELS="$HOME/.local/share/llocr/LLM OCR/models" ;;
-        *) echo "set LLOCR_MODELS to the models directory" >&2; exit 2 ;;
+        Darwin) MODELS="$HOME/Library/Application Support/gladocr/GladOCR/models" ;;
+        Linux) MODELS="$HOME/.local/share/gladocr/GladOCR/models" ;;
+        *) echo "set GLADOCR_MODELS to the models directory" >&2; exit 2 ;;
     esac
 fi
 
 if [ -z "$RUNTIME" ]; then
     case "$(uname -s)" in
-        Darwin) RUNTIME_ROOT="$HOME/Library/Application Support/llocr/LLM OCR/runtime" ;;
-        Linux) RUNTIME_ROOT="$HOME/.local/share/llocr/LLM OCR/runtime" ;;
-        *) echo "set LLOCR_RUNTIME to the llama.cpp build directory" >&2; exit 2 ;;
+        Darwin) RUNTIME_ROOT="$HOME/Library/Application Support/gladocr/GladOCR/runtime" ;;
+        Linux) RUNTIME_ROOT="$HOME/.local/share/gladocr/GladOCR/runtime" ;;
+        *) echo "set GLADOCR_RUNTIME to the llama.cpp build directory" >&2; exit 2 ;;
     esac
     RUNTIME=$(ls -dt "$RUNTIME_ROOT"/llama.cpp-*/ 2>/dev/null | head -1)
     RUNTIME="${RUNTIME%/}"
@@ -137,7 +137,7 @@ LOG="$OUT/$(basename "$MODEL" .gguf)-$PORT.log"
 
 args=(
     --model "$MODELS/$MODEL"
-    --alias llocr-probe
+    --alias gladocr-probe
     --host 127.0.0.1
     --port "$PORT"
     --device none

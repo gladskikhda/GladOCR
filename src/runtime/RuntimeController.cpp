@@ -155,7 +155,7 @@ QString RuntimeController::orphanInfo() const
 {
     if (!m_orphan.isValid())
         return {};
-    return tr("A llama-server from a previous LLocr run is still running "
+    return tr("A llama-server from a previous GladOCR run is still running "
               "(pid %1, port %2).")
         .arg(m_orphan.pid)
         .arg(m_orphan.port);
@@ -203,7 +203,7 @@ void RuntimeController::setSingleInstanceHeld(bool held)
         return;
     m_lockedOut = held;
     if (held)
-        setStatusMessage(tr("Another LLocr instance is already running; "
+        setStatusMessage(tr("Another GladOCR instance is already running; "
                             "local server operations are disabled."));
     emit lockedOutChanged();
 }
@@ -649,7 +649,7 @@ void RuntimeController::startResolveForRole(ConnectionRole role)
     m_resolveRole = role;
 
     if (m_lockedOut) {
-        failResolve(tr("Another LLocr instance is already running"), CheckFailure::InstanceRunning);
+        failResolve(tr("Another GladOCR instance is already running"), CheckFailure::InstanceRunning);
         return;
     }
 
@@ -823,7 +823,7 @@ ResolvedConnection RuntimeController::buildManagedConnection() const
     else if (const ModelProfiles::Role *role = ModelProfiles::roleFor(m_settings.requestProfileIdForRole(connectionRoleName(m_startedRole)), connectionRoleName(m_startedRole)))
         conn.modelId = role->alias;
     if (conn.modelId.isEmpty())
-        conn.modelId = QStringLiteral("llocr-local");
+        conn.modelId = QStringLiteral("gladocr-local");
     conn.connectionTimeoutMs = m_settings.connectionTimeoutMs();
     conn.responseTimeoutMs = m_settings.responseTimeoutMs();
     return conn;

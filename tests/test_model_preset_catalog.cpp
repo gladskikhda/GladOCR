@@ -582,7 +582,7 @@ void TestModelPresetCatalog::rolePromptsFallBackToTheSharedProfile()
         },
         "roles": {
             "fix": {
-                "alias": "llocr-fix",
+                "alias": "gladocr-fix",
                 "protocol": "full_block",
                 "promptProfile": "fix-requests",
                 "systemPrompt": "own fix system prompt",

@@ -28,12 +28,12 @@ namespace {
 
 // Raw-response debug dump: every model reply is stored verbatim, so a broken
 // parse can be diffed against what the model actually emitted. Opt-in only —
-// set LLOCR_RAW_DEBUG=1 (any value except 0) before starting the app — because
+// set GLADOCR_RAW_DEBUG=1 (any value except 0) before starting the app — because
 // the request dump contains the full base64 page image and the files are never
 // rotated. Files land in <AppDataDir>/raw-debug/ — one file per request.
 bool rawDebugEnabled()
 {
-    static const bool enabled = qEnvironmentVariableIsSet("LLOCR_RAW_DEBUG") && qEnvironmentVariable("LLOCR_RAW_DEBUG") != QLatin1String("0");
+    static const bool enabled = qEnvironmentVariableIsSet("GLADOCR_RAW_DEBUG") && qEnvironmentVariable("GLADOCR_RAW_DEBUG") != QLatin1String("0");
     return enabled;
 }
 

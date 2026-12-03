@@ -105,7 +105,7 @@ void TestRuntimeTabExternalQml::initTestCase()
 
     if (!SecretStore::isAvailable())
         QSKIP("No OS secret store on this machine");
-    const QString probe = QStringLiteral("org.llocr.test/probe");
+    const QString probe = QStringLiteral("org.gladocr.test/probe");
     if (!SecretStore::write(probe, QStringLiteral("probe")))
         QSKIP(qPrintable(QStringLiteral("The OS secret store is not writable here: %1").arg(SecretStore::lastError())));
     SecretStore::remove(probe);
@@ -342,7 +342,7 @@ void TestRuntimeTabExternalQml::theMaskIsNeverMixedWithTheTypedKey()
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_runtime_tab_external_qml"));
     TestRuntimeTabExternalQml test;
     return QTest::qExec(&test, argc, argv);

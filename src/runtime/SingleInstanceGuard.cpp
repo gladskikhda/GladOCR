@@ -15,7 +15,7 @@ bool SingleInstanceGuard::tryAcquire(QString &errorMessage)
         errorMessage.clear();
         return true;
     }
-    errorMessage = tr("Another LLocr instance is already running; "
+    errorMessage = tr("Another GladOCR instance is already running; "
                       "local server operations are disabled.");
     return false;
 }

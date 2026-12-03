@@ -13,7 +13,7 @@ struct ReconcileSelections;
 
 enum class ModelOrigin {
     External,  // a user-provided GGUF somewhere outside modelsDir
-    Managed,   // downloaded by LLocr into modelsDir/<org>__<repo>
+    Managed,   // downloaded by GladOCR into modelsDir/<org>__<repo>
 };
 
 struct ModelEntry {

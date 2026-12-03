@@ -592,9 +592,9 @@ void TestFixProtocol::glyphStageScalesTheFormulaCrop()
     CheckRequest managed = fixRequest();
     managed.image = crop;
     managed.blockType = QStringLiteral("equation");
-    managed.modelId = QStringLiteral("llocr-fix");
+    managed.modelId = QStringLiteral("gladocr-fix");
     const QByteArray managedBody = model.buildWithImage(managed);
-    QCOMPARE(QJsonDocument::fromJson(managedBody).object().value("model").toString(), QStringLiteral("llocr-fix"));
+    QCOMPARE(QJsonDocument::fromJson(managedBody).object().value("model").toString(), QStringLiteral("gladocr-fix"));
     QCOMPARE(bodyImage(managedBody).size(), QSize(120, 80));
 }
 

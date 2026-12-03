@@ -259,7 +259,7 @@ bool ModelRegistry::save(const QString &modelsDir, const QList<ModelEntry> &entr
     QLockFile lock(lockPathFor(modelsDir));
     lock.setStaleLockTime(30 * 1000);
     if (!lock.tryLock(5000)) {
-        error = QObject::tr("Model registry is locked by another LLocr instance");
+        error = QObject::tr("Model registry is locked by another GladOCR instance");
         return false;
     }
     return writeIndex(modelsDir, entries, error);
@@ -272,7 +272,7 @@ bool ModelRegistry::update(const QString &modelsDir, const std::function<QList<M
     QLockFile lock(lockPathFor(modelsDir));
     lock.setStaleLockTime(30 * 1000);
     if (!lock.tryLock(5000)) {
-        error = QObject::tr("Model registry is locked by another LLocr instance");
+        error = QObject::tr("Model registry is locked by another GladOCR instance");
         return false;
     }
 

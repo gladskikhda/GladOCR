@@ -1,4 +1,4 @@
-﻿// The check of the shared server: the runtime settings ask an
+// The check of the shared server: the runtime settings ask an
 // OpenAI-compatible server whether it answers, and the probe is what says so
 // (the check and the status it shows).
 //
@@ -181,7 +181,7 @@ void TestConnectionProbe::anEmptyAddressIsReported()
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_connection_probe"));
     TestConnectionProbe test;
     return QTest::qExec(&test, argc, argv);

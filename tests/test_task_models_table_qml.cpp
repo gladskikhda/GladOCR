@@ -1183,7 +1183,7 @@ void TestTaskModelsTableQml::theAliasOfOneTaskSurvivesTheGearOfAnotherTask()
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_task_models_table_qml"));
     TestTaskModelsTableQml test;
     return QTest::qExec(&test, argc, argv);

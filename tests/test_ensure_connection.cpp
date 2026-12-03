@@ -87,7 +87,7 @@ private:
 private slots:
     void initTestCase()
     {
-        QCoreApplication::setOrganizationName(QStringLiteral("llocr_test"));
+        QCoreApplication::setOrganizationName(QStringLiteral("gladocr_test"));
         QCoreApplication::setApplicationName(QStringLiteral("test_ensure_connection"));
     }
 
@@ -155,7 +155,7 @@ private slots:
         SettingsStore settings;
         LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("external"));
-        settings.setModelName(QStringLiteral("llocr-local"));
+        settings.setModelName(QStringLiteral("gladocr-local"));
 
         QProcess server;
         server.setProcessChannelMode(QProcess::MergedChannels);
@@ -187,7 +187,7 @@ private slots:
             called = true;
         });
         QVERIFY(waitFor([&] { return called; }, 15000));
-        QCOMPARE(conn.modelId, QStringLiteral("llocr-local"));
+        QCOMPARE(conn.modelId, QStringLiteral("gladocr-local"));
         QCOMPARE(conn.contextSize, 16384);
 
         server.kill();
@@ -441,7 +441,7 @@ private slots:
         profile.title = id;
         for (const QString &roleName : {QStringLiteral("blockRecognition"), QStringLiteral("layout")}) {
             ModelProfiles::Role role;
-            role.alias = QStringLiteral("llocr-%1-%2").arg(id, roleName);
+            role.alias = QStringLiteral("gladocr-%1-%2").arg(id, roleName);
             LaunchParameter ctx;
             ctx.name = QStringLiteral("ctx-size");
             ctx.kind = LaunchValueKind::Number;
@@ -591,7 +591,7 @@ private slots:
         a.id = QStringLiteral("a");
         a.title = QStringLiteral("A");
         ModelProfiles::Role aRole;
-        aRole.alias = QStringLiteral("llocr-a");
+        aRole.alias = QStringLiteral("gladocr-a");
         LaunchParameter ctx;
         ctx.name = QStringLiteral("ctx-size");
         ctx.kind = LaunchValueKind::Number;
@@ -610,7 +610,7 @@ private slots:
         b.id = QStringLiteral("b");
         b.title = QStringLiteral("B");
         ModelProfiles::Role bRole;
-        bRole.alias = QStringLiteral("llocr-b");
+        bRole.alias = QStringLiteral("gladocr-b");
         bRole.launch.append(ctx);
         b.roles.insert(QStringLiteral("blockRecognition"), bRole);
 
@@ -974,7 +974,7 @@ private slots:
         store.setServerPath(serverCopy);
 
         constexpr int kVersionDelayMs = 800;
-        ::qputenv("LLOCR_MOCK_VERSION_DELAY_MS", QByteArray::number(kVersionDelayMs));
+        ::qputenv("GLADOCR_MOCK_VERSION_DELAY_MS", QByteArray::number(kVersionDelayMs));
 
         int ticks = 0;
         qint64 maxGapMs = 0;
@@ -1003,7 +1003,7 @@ private slots:
         });
 
         QTRY_VERIFY_WITH_TIMEOUT(finished == 1, 20000);
-        ::qunsetenv("LLOCR_MOCK_VERSION_DELAY_MS");
+        ::qunsetenv("GLADOCR_MOCK_VERSION_DELAY_MS");
         QVERIFY2(resolved.error.isEmpty(), qPrintable(resolved.error));
         QCOMPARE(runtime.state(), RuntimeState::Ready);
         QVERIFY2(ticks > 0, "the timer never fired");
@@ -1052,7 +1052,7 @@ private slots:
 
         QTRY_VERIFY_WITH_TIMEOUT(finished == 1, 15000);
         QVERIFY(resolved.baseUrl.startsWith(QStringLiteral("http://127.0.0.1:")));
-        QCOMPARE(resolved.modelId, QStringLiteral("llocr-local"));
+        QCOMPARE(resolved.modelId, QStringLiteral("gladocr-local"));
         QVERIFY(!resolved.apiKey.isEmpty());
         QVERIFY(resolved.error.isEmpty());
 
@@ -1083,7 +1083,7 @@ private slots:
         LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
-        ::qputenv("LLOCR_MOCK_REQUIRE_BEARER", "argv");
+        ::qputenv("GLADOCR_MOCK_REQUIRE_BEARER", "argv");
         int done = 0;
         ResolvedConnection resolved;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) {
@@ -1091,9 +1091,9 @@ private slots:
             ++done;
         });
         QTRY_VERIFY_WITH_TIMEOUT(done == 1, 20000);
-        ::qunsetenv("LLOCR_MOCK_REQUIRE_BEARER");
+        ::qunsetenv("GLADOCR_MOCK_REQUIRE_BEARER");
         QVERIFY2(resolved.error.isEmpty(), qPrintable(resolved.error));
-        QCOMPARE(resolved.modelId, QStringLiteral("llocr-local"));
+        QCOMPARE(resolved.modelId, QStringLiteral("gladocr-local"));
         QVERIFY(!resolved.apiKey.isEmpty());
 
         runtime.stopServer();
@@ -1122,7 +1122,7 @@ private slots:
         LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
-        ::qputenv("LLOCR_MOCK_REQUIRE_BEARER", "not-the-app-token");
+        ::qputenv("GLADOCR_MOCK_REQUIRE_BEARER", "not-the-app-token");
         int done = 0;
         ResolvedConnection resolved;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) {
@@ -1130,7 +1130,7 @@ private slots:
             ++done;
         });
         QTRY_VERIFY_WITH_TIMEOUT(done == 1, 20000);
-        ::qunsetenv("LLOCR_MOCK_REQUIRE_BEARER");
+        ::qunsetenv("GLADOCR_MOCK_REQUIRE_BEARER");
         QVERIFY(resolved.baseUrl.isEmpty());
         QVERIFY2(!resolved.error.isEmpty(), "a rejected client must surface an error");
 
@@ -1490,7 +1490,7 @@ private slots:
         QVERIFY(!resolved.baseUrl.isEmpty());
         // The model id comes from the running server (mock advertises the
         // default alias), not from the wiped settings.
-        QCOMPARE(resolved.modelId, QStringLiteral("llocr-local"));
+        QCOMPARE(resolved.modelId, QStringLiteral("gladocr-local"));
 
         runtime.stopServer();
     }

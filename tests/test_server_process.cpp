@@ -255,10 +255,10 @@ void TestServerProcess::startPassesApiTokenToTheServer()
     QString logFile;
     const QString argvFile = dir.filePath(QStringLiteral("argv.log"));
     QScopedPointer<LlamaServerProcess> s(makeServer({}, 60000, true, dir, logFile));
-    ::qputenv("LLOCR_MOCK_ARGV_FILE", argvFile.toUtf8());
+    ::qputenv("GLADOCR_MOCK_ARGV_FILE", argvFile.toUtf8());
     QVERIFY(s->start().isEmpty());
     QTRY_VERIFY_WITH_TIMEOUT(s->state() == RuntimeState::Ready, 12000);
-    ::qunsetenv("LLOCR_MOCK_ARGV_FILE");
+    ::qunsetenv("GLADOCR_MOCK_ARGV_FILE");
 
     const QString token = s->authToken();
     QVERIFY(!token.isEmpty());

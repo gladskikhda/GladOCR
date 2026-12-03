@@ -22,7 +22,7 @@ Item {
 
         LLOLabel {
             Layout.fillWidth: true
-            text: qsTr("Welcome to LLM OCR")
+            text: qsTr("Welcome to GladOCR")
             font.pixelSize: Theme.headingSize3
             color: Theme.textPrimary
             font.bold: true

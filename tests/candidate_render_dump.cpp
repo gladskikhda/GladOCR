@@ -19,12 +19,12 @@
 
 using namespace gladocr;
 
-// Renders every text block of a .llocr project through the app's own
+// Renders every text block of a .gladocr project through the app's own
 // CandidateRenderer and dumps the pictures next to a manifest for the
 // decision-eval stand (the visual-diff calibration of docs/17 §6: the
 // thresholds are measured against this app's own renders, ADR 184).
 //
-//   candidate_render_dump --project corpus.llocr --out <dir> --model-id mineru
+//   candidate_render_dump --project corpus.gladocr --out <dir> --model-id mineru
 
 int main(int argc, char *argv[])
 {
@@ -33,7 +33,7 @@ int main(int argc, char *argv[])
 
     QCommandLineParser cli;
     cli.addHelpOption();
-    cli.addOptions({{"project", "The .llocr project to read", "path"},
+    cli.addOptions({{"project", "The .gladocr project to read", "path"},
                     {"out", "Output directory for renders and manifest.json", "dir"},
                     {"model-id", "Model id for the block style map (default mineru)", "id"},
                     {"skip-labels", "Comma-separated labels excluded from the check scope", "labels"}});

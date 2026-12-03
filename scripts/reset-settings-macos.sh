@@ -1,7 +1,7 @@
 #!/bin/sh
-# Полный сброс настроек LLocr на macOS (Qt: org "llocr", app "LLM OCR").
-# Qt образует defaults-домен "com.llocr.LLM OCR" (и "com.<org>.<app>" для
-# тестовых org), поэтому чистятся ВСЕ домены/plists, содержащие "llocr":
+# Полный сброс настроек GladOCR на macOS (Qt: org "gladocr", app "GladOCR").
+# Qt образует defaults-домен "com.gladocr.GladOCR" (и "com.<org>.<app>" для
+# тестовых org), поэтому чистятся ВСЕ домены/plists, содержащие "gladocr":
 # настройки, корень рантайма с моделями, кэши, WebEngine, saved state.
 # POSIX sh (работает и под sh, и под bash).
 #
@@ -9,11 +9,12 @@
 
 set -eu
 
-ORG="llocr"
+ORG="gladocr"
+OLD_ORG="llocr"
 LIB="$HOME/Library"
 
-if pgrep -x "$ORG" >/dev/null 2>&1; then
-    echo "Ошибка: LLocr запущен. Закройте приложение и повторите." >&2
+if pgrep -x "$ORG" >/dev/null 2>&1 || pgrep -x "$OLD_ORG" >/dev/null 2>&1; then
+    echo "Ошибка: GladOCR запущен. Закройте приложение и повторите." >&2
     exit 1
 fi
 
@@ -25,20 +26,22 @@ case "${1:-}" in
 esac
 
 TARGETS=""
-for path in "$LIB/Application Support/$ORG"* \
-            "$LIB/Caches/$ORG"* \
-            "$LIB/WebKit/$ORG"* \
-            "$LIB/HTTPStorages/$ORG"* \
-            "$LIB/Saved Application State/"*"llocr"*.savedState \
-            "$LIB/Preferences/"*"llocr"*.plist
-do
-    [ -e "$path" ] || continue
-    TARGETS="$TARGETS$path
+for org in "$ORG" "$OLD_ORG"; do
+    for path in "$LIB/Application Support/$org"* \
+                "$LIB/Caches/$org"* \
+                "$LIB/WebKit/$org"* \
+                "$LIB/HTTPStorages/$org"* \
+                "$LIB/Saved Application State/"*"$org"*.savedState \
+                "$LIB/Preferences/"*"$org"*.plist
+    do
+        [ -e "$path" ] || continue
+        TARGETS="$TARGETS$path
 "
+    done
 done
 
 DOMAINS=""
-domain_list=$(defaults domains | tr ',' '\n' | sed 's/^[[:space:]]*//' | grep -i llocr || true)
+domain_list=$(defaults domains | tr ',' '\n' | sed 's/^[[:space:]]*//' | grep -iE 'llocr|gladocr' || true)
 while IFS= read -r domain; do
     [ -n "$domain" ] || continue
     DOMAINS="$DOMAINS$domain
@@ -48,7 +51,7 @@ $domain_list
 EOF
 
 if [ -z "$TARGETS" ] && [ -z "$DOMAINS" ]; then
-    echo "Настройки LLocr не найдены — удалять нечего."
+    echo "Настройки GladOCR не найдены — удалять нечего."
     exit 0
 fi
 
@@ -99,4 +102,4 @@ done <<EOF
 $TARGETS
 EOF
 
-echo "Готово: настройки LLocr полностью удалены."
+echo "Готово: настройки GladOCR полностью удалены."

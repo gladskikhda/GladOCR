@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=LLM OCR
-Name[en]=LLM OCR
-Name[ru]=LLM OCR
+Name=GladOCR
+Name[en]=GladOCR
+Name[ru]=GladOCR
 GenericName=OCR application
 Comment=Cross-platform OCR application powered by local LLMs
 # Path to the installed icon (freedesktop hicolor theme) is resolved by name:

@@ -53,7 +53,7 @@
   },
   "roles": {
     "fix": {
-      "alias": "llocr-fix",
+      "alias": "gladocr-fix",
       "protocol": "full_block",
       "promptProfile": "fix-requests",
       "reasoning": true,

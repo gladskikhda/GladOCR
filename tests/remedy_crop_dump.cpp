@@ -15,7 +15,7 @@
 
 using namespace gladocr;
 
-// Dumps the block crops of a .llocr project exactly as the fix and the read
+// Dumps the block crops of a .gladocr project exactly as the fix and the read
 // tasks send them to the model: the page render (source pixels, the turn and
 // the straightening), the block's rect crop (AppController::croppedImage's
 // math) and the profile's crop-preprocessing stages (ADR 287) of the chosen
@@ -24,7 +24,7 @@ using namespace gladocr;
 // manual stand's crop folder (OCRtest/manual/crops), like
 // candidate_render_dump is for the decision stand.
 //
-//   remedy_crop_dump --project corpus.llocr --out <dir> [--model-id qwen3.5-4b]
+//   remedy_crop_dump --project corpus.gladocr --out <dir> [--model-id qwen3.5-4b]
 
 int main(int argc, char *argv[])
 {
@@ -32,7 +32,7 @@ int main(int argc, char *argv[])
 
     QCommandLineParser cli;
     cli.addHelpOption();
-    cli.addOptions({{"project", "The .llocr project to read", "path"},
+    cli.addOptions({{"project", "The .gladocr project to read", "path"},
                     {"out", "Output directory for the crops and the manifest", "dir"},
                     {"model-id", "The fix role whose crop policy applies (default qwen3.5-4b)", "id"}});
     cli.process(app);

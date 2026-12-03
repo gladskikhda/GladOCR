@@ -52,7 +52,7 @@ public:
     // correctedText survives as the correction layer, and the mode is derived
     // from recognized + the box set.
     static constexpr int kSchemaVersion = 2;
-    static constexpr QLatin1StringView kFormatId{"llocr-project"};
+    static constexpr QLatin1StringView kFormatId{"gladocr-project"};
     static constexpr QLatin1StringView kProjectEntry{"project.json"};
 
     struct LoadResult {
@@ -61,7 +61,7 @@ public:
         QStringList warnings;
     };
 
-    static QString suffix() { return QStringLiteral(".llocr"); }
+    static QString suffix() { return QStringLiteral(".gladocr"); }
 
     static QString sourceTypeKey(DocumentSource type);
 

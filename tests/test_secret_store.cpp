@@ -40,7 +40,7 @@ void TestSecretStore::initTestCase()
     // The store can be there and still refuse the write: a sandboxed process
     // or a locked keychain answers "not permitted". The contract is then not
     // testable here, and that is not a failure of the code.
-    const QString probe = QStringLiteral("org.llocr.test/probe");
+    const QString probe = QStringLiteral("org.gladocr.test/probe");
     if (!SecretStore::write(probe, QStringLiteral("probe")))
         QSKIP(qPrintable(QStringLiteral("The OS secret store is not writable here: %1").arg(SecretStore::lastError())));
     SecretStore::remove(probe);
@@ -49,7 +49,7 @@ void TestSecretStore::initTestCase()
 
 void TestSecretStore::init()
 {
-    m_id = QStringLiteral("org.llocr.test/") + QUuid::createUuid().toString(QUuid::Id128);
+    m_id = QStringLiteral("org.gladocr.test/") + QUuid::createUuid().toString(QUuid::Id128);
     SecretStore::forgetAllCached();
 }
 

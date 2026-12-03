@@ -21,7 +21,7 @@
 
 using namespace gladocr;
 
-// Dumps the visual-diff decision leg of a .llocr project exactly as the app
+// Dumps the visual-diff decision leg of a .gladocr project exactly as the app
 // assembles it: the page render (300 DPI, the turn and the straightening),
 // the block's rect crop (AppController::croppedImage's math) and the candidate
 // rendered back into an image (CandidateRenderer). The manifest carries the
@@ -29,7 +29,7 @@ using namespace gladocr;
 // height — so the stand can correlate a score with the scale difference
 // between the crop and the render (docs/17 §6).
 //
-//   decision_pair_dump --project corpus.llocr --out <dir> [--model-id mineru]
+//   decision_pair_dump --project corpus.gladocr --out <dir> [--model-id mineru]
 
 namespace {
 
@@ -142,7 +142,7 @@ int main(int argc, char *argv[])
 
     QCommandLineParser cli;
     cli.addHelpOption();
-    cli.addOptions({{"project", "The .llocr project to read", "path"},
+    cli.addOptions({{"project", "The .gladocr project to read", "path"},
                     {"out", "Output directory for the pairs and the manifest", "dir"},
                     {"model-id", "Model id for the block style map (default mineru)", "id"},
                     {"decision-model", "Model id whose decision role carries the render policy (default minicpm-jev)", "id"},

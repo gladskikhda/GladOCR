@@ -45,7 +45,7 @@ Item {
         Repeater {
             model: [
                 {
-                    title: qsTr("LLM OCR will manage the server (LLM OCR downloads llama.cpp)"),
+                    title: qsTr("GladOCR will manage the server (GladOCR downloads llama.cpp)"),
                     hint: qsTr("A prebuilt llama.cpp is downloaded and updated by the app.")
                 },
                 {

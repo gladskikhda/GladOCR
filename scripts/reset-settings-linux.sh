@@ -1,17 +1,18 @@
 #!/bin/sh
-# Полный сброс настроек LLocr на Linux (Qt: org "llocr", app "LLM OCR").
+# Полный сброс настроек GladOCR на Linux (Qt: org "gladocr", app "GladOCR").
 # Удаляет: QSettings, корень рантайма с моделями, кэши, данные WebEngine
-# и следы тестовых org-идентификаторов (llocr_test, llocr-test, ...).
+# и следы тестовых org-идентификаторов (gladocr_test, gladocr-test, ...).
 # POSIX sh (работает и под sh, и под bash).
 #
 # Использование: reset-settings-linux.sh [-y]
 
 set -eu
 
-ORG="llocr"
+ORG="gladocr"
+OLD_ORG="llocr"
 
-if pgrep -x "$ORG" >/dev/null 2>&1; then
-    echo "Ошибка: LLocr запущен. Закройте приложение и повторите." >&2
+if pgrep -x "$ORG" >/dev/null 2>&1 || pgrep -x "$OLD_ORG" >/dev/null 2>&1; then
+    echo "Ошибка: GladOCR запущен. Закройте приложение и повторите." >&2
     exit 1
 fi
 
@@ -28,18 +29,20 @@ CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
 
 TARGETS=""
-for path in "$CONFIG_DIR/$ORG"* \
-            "$DATA_DIR/$ORG"* \
-            "$CACHE_DIR/$ORG"* \
-            "$STATE_DIR/$ORG"*
-do
-    [ -e "$path" ] || continue
-    TARGETS="$TARGETS$path
+for org in "$ORG" "$OLD_ORG"; do
+    for path in "$CONFIG_DIR/$org"* \
+                "$DATA_DIR/$org"* \
+                "$CACHE_DIR/$org"* \
+                "$STATE_DIR/$org"*
+    do
+        [ -e "$path" ] || continue
+        TARGETS="$TARGETS$path
 "
+    done
 done
 
 if [ -z "$TARGETS" ]; then
-    echo "Настройки LLocr не найдены — удалять нечего."
+    echo "Настройки GladOCR не найдены — удалять нечего."
     exit 0
 fi
 
@@ -68,4 +71,4 @@ done <<EOF
 $TARGETS
 EOF
 
-echo "Готово: настройки LLocr полностью удалены."
+echo "Готово: настройки GladOCR полностью удалены."

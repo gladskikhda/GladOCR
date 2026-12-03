@@ -97,7 +97,7 @@ bool DjVuDocument::open(const QString &path, QString *error)
         return false;
     }
     m_owner = QThread::currentThread();
-    m_context = ddjvu_context_create("LLocr");
+    m_context = ddjvu_context_create("GladOCR");
     if (m_context) {
         ddjvu_cache_set_size(m_context, kDecodedCacheBytes);
         const QByteArray filename = file.absoluteFilePath().toUtf8();

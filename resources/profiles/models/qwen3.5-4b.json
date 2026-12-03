@@ -60,7 +60,7 @@
   },
   "roles": {
     "fix": {
-      "alias": "llocr-fix",
+      "alias": "gladocr-fix",
       "default": true,
       "protocol": "full_block",
       "promptProfile": "fix-requests",

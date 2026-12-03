@@ -135,7 +135,7 @@ private slots:
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QString zipPath = dir.filePath(QStringLiteral("a.llocr"));
+        const QString zipPath = dir.filePath(QStringLiteral("a.gladocr"));
         const QByteArray png = pngBytes(20, 10, Qt::red);
         const QByteArray payload(QStringLiteral("héllo wörld").toUtf8());
 
@@ -147,7 +147,7 @@ private slots:
             QFile source(writeFile(dir.filePath(QStringLiteral("doc.pdf")), QByteArray("%PDF-nonsense")));
             QVERIFY(source.open(QIODevice::ReadOnly));
             QVERIFY(zip.addEntry(QStringLiteral("sources/1_doc.pdf"), source));
-            QVERIFY(zip.addEntry(QStringLiteral("project.json"), QByteArray("{\"format\":\"llocr-project\"}")));
+            QVERIFY(zip.addEntry(QStringLiteral("project.json"), QByteArray("{\"format\":\"gladocr-project\"}")));
             QVERIFY(zip.finish(&error));
         }
         QVERIFY(QFile::exists(zipPath));
@@ -163,18 +163,18 @@ private slots:
         QCOMPARE(pngOut.readAll(), png);
         QFile jsonOut(QDir(extractDir).filePath(QStringLiteral("project.json")));
         QVERIFY(jsonOut.open(QIODevice::ReadOnly));
-        QCOMPARE(jsonOut.readAll(), QByteArray("{\"format\":\"llocr-project\"}"));
+        QCOMPARE(jsonOut.readAll(), QByteArray("{\"format\":\"gladocr-project\"}"));
     }
 
     void zipWriterRejectsUnsafeEntryNames()
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        ZipWriter zip(dir.filePath(QStringLiteral("b.llocr")));
+        ZipWriter zip(dir.filePath(QStringLiteral("b.gladocr")));
         QVERIFY(!zip.addEntry(QStringLiteral("../escape.png"), QByteArray("x")));
         QVERIFY(!zip.addEntry(QStringLiteral("/abs.png"), QByteArray("x")));
         QVERIFY(!zip.finish());
-        QVERIFY(!QFile::exists(dir.filePath(QStringLiteral("b.llocr"))));
+        QVERIFY(!QFile::exists(dir.filePath(QStringLiteral("b.gladocr"))));
     }
 
     void manifestFileOutsideTheProjectIsNotOpened()
@@ -184,11 +184,11 @@ private slots:
         const QString secret = writeFile(dir.filePath(QStringLiteral("secret.png")), pngBytes(4, 4, Qt::red));
         QVERIFY(!secret.isEmpty());
 
-        const QString zipPath = dir.filePath(QStringLiteral("evil.llocr"));
+        const QString zipPath = dir.filePath(QStringLiteral("evil.gladocr"));
         {
             ZipWriter zip(zipPath);
             QVERIFY(zip.addEntry(QStringLiteral("sources/0_page.png"), pngBytes(4, 4, Qt::blue)));
-            const QByteArray manifest = QByteArrayLiteral("{\"format\":\"llocr-project\",\"version\":2,\"sources\":["
+            const QByteArray manifest = QByteArrayLiteral("{\"format\":\"gladocr-project\",\"version\":2,\"sources\":["
                                                           "{\"id\":0,\"file\":\"../secret.png\",\"name\":\"page.png\",\"type\":\"image\"},"
                                                           "{\"id\":1,\"file\":\"/etc/passwd\",\"name\":\"abs.png\",\"type\":\"image\"}"
                                                           "],\"pages\":[]}");
@@ -219,7 +219,7 @@ private slots:
         QVERIFY(!pngPath.isEmpty() && !pdfPath.isEmpty());
 
         const ProjectData saved = sampleData(pngPath, pdfPath);
-        const QString projectPath = dir.filePath(QStringLiteral("project.llocr"));
+        const QString projectPath = dir.filePath(QStringLiteral("project.gladocr"));
         QString error;
         QVERIFY2(ProjectStore::save(projectPath, saved, &error), qPrintable(error));
         QVERIFY(QFile::exists(projectPath));
@@ -310,7 +310,7 @@ private slots:
         page.text = QStringLiteral("t");
         data.pages.append(page);
 
-        const QString projectPath = dir.filePath(QStringLiteral("p.llocr"));
+        const QString projectPath = dir.filePath(QStringLiteral("p.gladocr"));
         QString error;
         QVERIFY(ProjectStore::save(projectPath, data, &error));
 
@@ -339,7 +339,7 @@ private slots:
         page.sourceId = 0;
         data.pages.append(page);
 
-        const QString projectPath = dir.filePath(QStringLiteral("g.llocr"));
+        const QString projectPath = dir.filePath(QStringLiteral("g.gladocr"));
         QString error;
         QVERIFY2(ProjectStore::save(projectPath, data, &error), qPrintable(error));
 
@@ -368,7 +368,7 @@ private slots:
         data.pages.append(page);
 
         QString error;
-        QVERIFY(!ProjectStore::save(dir.filePath(QStringLiteral("l.llocr")), data, &error));
+        QVERIFY(!ProjectStore::save(dir.filePath(QStringLiteral("l.gladocr")), data, &error));
         QVERIFY(error.contains(QStringLiteral("lost.pdf")));
     }
 
@@ -379,7 +379,7 @@ private slots:
         const QString pngPath = writeFile(dir.filePath(QStringLiteral("scan.png")), pngBytes(8, 8, Qt::red));
         QVERIFY(!pngPath.isEmpty());
 
-        const QString projectPath = dir.filePath(QStringLiteral("p.llocr"));
+        const QString projectPath = dir.filePath(QStringLiteral("p.gladocr"));
         ProjectData first;
         ProjectSource firstSource;
         firstSource.id = 0;
@@ -413,12 +413,12 @@ private slots:
         const QString extractDir = dir.filePath(QStringLiteral("x"));
         QVERIFY(QDir().mkpath(extractDir));
 
-        const QString garbage = writeFile(dir.filePath(QStringLiteral("garbage.llocr")), QByteArray("not a zip"));
+        const QString garbage = writeFile(dir.filePath(QStringLiteral("garbage.gladocr")), QByteArray("not a zip"));
         const ProjectStore::LoadResult bad = ProjectStore::load(garbage, extractDir);
         QVERIFY(!bad.error.isEmpty());
 
         // A valid zip without a project manifest.
-        const QString zipPath = dir.filePath(QStringLiteral("empty.llocr"));
+        const QString zipPath = dir.filePath(QStringLiteral("empty.gladocr"));
         ZipWriter zip(zipPath);
         QVERIFY(zip.addEntry(QStringLiteral("sources/0_a.png"), pngBytes(4, 4, Qt::gray)));
         QVERIFY(zip.finish());
@@ -434,7 +434,7 @@ private slots:
         QVERIFY(QDir().mkpath(extractDir));
 
         const auto makeProject = [&](const QJsonObject &manifest) {
-            const QString path = dir.filePath(QStringLiteral("m%1.llocr").arg(QFileInfo(QJsonDocument(manifest).toJson()).size()));
+            const QString path = dir.filePath(QStringLiteral("m%1.gladocr").arg(QFileInfo(QJsonDocument(manifest).toJson()).size()));
             ZipWriter w(path);
             w.addEntry(QStringLiteral("project.json"), QJsonDocument(manifest).toJson());
             w.finish();
@@ -444,10 +444,10 @@ private slots:
         const ProjectStore::LoadResult wrongFormat = ProjectStore::load(makeProject(QJsonObject{{"format", "someone-elses-project"}, {"version", 1}}), extractDir);
         QVERIFY(!wrongFormat.error.isEmpty());
 
-        const ProjectStore::LoadResult newer = ProjectStore::load(makeProject(QJsonObject{{"format", "llocr-project"}, {"version", ProjectStore::kSchemaVersion + 1}}), extractDir);
+        const ProjectStore::LoadResult newer = ProjectStore::load(makeProject(QJsonObject{{"format", "gladocr-project"}, {"version", ProjectStore::kSchemaVersion + 1}}), extractDir);
         QVERIFY(!newer.error.isEmpty());
 
-        const ProjectStore::LoadResult current = ProjectStore::load(makeProject(QJsonObject{{"format", "llocr-project"}, {"version", ProjectStore::kSchemaVersion}}), extractDir);
+        const ProjectStore::LoadResult current = ProjectStore::load(makeProject(QJsonObject{{"format", "gladocr-project"}, {"version", ProjectStore::kSchemaVersion}}), extractDir);
         QVERIFY2(current.error.isEmpty(), qPrintable(current.error));
         QCOMPARE(current.data.pages.size(), 0);
     }
@@ -477,7 +477,7 @@ private slots:
             };
         };
         const QJsonObject manifest{
-            {"format", QStringLiteral("llocr-project")},
+            {"format", QStringLiteral("gladocr-project")},
             {"version", 1},
             {"currentPage", 0},
             {"sources", QJsonArray{}},
@@ -493,7 +493,7 @@ private slots:
                  {"boxes", QJsonArray{boxJson(QStringLiteral("original"), QStringLiteral("second variant"), 2), boxJson(QStringLiteral("checked"), QString(), 1)}},
              }}},
         };
-        const QString projectPath = dir.filePath(QStringLiteral("v1.llocr"));
+        const QString projectPath = dir.filePath(QStringLiteral("v1.gladocr"));
         ZipWriter w(projectPath);
         QVERIFY(w.addEntry(QStringLiteral("project.json"), QJsonDocument(manifest).toJson()));
         QVERIFY(w.finish());
@@ -544,13 +544,13 @@ private slots:
             return page;
         };
         const QJsonObject manifest{
-            {"format", QStringLiteral("llocr-project")},
+            {"format", QStringLiteral("gladocr-project")},
             {"version", 1},
             {"currentPage", 0},
             {"sources", QJsonArray{}},
             {"pages", QJsonArray{pageJson(true, true), pageJson(true, false), pageJson(false, false)}},
         };
-        const QString projectPath = dir.filePath(QStringLiteral("v1modes.llocr"));
+        const QString projectPath = dir.filePath(QStringLiteral("v1modes.gladocr"));
         ZipWriter w(projectPath);
         QVERIFY(w.addEntry(QStringLiteral("project.json"), QJsonDocument(manifest).toJson()));
         QVERIFY(w.finish());

@@ -20,10 +20,10 @@ namespace gladocr {
 
 namespace {
 
-constexpr const char *kServiceName = "org.llocr.app";
+constexpr const char *kServiceName = "org.gladocr.app";
 
 // A name that is never stored: reading it proves the keychain answers.
-constexpr const char *kProbeId = "org.llocr.app/probe";
+constexpr const char *kProbeId = "org.gladocr.app/probe";
 
 // The store's messages are the user's: they say what to do. They live in one
 // translation context, shared by the three backends.

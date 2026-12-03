@@ -106,7 +106,7 @@ void LlamaClient::startPost(
     auto *timer = new QTimer(reply);
     timer->setSingleShot(true);
     QObject::connect(timer, &QTimer::timeout, reply, [reply]() {
-        reply->setProperty("llocrTimedOut", true);
+        reply->setProperty("gladocrTimedOut", true);
         reply->abort();
     });
     if (responseTimeoutMs > 0)
@@ -114,7 +114,7 @@ void LlamaClient::startPost(
 
     QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received, qint64) {
         if (received > kMaxResponseBytes) {
-            reply->setProperty("llocrTooLarge", true);
+            reply->setProperty("gladocrTooLarge", true);
             reply->abort();
         }
     });
@@ -129,14 +129,14 @@ void LlamaClient::startPost(
         if (status >= 300 && status < 400) {
             response.error = QCoreApplication::translate("LlamaClient", "The server returned a redirect — the endpoint must not redirect requests");
             trace->error = response.error;
-        } else if (reply->property("llocrTooLarge").toBool()) {
+        } else if (reply->property("gladocrTooLarge").toBool()) {
             // The cap aborts after the body is already in: the transport may
             // report no error, so the verdict rides on the property alone.
             response.error = QCoreApplication::translate("LlamaClient", "The server response exceeded the reasonable size (%1 MB)").arg(kMaxResponseBytes / (1024 * 1024));
             trace->error = response.error;
         } else if (reply->error() != QNetworkReply::NoError) {
             QString error;
-            if (reply->error() == QNetworkReply::OperationCanceledError && reply->property("llocrTimedOut").toBool()) {
+            if (reply->error() == QNetworkReply::OperationCanceledError && reply->property("gladocrTimedOut").toBool()) {
                 error = QCoreApplication::translate("LlamaClient", "Request timed out after %1 ms").arg(responseTimeoutMs);
             } else if (status == 401) {
                 // The server wants a key. Saying so in the app's own words

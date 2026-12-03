@@ -18,7 +18,7 @@
 
 namespace gladocr {
 
-// The project: a self-contained .llocr file with the pages, their sources and
+// The project: a self-contained .gladocr file with the pages, their sources and
 // the recognized blocks (ADR 131). The controller owns the file lifecycle —
 // reading, writing, the busy flag and the path — and restores the document it
 // reads (ADR 213).

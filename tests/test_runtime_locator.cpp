@@ -25,7 +25,7 @@ private slots:
     {
         // Never leak the marker into other tests in this process: children
         // spawned without the variable must not write sidecar files.
-        ::qunsetenv("LLOCR_MOCK_MARKER");
+        ::qunsetenv("GLADOCR_MOCK_MARKER");
     }
 
     void probeValidBinary();
@@ -131,7 +131,7 @@ void TestRuntimeLocator::cacheHoldsSingleEntry()
     // Review 3.6: the probe cache is a single entry. Probing a *different*
     // binary evicts the previous key, so coming back to the first path
     // re-probes instead of serving the stale entry. To observe re-probes we
-    // use the mock's LLOCR_MOCK_MARKER env hook: every spawn appends a line to
+    // use the mock's GLADOCR_MOCK_MARKER env hook: every spawn appends a line to
     // the given file, so a cache hit (no spawn) does not grow the counter.
     // (Mirrors the old Unix shell-wrapper trick, which cannot run on Windows.)
     QTemporaryDir dir;
@@ -152,7 +152,7 @@ void TestRuntimeLocator::cacheHoldsSingleEntry()
         // the current process environment, so the child mock records its own
         // start in `log` (see mock_llama_server.cpp). qputenv keeps the string
         // alive for putenv-style access (unlike ::putenv + constData()).
-        ::qputenv("LLOCR_MOCK_MARKER", log.toUtf8());
+        ::qputenv("GLADOCR_MOCK_MARKER", log.toUtf8());
     };
 
     const QString logA = QStringLiteral("%1/a.log").arg(dir.path());
@@ -181,7 +181,7 @@ void TestRuntimeLocator::diskCacheSkipsReProbeOnUnchanged()
     // The persistent capabilities cache (ServerCapabilities::cacheFileName)
     // must serve probeCached(binary, cacheDir) without re-spawning the binary,
     // and invalidate when the file changes (path+mtime+size key). Invocations
-    // are counted through the mock's LLOCR_MOCK_MARKER env hook (see
+    // are counted through the mock's GLADOCR_MOCK_MARKER env hook (see
     // cacheHoldsSingleEntry) so a cache hit shows as an unchanged count.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -202,7 +202,7 @@ void TestRuntimeLocator::diskCacheSkipsReProbeOnUnchanged()
         f.close();
         return int(data.count('\n'));
     };
-    auto setMarker = [](const QString &log) { ::qputenv("LLOCR_MOCK_MARKER", log.toUtf8()); };
+    auto setMarker = [](const QString &log) { ::qputenv("GLADOCR_MOCK_MARKER", log.toUtf8()); };
 
     // 1) Fresh probe writes the disk cache entry.
     setMarker(logA);

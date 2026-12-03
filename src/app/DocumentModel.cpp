@@ -176,7 +176,7 @@ DocumentModel::PreparedDjVu DocumentModel::prepareDjVu(const QString &path)
     Q_UNUSED(path);
     prepared.error = QCoreApplication::translate("DocumentModel",
                                                  "DjVu support is not available in this build. Install DjVuLibre and rebuild "
-                                                 "LLocr (see docs/06-dev-setup.md), or convert the document to PDF.");
+                                                 "GladOCR (see docs/06-dev-setup.md), or convert the document to PDF.");
 #endif
     return prepared;
 }

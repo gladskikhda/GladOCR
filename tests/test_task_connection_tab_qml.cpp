@@ -478,7 +478,7 @@ void TestTaskConnectionTabQml::theTabHasNoCloseButton()
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_task_connection_tab_qml"));
     TestTaskConnectionTabQml test;
     return QTest::qExec(&test, argc, argv);

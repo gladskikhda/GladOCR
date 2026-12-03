@@ -51,7 +51,7 @@ private slots:
     void initTestCase()
     {
         QVERIFY(m_dir.isValid());
-        QCoreApplication::setOrganizationName(QStringLiteral("llocr_test"));
+        QCoreApplication::setOrganizationName(QStringLiteral("gladocr_test"));
         QCoreApplication::setApplicationName(QStringLiteral("test_model_install_transaction"));
     }
 

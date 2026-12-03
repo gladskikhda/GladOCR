@@ -33,8 +33,8 @@ namespace {
 
 void setApplicationIdentity()
 {
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr"));
-    QCoreApplication::setApplicationName(QStringLiteral("LLM OCR"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr"));
+    QCoreApplication::setApplicationName(QStringLiteral("GladOCR"));
 }
 
 QIcon makeWindowIcon()

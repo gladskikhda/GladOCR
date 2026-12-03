@@ -91,7 +91,7 @@ private:
 private slots:
     void initTestCase()
     {
-        QCoreApplication::setOrganizationName(QStringLiteral("llocr_test"));
+        QCoreApplication::setOrganizationName(QStringLiteral("gladocr_test"));
         QCoreApplication::setApplicationName(QStringLiteral("test_verification_queue"));
 
         QImage source(64, 48, QImage::Format_ARGB32);

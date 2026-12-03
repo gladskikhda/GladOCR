@@ -60,7 +60,7 @@
   },
   "roles": {
     "decision": {
-      "alias": "llocr-decision",
+      "alias": "gladocr-decision",
       "protocol": "systemone_visual_diff_v1",
       "default": true,
       "matchThreshold": 0.5,

@@ -60,7 +60,7 @@
   },
   "roles": {
     "layout": {
-      "alias": "llocr-layout",
+      "alias": "gladocr-layout",
       "default": true,
       "parser": "mineru-layout",
       "maxOutput": 4096,
@@ -145,7 +145,7 @@
       ]
     },
     "blockRecognition": {
-      "alias": "llocr-blockrecognition",
+      "alias": "gladocr-blockrecognition",
       "default": true,
       "parser": "raw",
       "maxOutput": 8192,

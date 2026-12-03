@@ -225,8 +225,8 @@ void SettingsStore::dropSecret(const QString &id)
 QSettings SettingsStore::makeSettings()
 {
     if (QCoreApplication::organizationName().isEmpty()) {
-        QCoreApplication::setOrganizationName(QStringLiteral("llocr"));
-        QCoreApplication::setApplicationName(QStringLiteral("LLM OCR"));
+        QCoreApplication::setOrganizationName(QStringLiteral("gladocr"));
+        QCoreApplication::setApplicationName(QStringLiteral("GladOCR"));
     }
     return QSettings();
 }

@@ -8,9 +8,9 @@ English article and in a Russian one. This reads the scored pairs of a project
 and the verdicts the remedy legs left on it, and reports the threshold per
 block type where the caught errors outweigh the false alarms.
 
-    decision_pair_dump --project corpus.llocr --out pairs
+    decision_pair_dump --project corpus.gladocr --out pairs
     score_pairs.py --pairs pairs --out pairs/scores.json --variants twin
-    thresholds.py --pairs pairs --scores pairs/scores.json --project corpus.llocr
+    thresholds.py --pairs pairs --scores pairs/scores.json --project corpus.gladocr
 
 A block the remedy leg confirmed (it left the text alone) carries the right
 text; a block the remedy leg changed carries a wrong one. The threshold is
@@ -25,7 +25,7 @@ import os
 
 
 def load_project(path: str) -> dict:
-    if path.endswith(".llocr"):
+    if path.endswith(".gladocr"):
         import zipfile
 
         with zipfile.ZipFile(path) as archive:
@@ -56,7 +56,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pairs", required=True, help="the directory decision_pair_dump wrote")
     parser.add_argument("--scores", default="", help="the file score_pairs.py wrote (default: <pairs>/scores.json)")
-    parser.add_argument("--project", required=True, help="the .llocr project or its project.json")
+    parser.add_argument("--project", required=True, help="the .gladocr project or its project.json")
     parser.add_argument("--variant", default="", help="the render variant to use (default: the only one scored)")
     args = parser.parse_args()
 

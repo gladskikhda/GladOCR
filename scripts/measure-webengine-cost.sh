@@ -6,7 +6,7 @@
 # the same Qt:
 #
 #   m_quick    plain Qt Quick window                              - the floor
-#   m_webinit  QtWebEngineQuick::initialize(), no view ever built - what LLocr
+#   m_webinit  QtWebEngineQuick::initialize(), no view ever built - what GladOCR
 #              sits at between startup and the first preview toggle
 #   m_web      a live WebEngineView                               - the cost the
 #              preview actually incurs
@@ -20,12 +20,12 @@
 # processes, so looking at the main process alone understates the cost.
 #
 # Usage: scripts/measure-webengine-cost.sh
-#        LLOCR_QT_PREFIX=/path/to/Qt/6.x.y/macos scripts/measure-webengine-cost.sh
+#        GLADOCR_QT_PREFIX=/path/to/Qt/6.x.y/macos scripts/measure-webengine-cost.sh
 set -eu
 
-src=$(mktemp -d "${TMPDIR:-/tmp}/llocr-webeng.XXXXXX")
+src=$(mktemp -d "${TMPDIR:-/tmp}/gladocr-webeng.XXXXXX")
 build="$src/build"
-qt=${LLOCR_QT_PREFIX:-/Users/gladskikh/Qt/6.10.3/macos}
+qt=${GLADOCR_QT_PREFIX:-/Users/gladskikh/Qt/6.10.3/macos}
 
 cat >"$src/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.21)
@@ -61,7 +61,7 @@ cat >"$src/m_webinit.cpp" <<'CPP'
 int main(int argc, char *argv[])
 {
     // The browser process is initialised, but no view is ever created: the same
-    // state LLocr sits in between startup and the first preview toggle.
+    // state GladOCR sits in between startup and the first preview toggle.
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;

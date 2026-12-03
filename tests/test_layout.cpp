@@ -91,7 +91,7 @@ CheckRequest layoutRequest()
     request.image.fill(Qt::gray);
     request.systemPrompt = QStringLiteral("You are a document layout analysis engine.");
     request.typePrompt = QStringLiteral("Analyze the image layout.");
-    request.modelId = QStringLiteral("llocr-layout");
+    request.modelId = QStringLiteral("gladocr-layout");
     RequestParameter temperature;
     temperature.name = QStringLiteral("temperature");
     temperature.order = 1;
@@ -133,7 +133,7 @@ private slots:
         QCOMPARE(content.at(1).toObject().value(QStringLiteral("type")).toString(), QStringLiteral("text"));
         QCOMPARE(content.at(1).toObject().value(QStringLiteral("text")).toString(), QStringLiteral("Analyze the image layout."));
 
-        QCOMPARE(root.value(QStringLiteral("model")).toString(), QStringLiteral("llocr-layout"));
+        QCOMPARE(root.value(QStringLiteral("model")).toString(), QStringLiteral("gladocr-layout"));
         QCOMPARE(root.value(QStringLiteral("temperature")).toDouble(), 0.0);
         QCOMPARE(root.value(QStringLiteral("cache_prompt")).toBool(), true);
     }

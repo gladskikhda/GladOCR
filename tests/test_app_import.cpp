@@ -836,11 +836,11 @@ private slots:
     void projectWithoutEmbeddedFilesOpensToPageZero()
     {
         auto &controller = *m_controller;
-        const QString projectPath = m_dir.filePath(QStringLiteral("empty.llocr"));
+        const QString projectPath = m_dir.filePath(QStringLiteral("empty.gladocr"));
         {
             ZipWriter zip(projectPath);
             QVERIFY(zip.addEntry(QStringLiteral("project.json"),
-                                 QByteArrayLiteral("{\"format\":\"llocr-project\",\"version\":2,\"currentPage\":3,"
+                                 QByteArrayLiteral("{\"format\":\"gladocr-project\",\"version\":2,\"currentPage\":3,"
                                                    "\"sources\":[{\"id\":0,\"file\":\"sources/0_missing.png\",\"name\":\"missing.png\",\"type\":\"image\"}],"
                                                    "\"pages\":[{\"sourceId\":0,\"sourcePageIndex\":0}]}")));
             QVERIFY(zip.finish());
@@ -3493,13 +3493,13 @@ private slots:
         QVERIFY(controller.movePage(0, 3));
         QCOMPARE(controller.currentPage(), 1);
 
-        const QString projectPath = m_dir.filePath(QStringLiteral("saved.llocr"));
+        const QString projectPath = m_dir.filePath(QStringLiteral("saved.gladocr"));
         QSignalSpy busySpy(&controller, &AppController::projectBusyChanged);
         controller.saveProject(QUrl::fromLocalFile(projectPath));
         QVERIFY(busySpy.count() >= 1);
         QTRY_VERIFY_WITH_TIMEOUT(!controller.projectBusy(), kImportTimeoutMs);
         QCOMPARE(controller.projectPath().toLocalFile(), projectPath);
-        QCOMPARE(controller.projectFileName(), QStringLiteral("saved.llocr"));
+        QCOMPARE(controller.projectFileName(), QStringLiteral("saved.gladocr"));
         QVERIFY(QFile::exists(projectPath));
 
         // Reopen into the same controller: the whole state must come back.
@@ -3533,7 +3533,7 @@ private slots:
 
         // Saving the reopened project works again (sources come from the
         // session directory), and a second open replaces the session.
-        const QString secondPath = m_dir.filePath(QStringLiteral("again.llocr"));
+        const QString secondPath = m_dir.filePath(QStringLiteral("again.gladocr"));
         controller.saveProject(QUrl::fromLocalFile(secondPath));
         QTRY_VERIFY_WITH_TIMEOUT(!controller.projectBusy(), kImportTimeoutMs);
         controller.openProject(QUrl::fromLocalFile(secondPath));
@@ -3576,7 +3576,7 @@ private slots:
         page.text = body.text;
         data.pages.append(page);
 
-        const QString projectPath = m_dir.filePath(QStringLiteral("unmappable.llocr"));
+        const QString projectPath = m_dir.filePath(QStringLiteral("unmappable.gladocr"));
         QString error;
         QVERIFY2(ProjectStore::save(projectPath, data, &error), qPrintable(error));
 
@@ -3682,7 +3682,7 @@ private slots:
         controller.rotatePage(90);
         QVERIFY(!controller.currentPageEdited());
 
-        const QString projectPath = m_dir.filePath(QStringLiteral("turned.llocr"));
+        const QString projectPath = m_dir.filePath(QStringLiteral("turned.gladocr"));
         controller.saveProject(QUrl::fromLocalFile(projectPath));
         QTRY_VERIFY_WITH_TIMEOUT(!controller.projectBusy(), kImportTimeoutMs);
         controller.openProject(QUrl::fromLocalFile(projectPath));
@@ -3915,7 +3915,7 @@ private slots:
         const QSize turned = controller.pageImage(0).size();
         QVERIFY(turned.width() != turned.height());
 
-        const QString projectPath = m_dir.filePath(QStringLiteral("turned.llocr"));
+        const QString projectPath = m_dir.filePath(QStringLiteral("turned.gladocr"));
         controller.saveProject(QUrl::fromLocalFile(projectPath));
         QTRY_VERIFY_WITH_TIMEOUT(!controller.projectBusy(), kImportTimeoutMs);
 
@@ -4579,7 +4579,7 @@ int main(int argc, char *argv[])
     // ExportRenderer only creates timers until render() is called. No WebEngine
     // initialization or Chromium process is needed for import/empty export.
     QGuiApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_app_import"));
     TestAppImport test;
     return QTest::qExec(&test, argc, argv);

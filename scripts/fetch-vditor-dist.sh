@@ -2,7 +2,7 @@
 # Vendor the Vditor editor distribution into resources/editor/vditor/dist/.
 # Vditor resolves everything it loads lazily as <cdn>/dist/<path>, so the
 # cdn option in editor.js must be the qrc URL of resources/editor/vditor/.
-# Only the subpackages the LLocr editor page loads are kept (v4 layout: heavy
+# Only the subpackages the GladOCR editor page loads are kept (v4 layout: heavy
 # renderers under dist/js/); a missing path fails loudly so a dist relayout
 # between versions cannot silently strip assets the page depends on.
 set -euo pipefail

@@ -73,7 +73,7 @@ private slots:
     // be followed and the Bearer's fate on the next hop would not be ours.
     void redirectIsRefusedWithoutFollowing()
     {
-        QVERIFY2(startMock({QStringLiteral("LLOCR_MOCK_CHAT_REDIRECT=1")}) != 0, "the mock did not report a listening port");
+        QVERIFY2(startMock({QStringLiteral("GLADOCR_MOCK_CHAT_REDIRECT=1")}) != 0, "the mock did not report a listening port");
         LlamaClient client;
         const QUrl url(QStringLiteral("http://127.0.0.1:%1/v1/chat/completions").arg(m_mockPort));
         QFuture<HttpResponse> future = client.postJson(url, "{}", QStringLiteral("secret-key"), {}, 5000, 15000);
@@ -128,7 +128,7 @@ private slots:
 
     void hugeResponseIsCapped()
     {
-        QVERIFY2(startMock({QStringLiteral("LLOCR_MOCK_CHAT_HUGE_BODY=70")}) != 0, "the mock did not report a listening port");
+        QVERIFY2(startMock({QStringLiteral("GLADOCR_MOCK_CHAT_HUGE_BODY=70")}) != 0, "the mock did not report a listening port");
         LlamaClient client;
         const QUrl url(QStringLiteral("http://127.0.0.1:%1/v1/chat/completions").arg(m_mockPort));
         QFuture<HttpResponse> future = client.postJson(url, "{}", {}, {}, 5000, 60000);

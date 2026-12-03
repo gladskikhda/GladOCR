@@ -10,7 +10,7 @@
 // Isolates QSettings for a test process.
 //
 // SettingsStore::makeSettings() falls back to the real application identity
-// ("llocr" / "LLM OCR") when the test process has not set one, so every bare
+// ("gladocr" / "GladOCR") when the test process has not set one, so every bare
 // QSettings() in a test would read and write the user's actual profile (the
 // Windows registry). Tests that redirect the runtime (runtime/rootDir,
 // runtime/modelsDir, runtime/serverPath) or the launch settings
@@ -72,4 +72,4 @@ private:
     QTemporaryDir m_dir;
 };
 
-inline const QString TestSettingsIsolation::kSecretNamespace = QStringLiteral("llocr-test/");
+inline const QString TestSettingsIsolation::kSecretNamespace = QStringLiteral("gladocr-test/");

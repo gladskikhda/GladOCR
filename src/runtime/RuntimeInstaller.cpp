@@ -548,7 +548,7 @@ bool RuntimeInstaller::acquireInstallLock(QString &error)
     if (m_installLock.held())
         return true;
     if (!m_installLock.tryLock()) {
-        error = tr("Another LLocr instance is installing a runtime right now; "
+        error = tr("Another GladOCR instance is installing a runtime right now; "
                    "try again in a moment.");
         return false;
     }

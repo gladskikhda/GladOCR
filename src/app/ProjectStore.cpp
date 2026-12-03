@@ -317,7 +317,7 @@ ProjectStore::LoadResult ProjectStore::load(const QString &path, const QString &
     }
     const QJsonObject root = document.object();
     if (root.value("format").toString() != kFormatId.toString()) {
-        result.error = QCoreApplication::translate("ProjectStore", "%1 is not an LLocr project.").arg(QFileInfo(path).fileName());
+        result.error = QCoreApplication::translate("ProjectStore", "%1 is not a GladOCR project.").arg(QFileInfo(path).fileName());
         return result;
     }
     const int version = root.value("version").toInt(-1);

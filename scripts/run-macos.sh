@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run llocr from a build tree on macOS with a predictable dynamic-linker
+# Run gladocr from a build tree on macOS with a predictable dynamic-linker
 # environment.
 #
 # Why: DYLD_FRAMEWORK_PATH is searched by dyld BEFORE the binary's LC_RPATH and
@@ -27,17 +27,17 @@ ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 BIN=""
 if [ "${1:-}" = "--debug" ]; then
     shift
-    BIN="$ROOT/build/Qt_6_10_3_for_macOS_Debug/bin/llocr"
+    BIN="$ROOT/build/Qt_6_10_3_for_macOS_Debug/bin/gladocr"
 elif [ "${1:-}" = "--release" ]; then
     shift
-    BIN="$ROOT/build/Qt_6_10_3_for_macOS_Release/bin/llocr"
+    BIN="$ROOT/build/Qt_6_10_3_for_macOS_Release/bin/gladocr"
 fi
 
 if [ -z "$BIN" ]; then
     for cand in \
-        "$ROOT/build/Qt_6_10_3_for_macOS_Debug/bin/llocr" \
-        "$ROOT/build/Qt_6_10_3_for_macOS_Release/bin/llocr" \
-        "$ROOT/build/bin/llocr"; do
+        "$ROOT/build/Qt_6_10_3_for_macOS_Debug/bin/gladocr" \
+        "$ROOT/build/Qt_6_10_3_for_macOS_Release/bin/gladocr" \
+        "$ROOT/build/bin/gladocr"; do
         if [ -x "$cand" ]; then
             BIN="$cand"
             break
@@ -46,7 +46,7 @@ if [ -z "$BIN" ]; then
 fi
 
 if [ -z "$BIN" ] || [ ! -x "$BIN" ]; then
-    echo "run-macos.sh: llocr binary not found. Build first (see AGENTS.md)." >&2
+    echo "run-macos.sh: gladocr binary not found. Build first (see AGENTS.md)." >&2
     exit 1
 fi
 

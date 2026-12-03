@@ -117,7 +117,7 @@ private slots:
     void visualDiffRequestBodyCarriesTwoImagesAndABareQuestion()
     {
         ExposedDecisionModel model;
-        const QByteArray body = model.build(testRequest(), QByteArrayLiteral("data:image/png;base64,AAAA"), QByteArrayLiteral("data:image/png;base64,BBBB"), QStringLiteral("llocr-decision"));
+        const QByteArray body = model.build(testRequest(), QByteArrayLiteral("data:image/png;base64,AAAA"), QByteArrayLiteral("data:image/png;base64,BBBB"), QStringLiteral("gladocr-decision"));
         const QJsonObject root = QJsonDocument::fromJson(body).object();
 
         QCOMPARE(root.value(QStringLiteral("state")).toString(), QStringLiteral("1. Intr0duction"));
@@ -134,7 +134,7 @@ private slots:
         // The System One protocol names the model that answers (llama.cpp:
         // the loaded model's name or its alias); a server that routes by the
         // field rejects a request without it.
-        QCOMPARE(root.value(QStringLiteral("model")).toString(), QStringLiteral("llocr-decision"));
+        QCOMPARE(root.value(QStringLiteral("model")).toString(), QStringLiteral("gladocr-decision"));
         QVERIFY(!root.contains(QStringLiteral("messages")));
     }
 
@@ -227,7 +227,7 @@ private slots:
 
         ConnectionConfig config;
         config.baseUrl = QStringLiteral("http://127.0.0.1:%1").arg(server.port());
-        config.modelId = QStringLiteral("llocr-decision");
+        config.modelId = QStringLiteral("gladocr-decision");
         config.responseTimeoutMs = 10000;
 
         DecisionModel model;
@@ -244,7 +244,7 @@ private slots:
         QCOMPARE(body.value(QStringLiteral("images")).toArray().size(), 2);
         // The request names the model that answers: a server that routes by
         // the field (omlx) answers 422 without it.
-        QCOMPARE(body.value(QStringLiteral("model")).toString(), QStringLiteral("llocr-decision"));
+        QCOMPARE(body.value(QStringLiteral("model")).toString(), QStringLiteral("gladocr-decision"));
         QVERIFY(!server.requestBody.contains("\"messages\""));
 
         const DecisionResult result = future.result();

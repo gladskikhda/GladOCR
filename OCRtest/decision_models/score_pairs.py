@@ -6,7 +6,7 @@ render of every block, with their geometry); this script asks the model for
 P(consistent) on each pair and writes the scores next to the geometry, so a
 score can be read against the picture that produced it.
 
-    decision_pair_dump --project corpus.llocr --out pairs
+    decision_pair_dump --project corpus.gladocr --out pairs
     score_pairs.py --pairs pairs --out pairs/scores.json [--variants base,upstream]
 
 The server is the one the app runs: `llama-server` with the Jev GGUF and its
@@ -68,7 +68,7 @@ def main() -> int:
     parser.add_argument("--pairs", required=True, help="the directory decision_pair_dump wrote")
     parser.add_argument("--out", default="", help="the file to write (default: <pairs>/scores.json)")
     parser.add_argument("--url", default="http://127.0.0.1:8081/v1/systemone")
-    parser.add_argument("--model", default="llocr-decision")
+    parser.add_argument("--model", default="gladocr-decision")
     parser.add_argument("--variants", default="base", help="comma-separated render variants to score")
     parser.add_argument("--text", default="state", choices=("state", "display"), help="the text to send: the block's own text or the canonical text the picture paints")
     parser.add_argument("--only", default="", help="comma-separated block keys to score (default: every block)")

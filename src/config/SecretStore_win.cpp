@@ -11,7 +11,7 @@
 // clang-format on
 
 // The Windows Credential Manager: a generic credential per secret, named
-// "LLocr:<id>". CRED_PERSIST_LOCAL_MACHINE keeps it across restarts for the
+// "GladOCR:<id>". CRED_PERSIST_LOCAL_MACHINE keeps it across restarts for the
 // same user account — the credential belongs to the user, not to the session.
 
 namespace gladocr {
@@ -20,10 +20,10 @@ namespace {
 
 QString targetName(const QString &id)
 {
-    return QStringLiteral("LLocr:") + id;
+    return QStringLiteral("GladOCR:") + id;
 }
 
-const wchar_t kUserName[] = L"LLocr";
+const wchar_t kUserName[] = L"GladOCR";
 
 // The store's messages are the user's: they say what to do. They live in one
 // translation context, shared by the three backends.

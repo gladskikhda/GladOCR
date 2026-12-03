@@ -350,7 +350,7 @@ void ModelInstallTransaction::beginDownload()
             m_lock = std::make_unique<InstallLockGuard>([this]() -> QLockFile & { return m_installState.installLock(); });
         if (!m_lock->tryLock()) {
             setBusy(false);
-            setStatusMessage(tr("Another LLocr instance is installing a model right "
+            setStatusMessage(tr("Another GladOCR instance is installing a model right "
                                 "now; try again in a moment."));
             setState(State::Error);
             m_staging.reset();

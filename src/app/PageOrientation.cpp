@@ -639,7 +639,7 @@ OrientationVerdict PageScanner::verdict()
     closeRuns(closedAlong, m_cw, m_ch, kCloseLength, false);
     const int across = countLineComponents(closedAcross, m_cw, m_ch);
     const int along = countLineComponents(closedAlong, m_cw, m_ch);
-    if (qEnvironmentVariableIsSet("LLOCR_ORIENTATION_DEBUG"))
+    if (qEnvironmentVariableIsSet("GLADOCR_ORIENTATION_DEBUG"))
         fprintf(stderr, "ODEBUG gates: otsu=%.4f ccAcross=%d ccAlong=%d crop=%dx%d\n", m_otsuInkFraction, across, along, m_cw, m_ch);
     if (across + along < kMinLineComponents)
         return result;
@@ -670,7 +670,7 @@ OrientationVerdict PageScanner::verdict()
     result.axisKnown = true;
     result.sideways = axis == 1;
     result.deskewDegrees = skew.degrees;
-    if (qEnvironmentVariableIsSet("LLOCR_ORIENTATION_DEBUG"))
+    if (qEnvironmentVariableIsSet("GLADOCR_ORIENTATION_DEBUG"))
         fprintf(stderr,
                 "ODEBUG %dx%d rows=%.3f@%d cv=%.2f cols=%.3f@%d cv=%.2f axis=%d conf=%.3f lines=%d\n",
                 m_cw,

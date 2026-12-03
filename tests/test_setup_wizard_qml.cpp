@@ -873,7 +873,7 @@ void TestSetupWizardQml::theChoiceReachesEveryTask()
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("llocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_setup_wizard_qml"));
     TestSetupWizardQml test;
     return QTest::qExec(&test, argc, argv);

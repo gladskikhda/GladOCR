@@ -6,7 +6,7 @@ namespace gladocr {
 
 struct ServerOwnerRecord {
     qint64 pid = 0;        ///< llama-server process id
-    qint64 parentPid = 0;  ///< the LLocr process that started it
+    qint64 parentPid = 0;  ///< the GladOCR process that started it
     int port = 0;          ///< port it was serving on
     QString program;       ///< absolute path of the binary
     QString token;         ///< the per-start api-key token (absent in older records)
