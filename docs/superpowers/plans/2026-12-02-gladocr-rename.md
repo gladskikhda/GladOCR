@@ -37,7 +37,7 @@
 - Files are written as UTF-8 **without** a BOM (`New-Object System.Text.UTF8Encoding $false`). The repository's `.gitattributes` keeps the working copy CRLF; `git` normalises on commit.
 - The working copy uses **CRLF** (`core.autocrlf=true`, `.gitattributes: * text=auto`); every file under the tree is CRLF today. A sweep only replaces substrings inside a line, so it never touches a line ending. Every **inserted** line must end with CRLF (`"`r`n"` in PowerShell) — a bare `"`n"` would leave a mixed-ending file.
 - Each layer ends green: configure → build → ctest → clang-format dry-run → qmllint.
-- **The suite is not green before the rename.** Measured on this machine at `2b96cf6`, the baseline is **76/84**: 5 WebEngine tests abort with `ASSERT: gpuInfo.IsInitialized()` (no GPU in this environment), 2 are font-metric layout assertions (Qt ships no fonts here), and 1 is an OTSL performance threshold. `test_block_panel_qml` is additionally flaky (a QML `implicitWidth()` measurement). **A layer is green when the result is 76/84 with the same 8 names — not when it is 84/84.**
+- **The suite is not green before the rename.** Measured on this machine at `2b96cf6`, the baseline is **76/84**. The 8 failures, by name: `test_editor_page`, `test_editor_pull`, `test_editor_qml`, `test_preview_page`, `test_export_renderer` (QtWebEngine aborts with `ASSERT: gpuInfo.IsInitialized()` — no GPU here), `test_task_models_table_qml`, `test_settings_nav_qml` (font-metric layout assertions — Qt 6.10.3 ships no fonts), `test_det_parser` (OTSL performance thresholds). `test_block_panel_qml` is additionally flaky (a QML `implicitWidth()` measurement) and may fail on its own. **A layer is green when the result is 76/84 with the same 8 names — not when it is 84/84.**
 
 ## The toolchain on this machine
 
@@ -361,6 +361,7 @@ since ADR 176."
 - Modify: `src/main.cpp`, `src/config/SettingsStore.cpp`, `src/config/SecretStore_win.cpp`, `src/config/SecretStore_mac.cpp`, `src/config/SecretStore_linux.cpp`, `src/app/ProjectStore.h`, `src/app/ProjectStore.cpp`, `src/app/DjVuDocument.cpp`
 - Modify: **the C++ files whose user-visible text or diagnostics name the app** — `src/app/DocumentModel.cpp`, `src/runtime/ModelInstallTransaction.cpp`, `src/runtime/ModelRegistry.cpp`, `src/runtime/ModelRegistry.h`, `src/runtime/RuntimeController.cpp`, `src/runtime/RuntimeInstaller.cpp`, `src/runtime/ServerOwner.h`, `src/runtime/SingleInstanceGuard.cpp` («Another LLocr instance is already running», «Model registry is locked by another LLocr instance», …). They are brand text, and the brand moves in this layer.
 - Modify: **every file that still carries a `LLOCR_` runtime token** — `src/app/PageOrientation.cpp`, `src/models/OcrModel.cpp`, `tests/mock_llama_server.cpp`, `tests/test_archive_extractor.cpp`, `tests/test_ensure_connection.cpp`, `tests/test_llama_client.cpp`, `tests/test_ocr_models.cpp`, `tests/test_runtime_locator.cpp`, `tests/test_server_process.cpp`, `scripts/measure-memory.sh`, `scripts/measure-webengine-cost.sh`. The mock's knobs (`LLOCR_MOCK_MARKER`, `LLOCR_MOCK_ARGV_FILE`, `LLOCR_MOCK_VERSION_DELAY_MS`, `LLOCR_MOCK_REQUIRE_BEARER`, `LLOCR_MOCK_SYSTEMONE_PROB`, `LLOCR_MOCK_CHAT_REDIRECT`, `LLOCR_MOCK_CHAT_HUGE_BODY`) are read by the mock and written by the tests: **both sides must move in the same layer**, or the knobs stop reaching the server.
+- Modify: **the test files that isolate their settings under the old organization** — 16 more files under `tests/`, which set the organization `llocr_test` or `llocr-tests` so their QSettings never touch the app's: `test_availability_presenter.cpp`, `test_launch_profile.cpp`, `test_model_install_transaction.cpp`, `test_model_installer.cpp`, `test_request_profile.cpp`, `test_runtime_installer.cpp`, `test_runtime_lifetime.cpp`, `test_runtime_log.cpp`, `test_runtime_tab_external_qml.cpp`, `test_settings_store.cpp`, `test_settings_window_qml.cpp`, `test_setup_wizard_qml.cpp`, `test_task_connection_tab_qml.cpp`, `test_task_models_table_qml.cpp`, `test_verification_prompts.cpp`, `test_verification_queue.cpp`. The names are arbitrary isolation keys, but the old brand must not survive the rename.
 - Modify: `src/qml/Main.qml`, `src/qml/Setup/StepIntro.qml`, `src/qml/Setup/StepWelcome.qml`
 - Modify: `resources/i18n/gladocr_ru.ts`, `resources/profiles/models/*.json` (8 files)
 - Modify: `tests/test_app_import.cpp`, `tests/test_project_store.cpp`, `tests/testsettings.h`, `tests/test_connection_probe.cpp`, `tests/mock_llama_server.cpp`, `tests/test_launch_config.cpp`, `tests/test_layout.cpp`, `tests/test_decision_model.cpp`
@@ -412,6 +413,22 @@ $files = @(
     'tests/test_ocr_models.cpp'
     'tests/test_runtime_locator.cpp'
     'tests/test_server_process.cpp'
+    'tests/test_availability_presenter.cpp'
+    'tests/test_launch_profile.cpp'
+    'tests/test_model_install_transaction.cpp'
+    'tests/test_model_installer.cpp'
+    'tests/test_request_profile.cpp'
+    'tests/test_runtime_installer.cpp'
+    'tests/test_runtime_lifetime.cpp'
+    'tests/test_runtime_log.cpp'
+    'tests/test_runtime_tab_external_qml.cpp'
+    'tests/test_settings_store.cpp'
+    'tests/test_settings_window_qml.cpp'
+    'tests/test_setup_wizard_qml.cpp'
+    'tests/test_task_connection_tab_qml.cpp'
+    'tests/test_task_models_table_qml.cpp'
+    'tests/test_verification_prompts.cpp'
+    'tests/test_verification_queue.cpp'
     'scripts/reset-settings-windows.bat'
     'scripts/reset-settings-macos.sh'
     'scripts/reset-settings-linux.sh'
