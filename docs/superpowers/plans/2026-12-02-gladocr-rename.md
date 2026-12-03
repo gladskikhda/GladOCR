@@ -384,6 +384,7 @@ since ADR 176."
 - Modify: `resources/i18n/gladocr_ru.ts`, `resources/profiles/models/*.json` (8 files)
 - Modify: `tests/test_app_import.cpp`, `tests/test_project_store.cpp`, `tests/testsettings.h`, `tests/test_connection_probe.cpp`, `tests/mock_llama_server.cpp`, `tests/test_launch_config.cpp`, `tests/test_layout.cpp`, `tests/test_decision_model.cpp`
 - Modify: **the test files that carry a model alias** — `tests/test_fix_protocol.cpp`, `tests/test_model_preset_catalog.cpp` (and the ones already named above). The aliases in the shipped profiles (`gladocr-layout`, `gladocr-blockrecognition`, `gladocr-decision`, `gladocr-fix`, `gladocr-local`) are what the app sends to the server; the tests that use them must use the same spelling. Two of them (`test_fix_protocol.cpp`, `test_model_preset_catalog.cpp`) build their own synthetic profile, so they would pass either way — but the old brand must not survive the rename.
+- Modify: **every remaining tracked file that carries the old brand and belongs to no other layer** — `src/core/LlamaClient.cpp`, `src/app/ProjectController.h`, `tests/decision_pair_dump.cpp`, `tests/candidate_render_dump.cpp`, `tests/remedy_crop_dump.cpp`, `tests/test_secret_store.cpp`, `resources/icons/gladocr.desktop.in` (its `Name=LLM OCR`). Find them by content, not by a hand-written list: `git grep -l -i 'llocr' -- src tests resources scripts OCRtest`.
 - Modify: `scripts/reset-settings-windows.bat`, `scripts/reset-settings-macos.sh`, `scripts/reset-settings-linux.sh`, `scripts/macos-dev-sign.sh`, `scripts/measure-memory.sh`, `scripts/run-macos.sh`, `scripts/measure-webengine-cost.sh`, `scripts/fetch-vditor-dist.sh`
 - Modify: `OCRtest/decision_models/score_pairs.py`, `OCRtest/decision_models/thresholds.py`
 
@@ -578,7 +579,9 @@ Then check the whole tree, not just the files the list names:
 git grep -n -i 'llocr' -- src tests resources scripts OCRtest
 ```
 
-Expected: **no output**. Every `LLOCR_` token, every `llocr` token and every `LLocr` token in the code, the shipped data and the scripts is gone; what remains is the identity layer's own names.
+Expected: **only the deliberate old-location references** — the three reset scripts naming the organization they clean (`OLDORG=llocr`, `OLD_ORG="llocr"`, and the macOS domain glob `grep -iE 'llocr|gladocr'`), plus `tests/fixtures/djvu/README.md`, which the documents layer owns. Everything else — every `LLOCR_` token, every `llocr` token and every `LLocr` token in the code, the shipped data and the scripts — is gone.
+
+The sweep set is not a hand-written list: a file that carries the old brand and belongs to no other layer is swept with the same rules.
 
 - [ ] **Step 5: Configure, build and test**
 
@@ -594,7 +597,7 @@ $env:PATH = 'C:\Qt\6.10.3\msvc2022_64\bin;' + $env:PATH
 Select-String -Path 'resources/i18n/gladocr_ru.ts' -Pattern 'type="unfinished"' | Measure-Object | Select-Object -ExpandProperty Count
 ```
 
-Expected: `lrelease` reports no unfinished translations, and the count of `type="unfinished"` entries is **0**.
+Expected: `lrelease` reports no unfinished translations. The catalog's own `type="unfinished"` markers are a different count — **29, unchanged from HEAD**: they are pre-existing untranslated entries that are not brand strings, and `lupdate` owns them. A count other than 29 means this layer changed a translation.
 
 - [ ] **Step 7: Commit**
 
