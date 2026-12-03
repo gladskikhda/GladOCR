@@ -574,6 +574,7 @@ previous identity left behind does not survive the reset."
 **Files:**
 - Modify: `README.md`, `README.ru.md`, `AGENTS.md`, `THIRD_PARTY_NOTICES.md`
 - Modify: every file under `docs/`, except the two files listed under "Do not sweep"
+- Modify: `tests/fixtures/djvu/README.md` — the last markdown outside `docs/` that names the old project
 - Modify: `archive/README.md` (a note — **not** a sweep)
 
 **Interfaces:**
@@ -595,7 +596,7 @@ $skip = @(
     'docs/superpowers/specs/2026-12-02-gladocr-rename-design.ru.md'
     'docs/superpowers/plans/2026-12-02-gladocr-rename.md'
 )
-$files = @(git ls-files 'README.md' 'README.ru.md' 'AGENTS.md' 'THIRD_PARTY_NOTICES.md' 'docs/*') | Where-Object { $skip -notcontains $_ }
+$files = @(git ls-files 'README.md' 'README.ru.md' 'AGENTS.md' 'THIRD_PARTY_NOTICES.md' 'docs/*' 'tests/fixtures/djvu/README.md') | Where-Object { $skip -notcontains $_ }
 foreach ($f in $files) {
     $t = [IO.File]::ReadAllText($f)
     $n = $t.Replace('LLOCR_', 'GLADOCR_').Replace('llocr_llocr_', 'gladocr_gladocr_').Replace('llocr_', 'gladocr_').Replace('LLocr', 'GladOCR').Replace('llocr', 'gladocr').Replace('LLM OCR', 'GladOCR')
