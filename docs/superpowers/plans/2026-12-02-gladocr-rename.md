@@ -383,6 +383,7 @@ since ADR 176."
 - Modify: `src/qml/Main.qml`, `src/qml/Setup/StepIntro.qml`, `src/qml/Setup/StepWelcome.qml`
 - Modify: `resources/i18n/gladocr_ru.ts`, `resources/profiles/models/*.json` (8 files)
 - Modify: `tests/test_app_import.cpp`, `tests/test_project_store.cpp`, `tests/testsettings.h`, `tests/test_connection_probe.cpp`, `tests/mock_llama_server.cpp`, `tests/test_launch_config.cpp`, `tests/test_layout.cpp`, `tests/test_decision_model.cpp`
+- Modify: **the test files that carry a model alias** — `tests/test_fix_protocol.cpp`, `tests/test_model_preset_catalog.cpp` (and the ones already named above). The aliases in the shipped profiles (`gladocr-layout`, `gladocr-blockrecognition`, `gladocr-decision`, `gladocr-fix`, `gladocr-local`) are what the app sends to the server; the tests that use them must use the same spelling. Two of them (`test_fix_protocol.cpp`, `test_model_preset_catalog.cpp`) build their own synthetic profile, so they would pass either way — but the old brand must not survive the rename.
 - Modify: `scripts/reset-settings-windows.bat`, `scripts/reset-settings-macos.sh`, `scripts/reset-settings-linux.sh`, `scripts/macos-dev-sign.sh`, `scripts/measure-memory.sh`, `scripts/run-macos.sh`, `scripts/measure-webengine-cost.sh`, `scripts/fetch-vditor-dist.sh`
 - Modify: `OCRtest/decision_models/score_pairs.py`, `OCRtest/decision_models/thresholds.py`
 
@@ -447,6 +448,8 @@ $files = @(
     'tests/test_task_models_table_qml.cpp'
     'tests/test_verification_prompts.cpp'
     'tests/test_verification_queue.cpp'
+    'tests/test_fix_protocol.cpp'
+    'tests/test_model_preset_catalog.cpp'
     'scripts/reset-settings-windows.bat'
     'scripts/reset-settings-macos.sh'
     'scripts/reset-settings-linux.sh'
@@ -487,7 +490,9 @@ Expected: the source string is `%1 is not a GladOCR project.` in both files, and
 
 - [ ] **Step 3: Make the settings-reset scripts clean the old location too**
 
-The user's data from the old identity is still on disk, so a reset must remove both. `scripts/reset-settings-windows.bat`:
+The user's data from the old identity is still on disk, so a reset must remove both. Three scripts, three shapes — the two shell scripts need a loop that iterates over two organizations, which is a structural change, so **edit those two by hand** rather than by substitution.
+
+**`scripts/reset-settings-windows.bat`** — after the sweep it reads `set ORG=gladocr` and keys four loops on `%ORG%`. Give it the old organization back and loop over both:
 
 ```powershell
 $f = 'scripts/reset-settings-windows.bat'
@@ -500,30 +505,64 @@ $t = $t.Replace('for %%D in ("%APPDATA%" "%LOCALAPPDATA%") do (' + "`r`n" + '   
 [IO.File]::WriteAllText($f, $t, $utf8)
 ```
 
-`scripts/reset-settings-macos.sh` — the org, the process name and the globs:
+**`scripts/reset-settings-macos.sh`** — by hand. Three regions:
 
-```powershell
-$f = 'scripts/reset-settings-macos.sh'
-$t = [IO.File]::ReadAllText($f)
-$t = $t.Replace('ORG="gladocr"', 'ORG="gladocr"' + "`r`n" + 'OLD_ORG="llocr"')
-$t = $t.Replace('if pgrep -x "$ORG" >/dev/null 2>&1; then', 'if pgrep -x "$ORG" >/dev/null 2>&1 || pgrep -x "$OLD_ORG" >/dev/null 2>&1; then')
-$t = $t.Replace('"$LIB/Saved Application State/"*"llocr"*.savedState', '"$LIB/Saved Application State/"*"llocr"*.savedState' + "`r`n" + '            "$LIB/Saved Application State/"*"gladocr"*.savedState')
-$t = $t.Replace('"$LIB/Preferences/"*"llocr"*.plist', '"$LIB/Preferences/"*"llocr"*.plist' + "`r`n" + '            "$LIB/Preferences/"*"gladocr"*.plist')
-$t = $t.Replace("grep -i gladocr || true", "grep -iE 'llocr|gladocr' || true")
-[IO.File]::WriteAllText($f, $t, $utf8)
-```
+1. after the sweep it reads `ORG="gladocr"`; make it
+   ```sh
+   ORG="gladocr"
+   OLD_ORG="llocr"
+   ```
+2. the running-process check becomes
+   ```sh
+   if pgrep -x "$ORG" >/dev/null 2>&1 || pgrep -x "$OLD_ORG" >/dev/null 2>&1; then
+   ```
+3. the `TARGETS` block becomes — note the loop now runs over both organizations, so the two hardcoded globs lose their fixed name and use `$org`:
+   ```sh
+   TARGETS=""
+   for org in "$ORG" "$OLD_ORG"; do
+       for path in "$LIB/Application Support/$org"* \
+                   "$LIB/Caches/$org"* \
+                   "$LIB/WebKit/$org"* \
+                   "$LIB/HTTPStorages/$org"* \
+                   "$LIB/Saved Application State/"*"$org"*.savedState \
+                   "$LIB/Preferences/"*"$org"*.plist
+       do
+           [ -e "$path" ] || continue
+           TARGETS="$TARGETS$path
+   "
+       done
+   done
+   ```
+4. the defaults-domain grep — after the sweep it reads `grep -i gladocr || true`; make it match both:
+   ```sh
+   domain_list=$(defaults domains | tr ',' '\n' | sed 's/^[[:space:]]*//' | grep -iE 'llocr|gladocr' || true)
+   ```
 
-`scripts/reset-settings-linux.sh` — the same two paths under `~/.config` and `~/.local/share`:
+**`scripts/reset-settings-linux.sh`** — by hand, the same three regions:
 
-```powershell
-$f = 'scripts/reset-settings-linux.sh'
-$t = [IO.File]::ReadAllText($f)
-$t = $t.Replace('llocr', 'gladocr')
-$t = $t.Replace('gladocr-test, gladocr-tests', 'gladocr-test, gladocr-tests, llocr-test, llocr-tests')
-[IO.File]::WriteAllText($f, $t, $utf8)
-```
+1. ```sh
+   ORG="gladocr"
+   OLD_ORG="llocr"
+   ```
+2. ```sh
+   if pgrep -x "$ORG" >/dev/null 2>&1 || pgrep -x "$OLD_ORG" >/dev/null 2>&1; then
+   ```
+3. ```sh
+   TARGETS=""
+   for org in "$ORG" "$OLD_ORG"; do
+       for path in "$CONFIG_DIR/$org"* \
+                   "$DATA_DIR/$org"* \
+                   "$CACHE_DIR/$org"* \
+                   "$STATE_DIR/$org"*
+       do
+           [ -e "$path" ] || continue
+           TARGETS="$TARGETS$path
+   "
+       done
+   done
+   ```
 
-Expected: each script removes both the new and the old location, and the macOS domain glob matches `llocr` and `gladocr`.
+Expected: each script removes both the new and the old location, and the macOS domain glob matches `llocr` and `gladocr`. Keep CRLF line endings in all three files.
 
 - [ ] **Step 4: Verify the identity**
 
