@@ -272,10 +272,32 @@ def identical_replies(first, second):
     return len(tables), same
 
 
+def missing_measurements(artifacts):
+    """What a complete record needs and this machine does not have."""
+    missing = []
+    for entry in artifacts:
+        for key in ("model", "mmproj"):
+            if not entry.get(key):
+                continue
+            path = resolve(entry[key])
+            if not path.is_file():
+                missing.append(f"the file {path.name} of {entry['id']}")
+        for page in sorted(CORPUS.glob("*.png")):
+            reply = WORK / f"layout-{entry['id']}-{page.stem}.txt"
+            if not reply.is_file():
+                missing.append(f"the reply for {page.name} of {entry['id']}")
+    return missing
+
+
 def write_artifact(entries):
     """The durable record of the artifact that was measured."""
     artifacts = [entry for entry in entries if "origin" in entry]
     if len(artifacts) < 2:
+        return
+    missing = missing_measurements(artifacts)
+    if missing:
+        print("the record is not replaced, the measurement is incomplete: "
+              + "; ".join(missing))
         return
 
     lines = ["## The artifact that was measured", ""]
