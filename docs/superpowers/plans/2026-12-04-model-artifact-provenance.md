@@ -14,7 +14,7 @@
 
 - The design spec is the authority: `docs/superpowers/specs/2026-12-04-model-artifact-provenance-design.md`.
 - **The source weights**: `opendatalab/MinerU2.5-Pro-2605-1.2B`, revision `08aaea840498d49ce16247b6263196cf02814885`, Apache-2.0. `model.safetensors` sha256 `abf8681ca63b8dec7b67de257af47b821f179442f72998d0696ae2ed9232a5f0` (2 312 126 640 B); `tokenizer.json` sha256 `dceac5fc54a795ee7570d17902b47bd05412dc2afa62bdf325c3f97fcb5b87fe` (11 423 550 B). A digest that does not match is a hard stop, not a warning.
-- **The published repository**: `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF` — one string in `resources/profiles/models/mineru.json`; a different account changes that one line.
+- **The published repository**: `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF` — one string in `resources/profiles/models/mineru.json`; a different account changes that one line. The account is the Hub user `gladskikh` (Dmitrii Gladskikh); the id this plan first named, `gladskikhda/…`, is the project's **GitHub** organization and does not exist on the Hub (the API answers 404 for the user, and the creation answers 403 for the namespace).
 - **The converter**: llama.cpp `b4000` (the profile's `minBuild`), so the artifact loads on every runtime the profile admits. If the converter at `b4000` cannot read this 2026 checkpoint, the tag moves up and `minBuild` moves with it; the tag used is recorded in the provenance block.
 - **The published set**: the five quants `q8_0`, `q6_k`, `q5_k_m`, `q4_k_m`, `q3_k_m` and one projector `q8_0`. The file names are `MinerU2.5-Pro-2605-1.2B.<QUANT>.gguf` and `MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf` — the profile keeps the names it has today.
 - **Nothing changes in the app**: the runtime, the four tasks, the parsers, the roles and the launch flags stay as they are. MinerU keeps `layout` (default) and `blockRecognition` (default), the parser stays `mineru-layout`, and `--special` stays in the launch layer.
@@ -334,7 +334,7 @@ Report to the reviewer: the six file names with their sizes and digests, the con
 ### Task 3: The publication
 
 **Files:**
-- Create (outside the repository): the Hub repository `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF` with the six files.
+- Create (outside the repository): the Hub repository `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF` with the six files.
 
 **Interfaces:**
 - Consumes: the six files from Task 2.
@@ -343,7 +343,7 @@ Report to the reviewer: the six file names with their sizes and digests, the con
 - [ ] **Step 1: Create the repository**
 
 ```sh
-hf repo create gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF --repo-type model --private
+hf repos create gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF --repo-type model --private
 ```
 
 `--private` first: the repository becomes public in Step 5, after the digests are checked. (On a hub that has no private repositories, drop the flag.)
@@ -351,21 +351,18 @@ hf repo create gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF --repo-type model --priv
 - [ ] **Step 2: Upload the six files in one commit**
 
 ```sh
-hf upload gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF \
-  tmp/convert-mineru/out/MinerU2.5-Pro-2605-1.2B.Q8_0.gguf \
-  tmp/convert-mineru/out/MinerU2.5-Pro-2605-1.2B.Q6_K.gguf \
-  tmp/convert-mineru/out/MinerU2.5-Pro-2605-1.2B.Q5_K_M.gguf \
-  tmp/convert-mineru/out/MinerU2.5-Pro-2605-1.2B.Q4_K_M.gguf \
-  tmp/convert-mineru/out/MinerU2.5-Pro-2605-1.2B.Q3_K_M.gguf \
-  tmp/convert-mineru/out/MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf
+cd tmp/convert-mineru/out
+hf upload gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF "*.gguf"
 ```
+
+One commit: the profile pins one revision, and a commit that holds all six files is what the revision names. The CLI takes one path with wildcards, not six paths, and the path in the repository is the file's path relative to the directory the command runs in — so the command runs in the directory that holds the six files and they land at the repository's root.
 
 One commit: the profile pins one revision, and a commit that holds all six files is what the revision names.
 
 - [ ] **Step 3: Read the commit sha and the published digests**
 
 ```sh
-curl -s https://huggingface.co/api/models/gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF \
+curl -s https://huggingface.co/api/models/gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF \
   | python3 -c "import json,sys;print(json.load(sys.stdin)['sha'])"
 ```
 
@@ -374,7 +371,7 @@ Expected: a 40-character commit sha. The same sha goes into `files.revision` in 
 - [ ] **Step 4: Check that the published digests are the ones of Task 2**
 
 ```sh
-curl -s "https://huggingface.co/api/models/gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF/tree/main?recursive=true" \
+curl -s "https://huggingface.co/api/models/gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF/tree/main?recursive=true" \
   | python3 -c "
 import json, sys
 tree = json.load(sys.stdin)
@@ -389,10 +386,10 @@ Expected: six `.gguf` files whose LFS oids equal the sha256 values of `tmp/conve
 - [ ] **Step 5: Make the repository public**
 
 ```sh
-hf repo settings gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF --repo-type model
+hf repos settings gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF --public --type model
 ```
 
-Set the visibility to public in the repository's settings page. The app downloads without a token, so a private repository would need the user's Hub token for the install — that is a decision for the maintainer, not a default.
+Set the visibility to public. The app downloads without a token, so a private repository would need the user's Hub token for the install — that is a decision for the maintainer, not a default.
 
 - [ ] **Step 6: Report**
 
@@ -425,7 +422,7 @@ void TestModelPresetCatalog::mineruPinsItsOwnArtifact()
 {
     const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn("mineru");
     QVERIFY(profile);
-    QCOMPARE(profile->files.repo, QStringLiteral("gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF"));
+    QCOMPARE(profile->files.repo, QStringLiteral("gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF"));
     QCOMPARE(profile->files.revision.size(), 40);
     QVERIFY(!profile->files.quants.isEmpty());
     for (const ModelProfiles::Quant &quant : profile->files.quants) {
@@ -461,7 +458,7 @@ In `resources/profiles/models/mineru.json`, replace the `files` block with those
 
 ```json
   "files": {
-    "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+    "repo": "gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF",
     "revision": "<the commit sha of Task 3>",
     "quants": [
       {
@@ -503,7 +500,7 @@ from, the converter and the repository that publishes the result:
       "ref": "<the tag that worked, Task 2>",
       "script": "scripts/convert-hf-gguf.py"
     },    "published": {
-      "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+      "repo": "gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF",
       "revision": "<the commit sha of Task 3>"
     }
   },
@@ -1208,7 +1205,7 @@ In `docs/07-glossary.md`, in the theme that holds the model-catalog decisions (n
   (`opendatalab/MinerU2.5-Pro-2605-1.2B`, Apache-2.0) ships no GGUF, so the
   project converts the weights with llama.cpp (`convert_hf_to_gguf.py` and
   `llama-quantize`, the tag recorded in the profile's `provenance`) and
-  publishes the result in `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF`. Every
+  publishes the result in `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF`. Every
   shipped profile pins the revision and the sha256 of every file it installs
   — the community-packaged models included: a profile that names no digest is
   checked against the digest the repository publishes, which proves the bytes
@@ -1224,7 +1221,7 @@ and the same entry in `docs/07-glossary.ru.md` in Russian.
 
 - [ ] **Step 2: Rewrite the MinerU manual's files section**
 
-In `docs/13-model-mineru.md` §2, replace the table of files with ours: the six file names, their sizes and their digests (from `tmp/convert-mineru/fragment.json`), the repository they come from (`gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF`, pinned to its commit), and the source the weights come from (`opendatalab/MinerU2.5-Pro-2605-1.2B`, Apache-2.0, the sha256 of the weights). The paragraph about the third-party packaging goes away; what replaces it is the converter and its tag.
+In `docs/13-model-mineru.md` §2, replace the table of files with ours: the six file names, their sizes and their digests (from `tmp/convert-mineru/fragment.json`), the repository they come from (`gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF`, pinned to its commit), and the source the weights come from (`opendatalab/MinerU2.5-Pro-2605-1.2B`, Apache-2.0, the sha256 of the weights). The paragraph about the third-party packaging goes away; what replaces it is the converter and its tag.
 
 The mirror `docs/13-model-mineru.ru.md` gets the same change in Russian.
 
