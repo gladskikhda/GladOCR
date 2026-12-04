@@ -137,13 +137,25 @@ def mmproj_file_name(name, quant=None):
     return f"{name}.mmproj-{quant.upper()}.gguf"
 
 
+def produce(target, command):
+    """Write `target` through a scratch file: the name it is published under appears only when the command succeeds."""
+    scratch = target.with_name(target.name + ".part")
+    if scratch.exists():
+        scratch.unlink()
+    try:
+        run(command(scratch))
+        scratch.replace(target)
+    finally:
+        if scratch.exists():
+            scratch.unlink()
+
+
 def quantize(quantize_bin, model_f16, quants, out, name, separator="-"):
     files = []
     for quant in quants:
         target = out / quant_file_name(name, quant, separator)
-        if target.exists():
-            target.unlink()
-        run([str(quantize_bin), str(model_f16), str(target), quant.upper()])
+        produce(target, lambda scratch, quant=quant: [str(quantize_bin), str(model_f16),
+                                                      str(scratch), quant.upper()])
         files.append((quant, target))
     return files
 
@@ -159,23 +171,41 @@ def fragment(quants, mmproj=None):
     return json.dumps(doc, indent=2, ensure_ascii=False)
 ```
 
-In `convert()`, the projector keeps its f16 name and the caller quantizes it:
+The projector is quantized by the **converter** (`--outtype q8_0`), not by
+`llama-quantize`: the vision patch-embedding tensor is 14×14 and llama.cpp's
+quantizer refuses it ("tensor cols 14 x 14 are not divisible by 32, required
+for q8_0"), while the converter keeps that tensor in F32 and quantizes the
+rest. So `convert()` writes the projector in one pass, and the f16 projector
+it supersedes goes away:
 
 ```python
-def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir):
+def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_quant=""):
     script = llamacpp / "convert_hf_to_gguf.py"
     made = {}
     model_f16 = out / f"{name}-f16.gguf"
-    run([str(py), str(script), "--outfile", str(model_f16), "--outtype", "f16", str(model_dir)])
+    produce(model_f16, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                        "--outtype", "f16", str(model_dir)])
     made["model_f16"] = model_f16
     if with_mmproj:
-        mmproj = out / mmproj_file_name(name)
-        run([str(py), str(script), "--outfile", str(mmproj), "--outtype", "f16", "--mmproj", str(model_dir)])
-        made["mmproj_f16"] = mmproj
+        if mmproj_quant.lower() in CONVERTER_QUANTS:
+            target = out / mmproj_file_name(name, mmproj_quant)
+            produce(target, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                             "--outtype", mmproj_quant.lower(),
+                                             "--mmproj", str(model_dir)])
+            stale = out / mmproj_file_name(name)
+            if stale.exists():
+                stale.unlink()
+            made["mmproj"] = (mmproj_quant.lower(), target)
+        else:
+            mmproj = out / mmproj_file_name(name)
+            produce(mmproj, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                             "--outtype", "f16", "--mmproj", str(model_dir)])
+            made["mmproj_f16"] = mmproj
     if draft_dir:
         draft = out / f"{name}-draft-bf16.gguf"
-        run([str(py), str(script), "--outfile", str(draft), "--outtype", "bf16",
-             "--target-model-dir", str(model_dir), str(model_dir / draft_dir)])
+        produce(draft, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                        "--outtype", "bf16", "--target-model-dir", str(model_dir),
+                                        str(model_dir / draft_dir)])
         made["draft"] = draft
     return made
 ```
@@ -192,18 +222,23 @@ In `main()`, add the two options and wire them:
 ```
 
 ```python
-    made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft)
-    quants = quantize(ensure_quantize(llamacpp), made["model_f16"],
-                       [q for q in args.quants.split(",") if q], out, name, args.file_separator)
+    made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
+                   args.mmproj_quant)
+    quant_bin = ensure_quantize(llamacpp)
+    quants = quantize(quant_bin, made["model_f16"], requested, out, name,
+                      args.file_separator)
+    made["model_f16"].unlink()
 
     mmproj = None
-    if "mmproj_f16" in made:
+    if "mmproj" in made:
+        mmproj = made["mmproj"]
+    elif "mmproj_f16" in made:
         if args.mmproj_quant:
             target = out / mmproj_file_name(name, args.mmproj_quant)
-            run([str(ensure_quantize(llamacpp)), str(made["mmproj_f16"]), str(target),
-                 args.mmproj_quant.upper()])
+            produce(target, lambda scratch: [str(quant_bin), str(made["mmproj_f16"]),
+                                             str(scratch), args.mmproj_quant.upper()])
             made["mmproj_f16"].unlink()
-            mmproj = (args.mmproj_quant, target)
+            mmproj = (args.mmproj_quant.lower(), target)
         else:
             mmproj = ("f16", made["mmproj_f16"])
 ```
@@ -289,7 +324,8 @@ Expected: `model.safetensors … OK`, `tokenizer.json … OK`. A mismatch stops 
 
 - [ ] **Step 3: Save the fragment**
 
-The rerun is cheap: the script caches the download and the finished steps.
+The rerun is cheap: the script caches the download and the venv, and every
+conversion re-runs.
 
 ```sh
 scripts/convert-hf-gguf.py opendatalab/MinerU2.5-Pro-2605-1.2B \
@@ -912,7 +948,7 @@ In `src/core/ModelProfiles.h`, above `struct Profile`:
         QString publishedRepo;
         QString publishedRevision;
 
-        bool isEmpty() const { return sourceRepo.isEmpty() && publishedRepo.isEmpty(); }
+        bool isEmpty() const { return sourceRepo.isEmpty() && converterTool.isEmpty(); }
     };
 ```
 
@@ -1044,7 +1080,7 @@ In `src/qml/Common/TaskModelsTable.qml`, the model dropdown (`modelBox`) is a pl
                         rightPadding: Theme.spacing
 
                         highlighted: modelBox.highlightedIndex === index
-                        hoverEnabled: modelBox.hovered
+                        hoverEnabled: modelBox.hoverEnabled
 
                         background: Rectangle {
                             color: modelEntry.highlighted ? Theme.selected
@@ -1287,6 +1323,16 @@ Expected: a clean tree and no unpinned file.
 - [ ] **Step 3: Install our artifact through the app's own path**
 
 Install the model in the app (Settings → Models → the layout task → the Q8_0 quant) and let the app download it from our repository. This writes into the app's models directory — the app's own place for the models it runs. Expected: the download verifies the pinned digest, the model appears in the downloaded list, and the layout task runs with it. A refusal with a named reason means the digest does not match — the published file and the profile's digest must be compared.
+
+  **Outcome (2026-12-04): the GUI click itself was not performed** — the app has no command line, so the install is the GUI's action and it is the maintainer's to make. What was verified instead, against the live Hub:
+
+  - the repository is public and anonymously readable (the model API answers without a token, `private: false`, `gated: false`);
+  - the URL the installer builds (`https://huggingface.co/{repo}/resolve/{revision}/{file}`) answers **302** to the CDN, and the `x-linked-size` of all six files equals the profile's `sizeBytes`;
+  - the Hub's published LFS oid equals the profile's sha256 for all six files;
+  - an anonymous download of `MinerU2.5-Pro-2605-1.2B.Q3_K_M.gguf` over the pinned revision `b8c38720a740748af5f03dd60c7f5977c34f7817` produced exactly the pinned sha256 `9577cc20a0530fa6c66b2a81af466ae77878488ae9e9eb17add7b67e02070dd6`;
+  - the install path still verifies: `ModelInstallTransaction::expectedShaFor` prefers the profile's digest over the repository's oid, and `req.requireSha256 = true` (ADR 272).
+
+  What remains for the maintainer: in Settings → Models → the layout task → the Q8_0 quant, let the app download the artifact and run a layout pass with it.
 
 - [ ] **Step 4: Commit anything that is left**
 
