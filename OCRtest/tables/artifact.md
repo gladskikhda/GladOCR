@@ -85,10 +85,10 @@ same numbers for both.
 
 ### The table's numbers and ADR 360
 
-The table's scores are one session's numbers: the stand ran over all five
-models in one session on this machine, over the replies cached in
-`work/cache/`. ADR 360 and ADR 361 record them — 95 % for PaddleOCR-VL-1.8,
-94 % for MinerU, 88 % for Granite Vision 5.0 and 79 % for GLM-OCR. The
-earlier session's figures (91 % / 90 % / 85 % / 78 %) and Granite Vision's
-timing comparison belong to that earlier session — ADR 361 attributes the
-timings to it.
+The table's scores are one session's numbers: the stand ran over the four
+models (the report's five rows: MinerU in two packagings) in one session on
+this machine, over the replies cached in `work/cache/`. ADR 360 and ADR 361
+record them — 95 % for PaddleOCR-VL-1.8, 94 % for MinerU, 88 % for Granite
+Vision 5.0 and 79 % for GLM-OCR. The earlier session's figures (91 % / 90 % /
+85 % / 78 %) and Granite Vision's timing comparison belong to that earlier
+session — ADR 361 attributes the timings to it.
