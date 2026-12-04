@@ -90,16 +90,18 @@ class VenvTest(unittest.TestCase):
     def test_the_converter_dependencies_are_installed(self):
         with mock.patch.object(conv, "run", self.fake_run):
             conv.venv_python(self.work)
-        packages = list(conv.VENV_PACKAGES)
         install = self.commands[-1]
         self.assertIn("install", install)
-        self.assertEqual(install[-len(packages):], packages)
+        installed = set(install[install.index("install") + 1:]) - {"-U"}
+        self.assertEqual(installed, {"torch", "transformers", "huggingface_hub",
+                                    "sentencepiece", "tqdm"})
 
     def test_the_marker_records_the_dependency_list(self):
         with mock.patch.object(conv, "run", self.fake_run):
             conv.venv_python(self.work)
         marker = (self.work / "venv" / ".deps-installed").read_text(encoding="utf-8")
-        self.assertEqual(marker.split(), list(conv.VENV_PACKAGES))
+        self.assertEqual(set(marker.split()), {"torch", "transformers", "huggingface_hub",
+                                               "sentencepiece", "tqdm"})
 
     def test_a_venv_built_with_another_dependency_list_is_reinstalled(self):
         venv = self.work / "venv"
