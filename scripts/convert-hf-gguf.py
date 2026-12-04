@@ -22,7 +22,9 @@ The file names are what the model profile carries: the quants are
 <name><separator><QUANT>.gguf and the projector is <name>.mmproj-<QUANT>.gguf.
 A published profile carries <name>.QUANT.gguf, so a publishable set needs
 --file-separator .; --mmproj-quant quantizes the projector instead of leaving
-it f16, --fragment-out writes the profile fragment to a file.
+it f16, --fragment-out writes the profile fragment to a file. A projector quant
+the converter writes itself comes out of the conversion in one pass; the
+others are quantized from the f16 projector afterwards.
 
 Everything is cached under --work; reruns skip the finished steps.
 """
@@ -33,6 +35,9 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+VENV_PACKAGES = ("torch", "transformers", "huggingface_hub", "sentencepiece", "tqdm")
+CONVERTER_QUANTS = ("q8_0", "tq1_0", "tq2_0")
 
 
 def run(cmd):
@@ -45,13 +50,15 @@ def run(cmd):
 def venv_python(work):
     venv = work / "venv"
     py = venv / ("Scripts" if os.name == "nt" else "bin") / ("python.exe" if os.name == "nt" else "python")
-    if (venv / ".deps-installed").exists():
+    marker = venv / ".deps-installed"
+    if marker.exists() and marker.read_text(encoding="utf-8").split() == list(VENV_PACKAGES):
         return py
     run([sys.executable, "-m", "venv", str(venv)])
     run([str(py), "-m", "pip", "install", "-U", "pip"])
-    # torch is only needed by convert_hf_to_gguf.py; it is not a project dependency.
-    run([str(py), "-m", "pip", "install", "-U", "torch", "transformers", "huggingface_hub"])
-    (venv / ".deps-installed").touch()
+    # gguf-py imports sentencepiece unconditionally and uses tqdm; torch is only
+    # needed by convert_hf_to_gguf.py and is not a project dependency.
+    run([str(py), "-m", "pip", "install", "-U", *VENV_PACKAGES])
+    marker.write_text("\n".join(VENV_PACKAGES) + "\n", encoding="utf-8")
     return py
 
 
@@ -99,16 +106,27 @@ def mmproj_file_name(name, quant=None):
     return f"{name}.mmproj-{quant.upper()}.gguf"
 
 
-def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir):
+def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_quant=""):
     script = llamacpp / "convert_hf_to_gguf.py"
     made = {}
     model_f16 = out / f"{name}-f16.gguf"
     run([str(py), str(script), "--outfile", str(model_f16), "--outtype", "f16", str(model_dir)])
     made["model_f16"] = model_f16
     if with_mmproj:
-        mmproj = out / mmproj_file_name(name)
-        run([str(py), str(script), "--outfile", str(mmproj), "--outtype", "f16", "--mmproj", str(model_dir)])
-        made["mmproj_f16"] = mmproj
+        if mmproj_quant.lower() in CONVERTER_QUANTS:
+            # llama-quantize refuses a projector whose tensors are smaller than a
+            # quant block; the converter keeps those in F32 and quantizes the rest.
+            target = out / mmproj_file_name(name, mmproj_quant)
+            if target.exists():
+                target.unlink()
+            run([str(py), str(script), "--outfile", str(target),
+                 "--outtype", mmproj_quant.lower(), "--mmproj", str(model_dir)])
+            made["mmproj"] = (mmproj_quant.lower(), target)
+        else:
+            mmproj = out / mmproj_file_name(name)
+            run([str(py), str(script), "--outfile", str(mmproj), "--outtype", "f16",
+                 "--mmproj", str(model_dir)])
+            made["mmproj_f16"] = mmproj
     if draft_dir:
         draft = out / f"{name}-draft-bf16.gguf"
         run([str(py), str(script), "--outfile", str(draft), "--outtype", "bf16",
@@ -183,14 +201,17 @@ def main():
     py = venv_python(work)
     download(py, args.repo, args.revision, args.exclude, model_dir)
     llamacpp = ensure_llamacpp(work, args.llamacpp_ref, args.llamacpp_dir)
-    made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft)
+    made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
+                   args.mmproj_quant)
     quant_bin = ensure_quantize(llamacpp)
     quants = quantize(quant_bin, made["model_f16"],
                        [q for q in args.quants.split(",") if q], out, name, args.file_separator)
     made["model_f16"].unlink()
 
     mmproj = None
-    if "mmproj_f16" in made:
+    if "mmproj" in made:
+        mmproj = made["mmproj"]
+    elif "mmproj_f16" in made:
         if args.mmproj_quant:
             target = out / mmproj_file_name(name, args.mmproj_quant)
             if target.exists():

@@ -69,6 +69,56 @@ class FragmentTest(unittest.TestCase):
         self.assertNotIn("mmproj", doc)
 
 
+class VenvTest(unittest.TestCase):
+    """The conversion environment: the packages the converter imports."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name)
+        self.commands = []
+
+    def fake_run(self, cmd):
+        cmd = [str(c) for c in cmd]
+        self.commands.append(cmd)
+        if cmd[1:3] == ["-m", "venv"]:
+            Path(cmd[3]).mkdir(parents=True, exist_ok=True)
+
+    def installs(self):
+        return " ".join(" ".join(cmd) for cmd in self.commands if "install" in cmd)
+
+    def test_the_converter_dependencies_are_installed(self):
+        with mock.patch.object(conv, "run", self.fake_run):
+            conv.venv_python(self.work)
+        installed = self.installs()
+        for package in ("torch", "transformers", "huggingface_hub", "sentencepiece", "tqdm"):
+            self.assertIn(package, installed)
+
+    def test_the_marker_records_the_dependency_list(self):
+        with mock.patch.object(conv, "run", self.fake_run):
+            conv.venv_python(self.work)
+        marker = (self.work / "venv" / ".deps-installed").read_text(encoding="utf-8")
+        self.assertEqual(marker.split(), list(conv.VENV_PACKAGES))
+
+    def test_a_venv_built_with_another_dependency_list_is_reinstalled(self):
+        venv = self.work / "venv"
+        venv.mkdir(parents=True)
+        (venv / ".deps-installed").write_text("torch transformers huggingface_hub\n",
+                                             encoding="utf-8")
+        with mock.patch.object(conv, "run", self.fake_run):
+            conv.venv_python(self.work)
+        self.assertIn("sentencepiece", self.installs())
+
+    def test_a_venv_with_the_current_dependency_list_is_reused(self):
+        venv = self.work / "venv"
+        venv.mkdir(parents=True)
+        (venv / ".deps-installed").write_text("\n".join(conv.VENV_PACKAGES) + "\n",
+                                             encoding="utf-8")
+        with mock.patch.object(conv, "run", self.fake_run):
+            conv.venv_python(self.work)
+        self.assertEqual(self.commands, [])
+
+
 class ConversionTest(unittest.TestCase):
     """The run itself: the artifacts it leaves behind and the fragment it writes."""
 
@@ -79,13 +129,17 @@ class ConversionTest(unittest.TestCase):
         self.out = self.root / "out"
         self.fragment = self.root / "fragment.json"
         self.calls = []
+        self.commands = []
 
     def run_conversion(self, *args, prepare=None):
         self.stdout = io.StringIO()
         self.stderr = io.StringIO()
+        self.calls = []
+        self.commands = []
 
         def fake_run(cmd):
             cmd = [str(c) for c in cmd]
+            self.commands.append(cmd)
             if "--outfile" in cmd:
                 target = Path(cmd[cmd.index("--outfile") + 1])
             else:
@@ -115,6 +169,15 @@ class ConversionTest(unittest.TestCase):
     def files(self):
         return sorted(path.name for path in self.out.iterdir())
 
+    def converter_calls(self):
+        return [cmd for cmd in self.commands if "--outfile" in cmd]
+
+    def quantize_calls(self):
+        return [cmd for cmd in self.commands if cmd[0].endswith("llama-quantize")]
+
+    def quantize_inputs(self):
+        return [Path(cmd[1]).name for cmd in self.quantize_calls()]
+
     def test_the_f16_model_is_deleted_after_the_quantization(self):
         self.run_conversion("--quants", "q8_0")
         self.assertEqual(self.files(), ["Model-Q8_0.gguf"])
@@ -134,6 +197,39 @@ class ConversionTest(unittest.TestCase):
                             prepare=prepare)
         stale = [existed for name, existed in self.calls if name == "Model.mmproj-Q8_0.gguf"]
         self.assertEqual(stale, [False])
+
+    def test_the_converter_writes_the_quantized_projector_itself(self):
+        self.run_conversion("--mmproj", "--mmproj-quant", "q8_0", "--quants", "q8_0")
+        projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
+        self.assertEqual(len(projector), 1)
+        self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "q8_0")
+        self.assertTrue(projector[0][projector[0].index("--outfile") + 1]
+                        .endswith("Model.mmproj-Q8_0.gguf"))
+        self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
+        self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-Q8_0.gguf"])
+
+    def test_a_quant_the_converter_cannot_write_goes_through_the_quantizer(self):
+        self.run_conversion("--mmproj", "--mmproj-quant", "q6_k", "--quants", "q8_0")
+        projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
+        self.assertEqual(len(projector), 1)
+        self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "f16")
+        self.assertIn("Model.mmproj-f16.gguf", self.quantize_inputs())
+        self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-Q6_K.gguf"])
+
+    def test_the_converter_writes_the_ternary_projector_quants_itself(self):
+        for quant in ("tq1_0", "tq2_0"):
+            with self.subTest(quant=quant):
+                self.run_conversion("--mmproj", "--mmproj-quant", quant, "--quants", "q8_0")
+                projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
+                self.assertEqual(len(projector), 1)
+                self.assertEqual(projector[0][projector[0].index("--outtype") + 1], quant)
+                self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
+
+    def test_the_model_quants_still_go_through_the_quantizer(self):
+        self.run_conversion("--quants", "q8_0,q4_k_m")
+        self.assertEqual(self.quantize_inputs(),
+                         ["Model-f16.gguf", "Model-f16.gguf"])
+        self.assertEqual([cmd[3] for cmd in self.quantize_calls()], ["Q8_0", "Q4_K_M"])
 
     def test_f16_is_rejected_for_the_projector_quant(self):
         for quant in ("f16", "F16"):
