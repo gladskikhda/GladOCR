@@ -75,11 +75,13 @@ python3 compare-gguf.py ours.gguf community.gguf  # are the weights the same byt
 
 The stand needs a `llama-server` (the app's runtime; `GLADOCR_RUNTIME` points
 at it), the model files (`models.json` — the two new ones live outside the
-repository, in `tmp/models/`) and the installed models of the app.
+repository, in `tmp/models/`, and MinerU's own conversion in
+`tmp/convert-mineru/out/`) and the installed models of the app.
 
-The layout pass (`layout-blocks.py`) needs **Pillow** — it resizes the page
-the way the app does; the table pass (`run.py`) needs nothing beyond the
-standard library.
+The layout pass (`layout-blocks.py`) needs **Pillow** — it squashes the page
+to 1036×1036 with Pillow's LANCZOS resize, where the app uses Qt's smooth
+resize (`src/app/LayoutController.cpp:103`); the table pass (`run.py`) needs
+nothing beyond the standard library.
 
 **The replies are cached** per (model, table) in `work/cache/`, so a re-run
 is cheap and an interrupted run continues where it stopped. `--fresh` ignores

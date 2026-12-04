@@ -4,9 +4,8 @@
 The app's «Разметить страницу» action asks the layout role for the boxes of a
 page. This stand sends the page the way the app sends it — squashed to
 1036×1036, with the role's system message, the role's request parameters and
-the server's `--special` flag — and counts the blocks the way the app counts
-them, so that the number it prints is the number the app shows
-(`src/app/AppController.cpp:1779`):
+the server's `--special` flag — and counts the blocks with the app's own
+rules (`src/app/AppController.cpp:1779`):
 
 * the dropped matches of `src/parsers/MinerULayoutParser.cpp:118-123` — a
   coordinate outside 0..1000, a box without area, an `inline_formula`;
