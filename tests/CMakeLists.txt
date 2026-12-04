@@ -30,6 +30,12 @@ set(GLADOCR_MODEL_PROFILE_FILES
     "${CMAKE_SOURCE_DIR}/resources/profiles/models/minicpm-jev.json"
 )
 
+# The reply of PaddleOCR-VL-1.8 to the table of the handbook: the grid the
+# reader has to reproduce and the page has to render (ADR 363).
+set(GLADOCR_OTSL_FIXTURE
+    "${CMAKE_SOURCE_DIR}/tests/fixtures/otsl/paddleocr-vl-1.8-boundary-layers.txt"
+)
+
 # The request profile: the shared request texts of the fix task (ADR 182). A
 # model profile names the prompt profile it takes its texts from, so a test
 # that reads a model contract needs this too. The read task has its own
@@ -218,6 +224,9 @@ qt_add_resources(test_preview_page "preview_page_res"
     BASE "${CMAKE_SOURCE_DIR}/resources/preview"
     FILES ${TEST_PREVIEW_PAGE_FILES}
 )
+target_compile_definitions(test_preview_page PRIVATE
+    GLADOCR_OTSL_FIXTURE="${GLADOCR_OTSL_FIXTURE}"
+)
 add_test(NAME test_preview_page COMMAND test_preview_page)
 set_tests_properties(test_preview_page PROPERTIES RESOURCE_LOCK webengine
     ENVIRONMENT "QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
@@ -236,10 +245,8 @@ qt_add_resources(test_det_parser "det_parser_labels_res"
         "${CMAKE_SOURCE_DIR}/resources/profiles/labels.json"
 )
 gladocr_add_profile_resources(test_det_parser)
-# The reply of PaddleOCR-VL-1.8 to the table of the handbook: the grid the
-# reader has to reproduce (ADR 363).
 target_compile_definitions(test_det_parser PRIVATE
-    GLADOCR_OTSL_FIXTURE="${CMAKE_SOURCE_DIR}/tests/fixtures/otsl/paddleocr-vl-1.8-boundary-layers.txt"
+    GLADOCR_OTSL_FIXTURE="${GLADOCR_OTSL_FIXTURE}"
 )
 # --- Parsers ---
 add_test(NAME test_det_parser COMMAND test_det_parser)

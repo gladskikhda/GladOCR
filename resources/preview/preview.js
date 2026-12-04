@@ -9,12 +9,23 @@ function protectMath(md) {
   return { md: md, store: store };
 }
 
+// The text of a formula that comes from an HTML table arrives already
+// escaped («&lt;»): escaping it again would put «&amp;lt;» into the
+// formula, and KaTeX would not parse it. A raw «&» that is not the
+// start of an entity becomes «&amp;» — the same rule the DOM follows.
+function escapeMathText(text) {
+  return text
+    .replace(/&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);)/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function restoreMath(html, store) {
   // The formula goes back into the HTML after the sanitizer: a raw «<» in it
   // would be read as the start of a tag and the tail of the formula would be
   // lost. The characters stay text — KaTeX reads them back from the DOM.
   return html.replace(/\uE000MATH(\d+)\uE001/g, function(_, i) {
-    return store[+i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return escapeMathText(store[+i]);
   });
 }
 

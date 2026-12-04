@@ -1183,7 +1183,10 @@ appendix at the end of this file.
   back into the HTML) and to nowhere else: Pandoc reads a math span verbatim,
   so an escaped `&lt;` inside the document would reach the DOCX export, and
   the candidate picture of the decision task is painted from the same raw
-  text. The cell text stays the model's own bytes — the app does not
+  text. The escaping of the renderer leaves the entities alone — the cell of
+  an HTML table reaches the document already escaped, and a second escaping
+  would put `&amp;lt;` into the formula, which KaTeX cannot parse. The cell
+  text stays the model's own bytes — the app does not
   de-hyphenate the scan. One consequence for the projects that already
   exist: the canonical text of an OTSL table changes, so an old project
   loses the wording the user had written by hand on a page with such a table

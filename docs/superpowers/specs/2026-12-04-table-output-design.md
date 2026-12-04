@@ -210,6 +210,10 @@ de-hyphenate, the cell text is the model's own bytes.
 - `restoreMath` escapes the formula it puts back into the HTML: `&` first,
   then `<` and `>`. The browser reads the formula as text, and KaTeX renders
   the characters the model wrote.
+- The escaping leaves the entities alone: the cell of an HTML table reaches
+  the document already escaped (`&lt;`), and a second escaping would put
+  `&amp;lt;` into the formula — which KaTeX cannot parse. The same rule the
+  DOM follows: an `&` that starts no entity becomes `&amp;`.
 - One function, one place: the preview, the HTML export, the PDF export and
   the candidate image of the decision task all go through `preview.js`.
 - The editor needs no change: its Markdown goes through `lute`, which
