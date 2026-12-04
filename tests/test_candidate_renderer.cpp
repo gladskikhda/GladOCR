@@ -32,6 +32,7 @@ private slots:
     void keepsTheLinesOfTheBlock();
     void derivesTheStyleFromTheCrop();
     void keepsAFormulaWholeOnANarrowPage();
+    void paintsAFormulaWithALessSignWhole();
 };
 
 namespace {
@@ -372,6 +373,25 @@ void CandidateRendererTest::keepsAFormulaWholeOnANarrowPage()
     QVERIFY(!wideImage.isNull());
 
     QVERIFY2(qAbs(narrowImage.width() - wideImage.width()) <= 4, qPrintable(QStringLiteral("narrow %1 px, wide %2 px").arg(narrowImage.width()).arg(wideImage.width())));
+}
+
+// The candidate is painted from the block's text through the same renderer as
+// the preview: a formula with a «<» in it must reach the picture whole — a
+// candidate that lost its tail is another text (ADR 260, ADR 363).
+void CandidateRendererTest::paintsAFormulaWithALessSignWhole()
+{
+    QString error;
+    bool ok = false;
+    const QImage whole = renderCandidate(QStringLiteral("$0<y^{+}<5$"), &ok, &error);
+    QVERIFY2(ok, qPrintable(error));
+    QVERIFY(!whole.isNull());
+
+    bool truncatedOk = false;
+    const QImage truncated = renderCandidate(QStringLiteral("$0"), &truncatedOk, &error);
+    QVERIFY2(truncatedOk, qPrintable(error));
+    QVERIFY(!truncated.isNull());
+
+    QVERIFY2(whole.width() > truncated.width(), qPrintable(QStringLiteral("the candidate of the whole formula is %1 px wide, the truncated one %2 px").arg(whole.width()).arg(truncated.width())));
 }
 
 int main(int argc, char *argv[])

@@ -1,4 +1,5 @@
 #include <QElapsedTimer>
+#include <QFile>
 #include <QtTest>
 
 #include "core/ModelProfiles.h"
@@ -413,7 +414,10 @@ private slots:
     // The span bookkeeping the covered cells (<lcel>/<ucel>/<xcel>) rely on:
     // <lcel> widens the previous cell's colspan, a covered slot above the
     // table's first row feeds the cell above (rowspan) and leaves no cell of
-    // its own.
+    // its own. Every slot takes a column of the grid, the covered one too:
+    // the second <ucel> of this reply stands in the third column, where the
+    // row above has no cell, so it leaves an empty cell and the cell above
+    // is spanned twice.
     void otslSpanCellsKeepTheirSpans()
     {
         const QString gfm = formatOtslTable(QStringLiteral("<fcel>a<lcel><fcel>b<lcel><nl>"), false);
@@ -421,8 +425,67 @@ private slots:
 
         const QString html = formatOtslTable(QStringLiteral("<fcel>a<fcel>b<nl><fcel>x<ucel><ucel><nl>"), true);
         QVERIFY(html.contains(QStringLiteral("<th>a</th>")));
-        QVERIFY(html.contains(QStringLiteral("<th rowspan=\"3\">b</th>")));
+        QVERIFY(html.contains(QStringLiteral("<th rowspan=\"2\">b</th>")));
         QVERIFY(html.contains(QStringLiteral("<td>x</td>")));
+    }
+
+    // The empty cell of OTSL-v1.0 (<ecel>) is a cell of its own: it takes a
+    // slot of the grid and carries no text. A reader that does not know the
+    // token loses the slot — the row comes out short and its cells stand
+    // under the wrong headers.
+    void otslEmptyCellTakesASlotWithoutText()
+    {
+        const QString gfm = formatOtslTable(QStringLiteral("<fcel>a<nl><fcel>b<ecel><fcel>c<nl>"), false);
+        QCOMPARE(gfm, QStringLiteral("| a |  |  |\n| --- | --- | --- |\n| b |  | c |"));
+
+        const QString html = formatOtslTable(QStringLiteral("<fcel>a<nl><fcel>b<ecel><fcel>c<nl>"), true);
+        QVERIFY(html.contains(QStringLiteral("<td>b</td>")));
+        QVERIFY(html.contains(QStringLiteral("<td></td>")));
+        QVERIFY(html.contains(QStringLiteral("<td>c</td>")));
+        QVERIFY(!html.contains(QStringLiteral("ecel")));
+    }
+
+    // The reply of PaddleOCR-VL-1.8 to the table of the handbook (the
+    // stand's crop, the prompt "Table Recognition:"): nine rows, five slots
+    // in every row. The reader must place the cells the model wrote — the
+    // empty cells of the last data row included — and must not shift the
+    // rows below.
+    void otslTheRealReplyKeepsItsGrid()
+    {
+        QFile file(QStringLiteral(GLADOCR_OTSL_FIXTURE));
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.errorString()));
+        const QString reply = QString::fromUtf8(file.readAll());
+        QVERIFY(containsOtslTable(reply));
+
+        const QStringList lines = formatOtslTable(reply, false).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        QCOMPARE(lines.size(), 10);  // nine rows and the rule under the header
+        for (const QString &line : lines)
+            QCOMPARE(line.count(QLatin1Char('|')) - 1, 5);
+
+        const QString html = formatOtslTable(reply, true);
+        QVERIFY(html.contains(QStringLiteral("<th rowspan=\"2\">Параметры пограничного слоя</th>")));
+        QVERIFY(html.contains(QStringLiteral("<th colspan=\"2\">Внутренний пристенный слой</th>")));
+        QVERIFY(html.contains(QStringLiteral("<th rowspan=\"2\">Область логарифмне-ского закона (закона стенки)</th>")));
+        QVERIFY(html.contains(QStringLiteral("<td>Вязкий подслой</td>")));
+        QVERIFY(html.contains(QStringLiteral("<td>Переходный слой</td>")));
+        QVERIFY(html.contains(QStringLiteral("<td>Закон следа</td>")));
+    }
+
+    // The covered slot (<ucel>) takes a column of its own: the cell above it
+    // — the one at that column — is spanned down, and the cells that follow
+    // keep their columns. The header of the real reply says it: the rowspan
+    // belongs to «Область логарифмне-ского закона», not to the cell on the
+    // left, which covers two columns.
+    void otslTheCoveredSlotSpansTheCellAboveItsColumn()
+    {
+        const QString html = formatOtslTable(QStringLiteral("<fcel>a<fcel>b<lcel><fcel>c<fcel>d<nl><ucel><fcel>e<fcel>f<ucel><fcel>g<nl>"), true);
+        QVERIFY(html.contains(QStringLiteral("<th rowspan=\"2\">a</th>")));
+        QVERIFY(html.contains(QStringLiteral("<th colspan=\"2\">b</th>")));
+        QVERIFY(html.contains(QStringLiteral("<th rowspan=\"2\">c</th>")));
+        QVERIFY(!html.contains(QStringLiteral("<th rowspan=\"2\">b</th>")));
+        QVERIFY(html.contains(QStringLiteral("<td>e</td>")));
+        QVERIFY(html.contains(QStringLiteral("<td>f</td>")));
+        QVERIFY(html.contains(QStringLiteral("<td>g</td>")));
     }
 
     // A span-heavy row must not re-walk the cells parsed so far per token:

@@ -1,0 +1,4 @@
+# The run artifacts: the crops, the server logs, the raw replies. The
+# stand's results live in report.md, which is committed; the rest is bulky
+# and reproducible from the scripts.
+work/

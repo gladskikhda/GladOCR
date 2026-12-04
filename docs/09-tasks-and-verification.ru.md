@@ -78,7 +78,7 @@ llama-server (`managed`) или на своём внешнем эндпоинт�
 
 ## 2. Матрица «модель → задачи»
 
-В `resources/profiles/models/` поставляется восемь профилей; вырезанные
+В `resources/profiles/models/` поставляется девять профилей; вырезанные
 профили живут в `archive/models/profiles/` (ADR 251). Ровно один профиль на
 задачу несёт `"default": true` — он питает автовыбор (ADR 169).
 
@@ -86,6 +86,7 @@ llama-server (`managed`) или на своём внешнем эндпоинт�
 |---|---|---|
 | `mineru.json` | layout, blockRecognition | layout, blockRecognition |
 | `glm-ocr.json` | blockRecognition | — |
+| `paddleocr-vl-1.8.json` | blockRecognition | — |
 | `minicpm-jev.json` | decision | decision |
 | `qwen3.5-4b.json` | fix | fix |
 | `qwen3.5-9b.json` | fix | — |
@@ -249,6 +250,15 @@ table 0.4, base 0.5 на корпусе OCR_TEST. Собственный пор�
 
 - Каноническая LaTeX-форма вычисляется в момент распознавания и хранится в
   блоке — панель, экспорт, проверка и исправление видят одни и те же байты.
+- Таблица приходит от модели распознавания в одной из двух форм: в OTSL от
+  PaddleOCR-VL-1.8 и MinerU (шесть тегов — `<fcel>` ячейка с текстом,
+  `<ecel>` пустая ячейка, `<nl>` конец строки, `<lcel>`/`<ucel>`/`<xcel>`
+  слоты, объединённые с левым, верхним или обоими соседями) или в HTML от
+  моделей, которые отвечают HTML. OTSL становится сеткой: каждый слот
+  занимает одну колонку, ширина сетки — число слотов в самой широкой строке,
+  а ячейка над покрывающим слотом — та, что стоит в этой колонке (ADR 363).
+  Объединение — это span в режиме HTML и пустая ячейка в режиме Markdown, где
+  span'а нет. Текст ячейки — байты модели.
 - Каноническая форма — это формула, которую рендерер может нарисовать: номер
   уравнения, который модель пишет после формулы, становится `\tag`, обёртка
   формулы («$…$», «\(…\)», «\[…\]») — разметка-носитель, а команды-клей
@@ -412,6 +422,7 @@ ADR 339): шапка модуля несёт состояние, переклю�
 | Окно «Модели», очередь установки | `src/runtime/ModelInstaller.{h,cpp}`, `src/runtime/ModelQuantModel.cpp`, `src/runtime/ModelInstallTransaction.cpp` |
 | Состояние блока, переходы | `src/core/OcrResult.h`, `src/core/BoxTransitions.{h,cpp}` |
 | Каноническая форма формулы / синтаксис | `src/core/LatexText.{h,cpp}` |
+| Читатель сетки OTSL | `src/parsers/OtslTable.{h,cpp}` (ADR 363) |
 | Предобработка кропов (кегль, бюджет токенов) | `src/models/CropScaling.{h,cpp}` |
 | Клиенты исправления и чтения | `src/app/FixController.{h,cpp}`, `src/models/FixModel.cpp` |
 | Клиент проверки | `src/app/DecisionController.{h,cpp}`, `src/models/DecisionModel.cpp` |

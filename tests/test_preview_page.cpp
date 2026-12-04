@@ -1,4 +1,5 @@
 #include <QElapsedTimer>
+#include <QFile>
 #include <QGuiApplication>
 #include <QJsonValue>
 #include <QQmlComponent>
@@ -6,6 +7,8 @@
 #include <QtTest>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 #include <QWebEnginePage>
+
+#include "parsers/OtslTable.h"
 
 namespace {
 
@@ -35,6 +38,9 @@ private slots:
     void rendersTheMarkdownStructure();
     void theDarkThemeFollowsTheApp();
     void theWrapperPushesTheMarkdownAndTheTheme();
+    void keepsAFormulaWithALessSignWhole();
+    void keepsAnAlreadyEscapedFormulaWhole();
+    void rendersTheTableOfTheModelWhole();
 
 private:
     void spinUntil(const std::function<bool()> &done, int timeoutMs = 60000);
@@ -108,6 +114,62 @@ void TestPreviewPage::rendersTheMarkdownStructure()
     QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('.katex').length > 0 ? 'yes' : 'no'")), QStringLiteral("yes"));
     QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('img[src^=\"data:image/png;base64,\"]').length")), QStringLiteral("1"));
     QCOMPARE(evaluate(QStringLiteral("document.body.textContent.includes('$$') ? 'yes' : 'no'")), QStringLiteral("no"));
+}
+
+// A formula with a «<» in it must reach the page whole: the renderer puts
+// the formula back into the HTML after the sanitizer, and a raw «<» there
+// is read by the HTML parser as the start of a tag — the cell keeps «$0» and
+// loses the tail of the formula (ADR 363).
+void TestPreviewPage::keepsAFormulaWithALessSignWhole()
+{
+    loadPage();
+
+    render(QStringLiteral("| a | b |\n| --- | --- |\n| $0<y^{+}<5$ | x |\n"), false);
+
+    QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('table').length")), QStringLiteral("1"));
+    const QString latex = evaluate(QStringLiteral("(function(){var a=document.querySelector('table td annotation');return a?a.textContent:'NONE';})()"));
+    QVERIFY2(latex.contains(QStringLiteral("y^{+}")), qPrintable(latex));
+    QVERIFY2(latex.contains(QStringLiteral("<5")), qPrintable(latex));
+}
+
+// The HTML mode of the tables: the cell text reaches the document already
+// escaped (the app escapes it while it builds the HTML table), and the
+// renderer must not escape it a second time — the formula would reach KaTeX
+// as «&lt;» and fail (ADR 363). The model puts the parentheses of «(Pr>0,6)»
+// inside the formula, so the entity is inside the formula too.
+void TestPreviewPage::keepsAnAlreadyEscapedFormulaWhole()
+{
+    loadPage();
+
+    render(QStringLiteral("<table><tbody><tr><td>Турбулентное число Прандтля $Pr_{t}$ $(Pr&gt;0,6)$</td></tr></tbody></table>\n"), false);
+
+    QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('table').length")), QStringLiteral("1"));
+    const QString latex =
+        evaluate(QStringLiteral("(function(){var a=document.querySelectorAll('table td annotation');return Array.prototype.map.call(a,function(x){return x.textContent;}).join(' | ');})()"));
+    QVERIFY2(latex.contains(QStringLiteral("Pr_{t}")), qPrintable(latex));
+    QVERIFY2(latex.contains(QStringLiteral("(Pr>0,6)")), qPrintable(latex));
+    QVERIFY2(!latex.contains(QStringLiteral("&lt;")), qPrintable(latex));
+    QVERIFY2(!latex.contains(QStringLiteral("&gt;")), qPrintable(latex));
+}
+
+// The whole chain of the HTML mode: the reply of the model, the table the
+// app builds out of it and the page that renders it. Every formula of the
+// table must reach KaTeX whole (ADR 363).
+void TestPreviewPage::rendersTheTableOfTheModelWhole()
+{
+    QFile file(QStringLiteral(GLADOCR_OTSL_FIXTURE));
+    QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.errorString()));
+    const QString reply = QString::fromUtf8(file.readAll());
+
+    loadPage();
+    render(gladocr::formatOtslTable(reply, true), false);
+
+    QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('table').length")), QStringLiteral("1"));
+    const QString latex =
+        evaluate(QStringLiteral("(function(){var a=document.querySelectorAll('table annotation');return Array.prototype.map.call(a,function(x){return x.textContent;}).join(' | ');})()"));
+    QVERIFY2(latex.contains(QStringLiteral("0<y^{+}<5")), qPrintable(latex));
+    QVERIFY2(latex.contains(QStringLiteral("0,90<Pr_{t}<1,02")), qPrintable(latex));
+    QVERIFY2(!latex.contains(QStringLiteral("&lt;")), qPrintable(latex));
 }
 
 void TestPreviewPage::theDarkThemeFollowsTheApp()

@@ -75,7 +75,9 @@ Committed fixtures: `tests/fixtures/djvu/` (synthetic DjVu documents, with
 the generator), `tests/fixtures/exporter-preview/` (fake KaTeX bundle),
 `tests/fixtures/orientation-corpus/` (the OCR_TEST page renders consumed by
 `test_page_orientation` via `GLADOCR_CORPUS_RENDERS`; the test skips when
-absent). A test class that constructs `SettingsStore` must declare
+absent), `tests/fixtures/otsl/` (the reply of PaddleOCR-VL-1.8 to the table
+of the handbook, consumed by `test_det_parser` via `GLADOCR_OTSL_FIXTURE`;
+ADR 363). A test class that constructs `SettingsStore` must declare
 `TestSettingsIsolation` (see `AGENTS.md`) — the guard redirects QSettings
 to a temp profile.
 
@@ -95,6 +97,7 @@ use larger corpora in the same layout (see `OCRtest/tools/README.md`).
 | `decision_models/` | P(match) of the visual-diff decision model; thresholds per block type | `decision_models/test 2/iteration8/README.md` (ADR 258) |
 | `fix_models/` | The fix protocol: OK/FIX/REVIEW behaviour, candidate/no-candidate experiments, order axis, thinking | `fix_models/README.md`, `FIX_REQUEST_EXPERIMENT.md`, `ORDER_AXIS.md`, `PROBE_SUMMARY.md`, `READ_PROTOCOL.md` |
 | `orientation_eval/` | The two-stage orientation detector and the layout-model rotation tokens | `docs/12-orientation-pipeline.md` §7 |
+| `tables/` | The table crops of the orientation corpus: which model reads a table with merged cells and formulas better | `tables/README.md`, `tables/report.md` (ADR 361) |
 | `tools/` | Reusable eval drivers moved from the out-of-repo model-eval workdir | `tools/README.md` |
 
 ### What the stands established (the numbers behind the ADRs)
@@ -120,8 +123,14 @@ use larger corpora in the same layout (see `OCRtest/tools/README.md`).
   (so auto-turn is off by default), and 180° stays unread — projections are
   half-turn invariant.
 - **Memory calibration** (`docs/18-memory-estimate.md`): the estimator's
-  formula was calibrated against measured servers for all eight shipped
+  formula was calibrated against measured servers for all nine shipped
   models (`scripts/measure-memory.sh`, `scripts/memory-from-log.py`).
+- **Tables** (`OCRtest/tables/report.md`, ADR 361): on the eight Russian
+  tables of the orientation corpus Granite Vision 5.0 carried 85 % of the
+  expected cell texts against 91 % for PaddleOCR-VL-1.8, 90 % for MinerU and
+  78 % for GLM-OCR, and needed 36 minutes where MinerU needed 6.5 — the model
+  the app cannot yet route to is also the slowest of the four and not the
+  best.
 
 ### Running a stand
 

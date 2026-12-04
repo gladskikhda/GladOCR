@@ -73,7 +73,7 @@ exactly as before, and decision/layout are untouched.
 
 ## 2. Model → task matrix
 
-Eight profiles ship in `resources/profiles/models/`; cut profiles live in
+Nine profiles ship in `resources/profiles/models/`; cut profiles live in
 `archive/models/profiles/` (ADR 251). Exactly one profile per task carries
 `"default": true` — it feeds auto-selection (ADR 169).
 
@@ -81,6 +81,7 @@ Eight profiles ship in `resources/profiles/models/`; cut profiles live in
 |---|---|---|
 | `mineru.json` | layout, blockRecognition | layout, blockRecognition |
 | `glm-ocr.json` | blockRecognition | — |
+| `paddleocr-vl-1.8.json` | blockRecognition | — |
 | `minicpm-jev.json` | decision | decision |
 | `qwen3.5-4b.json` | fix | fix |
 | `qwen3.5-9b.json` | fix | — |
@@ -254,6 +255,15 @@ threshold of ADR 184 was measured on body text.
 
 - The canonical LaTeX form is computed at recognition time and carried by the
   block — panel, export, checker and fixer see the same bytes.
+- A table comes from the recognition model in one of two forms: the OTSL of
+  PaddleOCR-VL-1.8 and MinerU (six tags — `<fcel>` a cell with text, `<ecel>`
+  an empty cell, `<nl>` the end of a row, `<lcel>`/`<ucel>`/`<xcel>` the slots
+  merged with the left, the upper or both neighbours) or the HTML of the
+  models that answer with one. The OTSL becomes a grid: every slot takes one
+  column, the grid's width is the number of slots in the widest row, and the
+  cell above a covered slot is the one at that column (ADR 363). A merge is a
+  span in the HTML mode and an empty cell in the Markdown mode, which has no
+  span. The cell text is the model's own bytes.
 - The canonical form is a formula the renderer can draw: the equation number
   the models write after the formula becomes a `\tag`, the math wrapper
   («$…$», «\(…\)», «\[…\]») is carrier markup, and the fill commands
@@ -408,6 +418,7 @@ remedy → decision of the corrected); see `docs/11-auto-pipeline.md`.
 | Models window, install queue | `src/runtime/ModelInstaller.{h,cpp}`, `src/runtime/ModelQuantModel.cpp`, `src/runtime/ModelInstallTransaction.cpp` |
 | Block state, transitions | `src/core/OcrResult.h`, `src/core/BoxTransitions.{h,cpp}` |
 | Formula canonical form / syntax | `src/core/LatexText.{h,cpp}` |
+| The OTSL grid reader | `src/parsers/OtslTable.{h,cpp}` (ADR 363) |
 | Crop preprocessing (glyph, token budget) | `src/models/CropScaling.{h,cpp}` |
 | Fix + read clients | `src/app/FixController.{h,cpp}`, `src/models/FixModel.cpp` |
 | Decision client | `src/app/DecisionController.{h,cpp}`, `src/models/DecisionModel.cpp` |

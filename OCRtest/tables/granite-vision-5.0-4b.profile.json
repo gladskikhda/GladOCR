@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "id": "granite-vision-5.0-4b",
+  "title": "Granite Vision 5.0 4B",
+  "license": "https://huggingface.co/ibm-granite/granite-vision-5.0-4b",
+  "minBuild": "b9536",
+  "runtimeNote": "A table model: its own task is the extraction of data from tables (HTML/OTSL). The transcription of plain text is not its trained task — the text blocks are better served by a dedicated OCR model.",
+  "files": {
+    "repo": "ibm-granite/granite-vision-5.0-4b-GGUF",
+    "revision": "",
+    "quants": [
+      {
+        "id": "q4_k_m",
+        "file": "granite-vision-5.0-4b-Q4_K_M.gguf",
+        "sha256": "",
+        "sizeBytes": 2099508800
+      },
+      {
+        "id": "q5_k_m",
+        "file": "granite-vision-5.0-4b-Q5_K_M.gguf",
+        "sha256": "",
+        "sizeBytes": 2437019200
+      },
+      {
+        "id": "q6_k",
+        "file": "granite-vision-5.0-4b-Q6_K.gguf",
+        "sha256": "",
+        "sizeBytes": 2795624000
+      },
+      {
+        "id": "q8_0",
+        "file": "granite-vision-5.0-4b-Q8_0.gguf",
+        "sha256": "",
+        "sizeBytes": 3619698240
+      },
+      {
+        "id": "bf16",
+        "file": "granite-vision-5.0-4b-bf16.gguf",
+        "sha256": "",
+        "sizeBytes": 6809663040
+      }
+    ],
+    "mmproj": {
+      "sizeBytes": 1164118464,
+      "id": "bf16",
+      "file": "mmproj-model-bf16.gguf",
+      "sha256": "",
+      "_note": "Mandatory: without the projector the model sees no image."
+    }
+  },
+  "memory": {
+    "nLayer": 40,
+    "nKvLayers": 40,
+    "nHead": 40,
+    "nKvHead": 8,
+    "headDim": 64,
+    "nEmbd": 2560,
+    "nFf": 8192,
+    "kvBytesPerToken": 81920,
+    "workingSetBytesPerToken": 430121,
+    "workingSetContextBytes": 2,
+    "visionTokens": 576,
+    "visionBufferBytes": 1221627372,
+    "_note": "Measured with scripts/measure-memory.sh (llama.cpp b12966, the app's flags, ctx 16384). The vision term is llama.cpp's own worst case for the mmproj: the model tiles the image into 384x384 squares (576 tokens each, patch 16), so the token budget of a crop depends on its size — the app's crop policy has to pin it when the model lands."
+  },
+  "roles": {
+    "blockRecognition": {
+      "alias": "gladocr-blockrecognition",
+      "parser": "raw",
+      "maxOutput": 8192,
+      "blockPrompts": {
+        "text": "Transcribe the text of this image.",
+        "title": "Transcribe the text of this image.",
+        "doc_title": "Transcribe the text of this image.",
+        "paragraph_title": "Transcribe the text of this image.",
+        "list": "Transcribe the text of this image.",
+        "list_item": "Transcribe the text of this image.",
+        "index": "Transcribe the text of this image.",
+        "formula_number": "Transcribe the text of this image.",
+        "caption": "Transcribe the text of this image.",
+        "table": "<tables_html>",
+        "table_caption": "Transcribe the text of this image.",
+        "image_caption": "Transcribe the text of this image.",
+        "table_footnote": "Transcribe the text of this image.",
+        "figure_footnote": "Transcribe the text of this image.",
+        "equation": "Transcribe the text of this image.",
+        "formula": "Transcribe the text of this image.",
+        "equation_block": "Transcribe the text of this image.",
+        "code": "Transcribe the text of this image.",
+        "code_caption": "Transcribe the text of this image.",
+        "algorithm": "Transcribe the text of this image.",
+        "abstract": "Transcribe the text of this image.",
+        "ref_text": "Transcribe the text of this image.",
+        "reference": "Transcribe the text of this image.",
+        "header": "Transcribe the text of this image.",
+        "footer": "Transcribe the text of this image.",
+        "page_number": "Transcribe the text of this image.",
+        "page_footnote": "Transcribe the text of this image.",
+        "seal": "Transcribe the text of this image.",
+        "aside_text": "Transcribe the text of this image.",
+        "phonetic": "Transcribe the text of this image.",
+        "unknown": "Transcribe the text of this image.",
+        "image_footnote": "Transcribe the text of this image."
+      },
+      "launch": [
+        {
+          "order": 1,
+          "name": "jinja",
+          "description": "Use the model's own chat template: the table task tag (<tables_html>) is expanded by it, and the built-in template would send the tag as plain text."
+        }
+      ],
+      "request": [
+        {
+          "order": 1,
+          "name": "temperature",
+          "value": 0.0,
+          "description": "Sampling randomness; 0 = deterministic greedy decoding."
+        },
+        {
+          "order": 2,
+          "name": "repeat_penalty",
+          "value": 1.0,
+          "description": "Penalty for repeating tokens; 1.0 disables it."
+        },
+        {
+          "order": 3,
+          "name": "presence_penalty",
+          "value": 0.0,
+          "description": "Penalty for tokens already present in the prompt; 0 disables it."
+        },
+        {
+          "order": 4,
+          "name": "frequency_penalty",
+          "value": 0.0,
+          "description": "Penalty proportional to token frequency; 0 disables it."
+        },
+        {
+          "order": 5,
+          "name": "stream",
+          "value": false,
+          "description": "Stream tokens as they arrive; false gives the parser one complete response."
+        },
+        {
+          "order": 6,
+          "name": "cache_prompt",
+          "value": true,
+          "description": "Cache the prompt (image embeddings) between blocks."
+        }
+      ]
+    }
+  }
+}

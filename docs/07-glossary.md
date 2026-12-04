@@ -1112,6 +1112,88 @@ appendix at the end of this file.
   in `VisionChatModel::stripControlTokens` — a closed block is dropped whole,
   an unterminated one takes the rest of the reply (there is no answer behind
   it). See `docs/10-external-runtime.md`.
+- **360.** PaddleOCR-VL-1.8 returns to the catalog as a **blockRecognition**
+  model (`resources/profiles/models/paddleocr-vl-1.8.json`; the role's
+  default stays MinerU, ADR 252). The architecture is the 1.6 one — the GGUF
+  headers of 1.8 carry the shape of 1.6 (18 layers, 16 heads / 2 KV heads,
+  head dim 128, embedding 1024, feed-forward 3072), and the projector of 1.8
+  names the 1.6 model as its base — so the archived 1.6 profile (ADR 255) is
+  the same profile with two new file names. What 1.8 adds over 1.6 is
+  accuracy on the card's own numbers: faithful transcription on CHAOS-Bench
+  10.73 → 31.41 (hallucination 83.71 → 63.32), rare Chinese characters
+  47.92 → 98.91, CMLOCRBench 0.582 → 0.868, tables +1.80 TEDS. The
+  faithfulness number is what matters here: the decision task compares the
+  OCR's text with the image, and a model that invents less produces fewer
+  false mismatches. The profile carries the six trained prompts of the card
+  (`OCR:`, `Table Recognition:`, `Formula Recognition:`, `Seal Recognition:`
+  — the chart and the spotting prompts have no task to land on), `minBuild`
+  b8200, BF16 (the only quant the official repository ships) and a mandatory
+  mmproj. The table stand measured it first of the four models on the eight
+  Russian tables of the orientation corpus: 91 % of the expected cell texts
+  against 90 % for MinerU, 85 % for Granite Vision 5.0 and 78 % for GLM-OCR
+  (`OCRtest/tables/report.md`, ADR 361). Manual:
+  `docs/20-model-paddleocr-vl-1.8.md`.
+- **361.** Granite Vision 5.0 4B is **not** in the catalog yet: the app runs
+  one model per task, and the model's strength is tables and charts — the
+  part the app cannot yet route to a separate model. Adding it as a
+  blockRecognition model would take the whole role away from MinerU and
+  GLM-OCR, whose strength is the text blocks; adding it as a table-only
+  model needs the missing mechanism «block kind → its own model». What ships
+  instead is the groundwork: the manual (`docs/21-model-granite-vision.md`),
+  the draft profile kept out of the catalog
+  (`OCRtest/tables/granite-vision-5.0-4b.profile.json`) and the measured
+  table stand (`OCRtest/tables/`, the report in `OCRtest/tables/report.md`).
+  The stand's verdict is against the model: on eight Russian tables it
+  carried 85 % of the expected cell texts against 91 % for PaddleOCR-VL-1.8
+  and 90 % for MinerU, and it needed 36 minutes where MinerU needed 6.5 — so
+  the missing routing mechanism is not the only thing the model would have
+  to earn, it would have to be better on a corpus that does not show it.
+  The facts that matter for the day it lands: llama.cpp learned the
+  architecture in PR #23545 («model: Granite4 Vision», 2026-06-05, build
+  b9536); the task tags (`<tables_html>`, `<tables_otsl>`) are expanded by
+  the chat template, so **`--jinja` is mandatory** — without it the server
+  answers `undefined`; the HTML table output is the format the app can
+  read (the OTSL one is not: the app's reader knows `<fcel>` without the
+  slash, Granite emits `<fcel/>`); and the card documents the multilingual
+  coverage as charts in 12 languages and tables in Chinese and Japanese, so
+  the Russian tables of the stand are the model's weak spot.
+- **362.** Granite Docling V2 2B is **not** supported: llama.cpp has no
+  architecture for it (the feature request #33596 and its PR #33607 of
+  2026-12-03 are open, the branch is not deployed), the model has no
+  official GGUF, its output is a DocLang document that the app would have to
+  parse with a parser of its own, and its full-page pipeline needs an
+  external endpoint (vLLM) rather than the managed local runtime. The
+  alternative for the same job — a full-page converter — stays out of the
+  app anyway: the layout task is MinerU's (ADR 252) and the single-pass
+  page recognition task was cut (ADR 252).
+- **363.** The table output is repaired in two places, and the document stays
+  raw in between. Three defects of the app made a table that PaddleOCR-VL-1.8
+  read perfectly come out wrong: the OTSL reader did not know `<ecel>`, the
+  empty cell of OTSL-v1.0, so the token stayed in the text and the row lost
+  the slots it had; the HTML branch found the cell above a covered slot by
+  the count of the closed cells and not by the column of the slot, so the
+  rowspan landed on the wrong cell and the rows after it slid left; and a
+  `<` inside a formula reached the HTML raw, where the parser read it as the
+  start of a tag and the tail of the formula was lost. The repair follows the
+  model of the upstream pipeline (PaddleX `uilts.py`): every slot of the
+  reply takes one column of the grid, `<lcel>` widens the cell on the left,
+  `<ucel>` is covered by the cell above *at that column*, and the grid's
+  width is the number of slots in the widest row. The escaping of the `<`
+  belongs to the browser renderer (`restoreMath` escapes the formula it puts
+  back into the HTML) and to nowhere else: Pandoc reads a math span verbatim,
+  so an escaped `&lt;` inside the document would reach the DOCX export, and
+  the candidate picture of the decision task is painted from the same raw
+  text. The escaping of the renderer leaves the entities alone — the cell of
+  an HTML table reaches the document already escaped, and a second escaping
+  would put `&amp;lt;` into the formula, which KaTeX cannot parse. The cell
+  text stays the model's own bytes — the app does not
+  de-hyphenate the scan. One consequence for the projects that already
+  exist: the canonical text of an OTSL table changes, so an old project
+  loses the wording the user had written by hand on a page with such a table
+  (the page is rebuilt from its blocks); a page without an OTSL table is
+  untouched. The fixture of the grid is the real reply of PaddleOCR-VL-1.8
+  to the table of the handbook (`tests/fixtures/otsl/`); the design is
+  `docs/superpowers/specs/2026-12-04-table-output-design.md`.
 
 ### Verification & fix
 

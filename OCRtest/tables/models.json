@@ -1,0 +1,36 @@
+[
+  {
+    "id": "granite-vision-5.0-4b",
+    "title": "Granite Vision 5.0 4B, Q4_K_M",
+    "model": "tmp/models/granite-vision-5.0-4b-Q4_K_M.gguf",
+    "mmproj": "tmp/models/mmproj-model-bf16.gguf",
+    "prompt": "<tables_html>",
+    "jinja": true,
+    "maxOutput": 8192
+  },
+  {
+    "id": "paddleocr-vl-1.8",
+    "title": "PaddleOCR-VL-1.8, bf16",
+    "model": "tmp/models/PaddleOCR-VL-1.8-GGUF.gguf",
+    "mmproj": "tmp/models/PaddleOCR-VL-1.8-GGUF-mmproj.gguf",
+    "prompt": "Table Recognition:",
+    "maxOutput": 8192
+  },
+  {
+    "id": "mineru",
+    "title": "MinerU2.5-Pro, Q8_0",
+    "model": "~/Library/Application Support/GladOCR/GladOCR/models/mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF/MinerU2.5-Pro-2605-1.2B.Q8_0.gguf",
+    "mmproj": "~/Library/Application Support/GladOCR/GladOCR/models/mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF/MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf",
+    "prompt": "\nTable Recognition:",
+    "special": true,
+    "maxOutput": 8192
+  },
+  {
+    "id": "glm-ocr",
+    "title": "GLM-OCR, Q8_0",
+    "model": "~/Library/Application Support/GladOCR/GladOCR/models/ggml-org__GLM-OCR-GGUF/GLM-OCR-Q8_0.gguf",
+    "mmproj": "~/Library/Application Support/GladOCR/GladOCR/models/ggml-org__GLM-OCR-GGUF/mmproj-GLM-OCR-Q8_0.gguf",
+    "prompt": "Table Recognition:",
+    "maxOutput": 8192
+  }
+]

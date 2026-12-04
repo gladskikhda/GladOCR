@@ -126,6 +126,8 @@ Everything is documented twice — English primary, `*.ru.md` mirror.
 | 16 | Qwen3.5-4B / 9B (the fix default) | fix | [16-model-qwen3.5.md](docs/16-model-qwen3.5.md) | [ru](docs/16-model-qwen3.5.ru.md) |
 | 17 | MiniCPM-OCR Jev (visual diff) | decision | [17-model-minicpm-jev.md](docs/17-model-minicpm-jev.md) | [ru](docs/17-model-minicpm-jev.ru.md) |
 | 18 | VRAM estimate: formula and calibration of all shipped models | — | [18-memory-estimate.md](docs/18-memory-estimate.md) | [ru](docs/18-memory-estimate.ru.md) |
+| 20 | PaddleOCR-VL-1.8 | blockRecognition | [20-model-paddleocr-vl-1.8.md](docs/20-model-paddleocr-vl-1.8.md) | [ru](docs/20-model-paddleocr-vl-1.8.ru.md) |
+| 21 | Granite Vision 5.0 4B (tables; not in the catalog yet) | blockRecognition (tables) | [21-model-granite-vision.md](docs/21-model-granite-vision.md) | [ru](docs/21-model-granite-vision.ru.md) |
 
 ### Archive
 
