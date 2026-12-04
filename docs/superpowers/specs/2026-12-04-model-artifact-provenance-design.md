@@ -122,7 +122,7 @@ re-conversion starts from.
 
 ## 5. Publication
 
-- **Repository**: `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF` on the Hub, one
+- **Repository**: `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF` on the Hub, one
   commit. The name mirrors the upstream packaging so the mapping is obvious.
   The id is one string in the profile — a different account changes one line.
 - **Files**: the five quants and the projector, ≈ 2.7 GB in total.
@@ -139,7 +139,7 @@ prefers the profile's digest over the repository's LFS oid, and
 
 ```json
 "files": {
-  "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+  "repo": "gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF",
   "revision": "<commit sha of the published artifacts>",
   "quants": [
     { "id": "q8_0", "file": "MinerU2.5-Pro-2605-1.2B.Q8_0.gguf",
@@ -168,7 +168,7 @@ plus a new block:
     "script": "scripts/convert-hf-gguf.py"
   },
   "published": {
-    "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+    "repo": "gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF",
     "revision": "<commit sha of the published artifacts>"
   }
 }

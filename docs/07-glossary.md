@@ -1201,7 +1201,7 @@ appendix at the end of this file.
   (`opendatalab/MinerU2.5-Pro-2605-1.2B`, Apache-2.0) ships no GGUF, so the
   project converts the weights with llama.cpp (`convert_hf_to_gguf.py` and
   `llama-quantize`, the tag recorded in the profile's `provenance`) and
-  publishes the result in `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF`. Every
+  publishes the result in `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF`. Every
   shipped profile pins the revision and the sha256 of every file it installs
   — the community-packaged models included: a profile that names no digest is
   checked against the digest the repository publishes, which proves the bytes

@@ -15,4 +15,4 @@ https://www.apache.org/licenses/LICENSE-2.0.
 
 The GGUF that the release installs for this model is the project's own
 conversion of those weights, produced with llama.cpp and published in
-gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF (ADR 364).
+gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF (ADR 364).

@@ -116,7 +116,7 @@ scripts/convert-hf-gguf.py opendatalab/MinerU2.5-Pro-2605-1.2B \
 
 ## 5. Публикация
 
-- **Репозиторий**: `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF` на Hub, один
+- **Репозиторий**: `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF` на Hub, один
   коммит. Имя повторяет упаковку upstream, чтобы соответствие читалось сразу.
   Идентификатор — одна строка в профиле; другой аккаунт меняет одну строку.
 - **Файлы**: пять квантов и проектор, ≈ 2,7 ГБ суммарно.
@@ -133,7 +133,7 @@ scripts/convert-hf-gguf.py opendatalab/MinerU2.5-Pro-2605-1.2B \
 
 ```json
 "files": {
-  "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+  "repo": "gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF",
   "revision": "<sha коммита опубликованных артефактов>",
   "quants": [
     { "id": "q8_0", "file": "MinerU2.5-Pro-2605-1.2B.Q8_0.gguf",
@@ -162,7 +162,7 @@ scripts/convert-hf-gguf.py opendatalab/MinerU2.5-Pro-2605-1.2B \
     "script": "scripts/convert-hf-gguf.py"
   },
   "published": {
-    "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+    "repo": "gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF",
     "revision": "<sha коммита опубликованных артефактов>"
   }
 }

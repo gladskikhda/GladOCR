@@ -517,7 +517,7 @@ stand's result is the project's own conversion of the vendor's weights,
 published under the project's control (ADR 364). The other artifact is the
 community's own packaging of the same weights.
 
-**the project's own conversion** — the repository `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF`,
+**the project's own conversion** — the repository `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF`,
 converted from `opendatalab/MinerU2.5-Pro-2605-1.2B` (Apache-2.0) with
 llama.cpp b8100.
 The source revision: `08aaea840498d49ce16247b6263196cf02814885`.
