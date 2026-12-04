@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include "core/LaunchProfile.h"
 #include "core/RequestProfile.h"
@@ -125,6 +126,23 @@ public:
         Module mtp;  // optional speculative-decoding draft module (DSpark / MTP)
     };
 
+    // Where an artifact comes from: the weights it was converted from, the
+    // tool that converted them and the repository that publishes the result.
+    // A profile without it says nothing about its artifact.
+    struct Provenance {
+        QString sourceRepo;
+        QString sourceRevision;
+        QString sourceLicense;
+        QString sourceWeightsSha256;
+        QString converterTool;
+        QString converterRef;
+        QString converterScript;
+        QString publishedRepo;
+        QString publishedRevision;
+
+        bool isEmpty() const { return sourceRepo.isEmpty() && publishedRepo.isEmpty(); }
+    };
+
     struct Profile {
         QString id;
         QString title;
@@ -138,6 +156,7 @@ public:
         bool externalOnly = false;
         Files files;
         Memory memory;
+        Provenance provenance;
         QHash<QString, Role> roles;
     };
 
@@ -207,6 +226,11 @@ public:
     static QString systemPromptFor(const QList<Profile> &profiles, const QString &modelId, const QString &role);
 
     static QString runtimeNoteFor(const QList<Profile> &profiles, const QString &modelId);
+
+    // The line the model list shows under the model's name: where the weights
+    // come from, under which license, and that the artifact is the project's
+    // own conversion. Empty when the profile says nothing about its origin.
+    static QString provenanceLine(const Profile &profile);
 
     static QList<RequestParameter> requestWithMaxOutput(const QList<Profile> &profiles, const QString &modelId, const QString &role);
 

@@ -1,5 +1,6 @@
 #include "core/ModelProfiles.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QHash>
@@ -10,6 +11,7 @@
 #include <QObject>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStringList>
 
 #include <algorithm>
 
@@ -232,6 +234,21 @@ ModelProfiles::Profile readProfile(const QJsonObject &root, QString &error)
     profile.files = readFiles(root, profile.id, error);
     if (!error.isEmpty())
         return profile;
+
+    const QJsonObject provenance = root.value(QStringLiteral("provenance")).toObject();
+    const QJsonObject source = provenance.value(QStringLiteral("source")).toObject();
+    const QJsonObject converter = provenance.value(QStringLiteral("converter")).toObject();
+    const QJsonObject published = provenance.value(QStringLiteral("published")).toObject();
+    profile.provenance.sourceRepo = source.value(QStringLiteral("repo")).toString();
+    profile.provenance.sourceRevision = source.value(QStringLiteral("revision")).toString();
+    profile.provenance.sourceLicense = source.value(QStringLiteral("license")).toString();
+    profile.provenance.sourceWeightsSha256 = source.value(QStringLiteral("weightsSha256")).toString();
+    profile.provenance.converterTool = converter.value(QStringLiteral("tool")).toString();
+    profile.provenance.converterRef = converter.value(QStringLiteral("ref")).toString();
+    profile.provenance.converterScript = converter.value(QStringLiteral("script")).toString();
+    profile.provenance.publishedRepo = published.value(QStringLiteral("repo")).toString();
+    profile.provenance.publishedRevision = published.value(QStringLiteral("revision")).toString();
+
     profile.memory = readMemory(root);
 
     const QJsonObject roles = root.value(QStringLiteral("roles")).toObject();
@@ -633,6 +650,22 @@ QString ModelProfiles::runtimeNoteFor(const QList<Profile> &profiles, const QStr
 {
     const Profile *profile = find(profiles, modelId);
     return profile ? profile->runtimeNote : QString();
+}
+
+QString ModelProfiles::provenanceLine(const Profile &profile)
+{
+    const Provenance &p = profile.provenance;
+    if (p.isEmpty())
+        return QString();
+
+    QStringList parts;
+    if (!p.sourceRepo.isEmpty()) {
+        parts << QStringLiteral("%1 (%2)").arg(p.sourceRepo, p.sourceLicense);
+    }
+    if (!p.converterTool.isEmpty()) {
+        parts << QCoreApplication::translate("ModelProfiles", "converted by the project: %1 %2").arg(p.converterTool, p.converterRef);
+    }
+    return parts.join(QStringLiteral(" · "));
 }
 
 QList<RequestParameter> ModelProfiles::requestWithMaxOutput(const QList<Profile> &profiles, const QString &modelId, const QString &role)

@@ -499,6 +499,55 @@ Item {
                     textRole: "title"
                     valueRole: "key"
 
+                    // Two lines per entry: the model's name and, under it,
+                    // where its artifact comes from. A model whose profile
+                    // says nothing about its origin shows the name alone.
+                    delegate: ItemDelegate {
+                        id: modelEntry
+
+                        required property int index
+                        required property var modelData
+
+                        font: Theme.button
+                        width: ListView.view.width
+                        implicitHeight: modelEntryContent.implicitHeight + Theme.spacingSmall * 2
+                        padding: 0
+                        leftPadding: Theme.spacing
+                        rightPadding: Theme.spacing
+
+                        highlighted: modelBox.highlightedIndex === index
+                        hoverEnabled: modelBox.hovered
+
+                        background: Rectangle {
+                            color: modelEntry.highlighted ? Theme.selected
+                                                          : (modelEntry.hovered ? Theme.surfaceSunken : "transparent")
+                        }
+
+                        contentItem: Column {
+                            id: modelEntryContent
+                            spacing: 0
+
+                            LLOLabel {
+                                width: parent.width
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                                font.pixelSize: Theme.bodySmallSize
+                                text: modelEntry.modelData.title
+                                color: Theme.textPrimary
+                            }
+                            LLOLabel {
+                                width: parent.width
+                                visible: modelEntry.modelData.provenance !== undefined
+                                         && modelEntry.modelData.provenance.length > 0
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                                font.pixelSize: Theme.footnoteSize
+                                text: modelEntry.modelData.provenance
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+
                     function sync() {
                         const entry = taskRow.entry
                         if (!entry)

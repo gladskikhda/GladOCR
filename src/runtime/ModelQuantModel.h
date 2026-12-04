@@ -39,6 +39,7 @@ public:
         QString subtitle;  ///< the Hugging Face repo, or the folder of a standalone model
         QString license;
         QString runtimeNote;
+        QString provenance;  ///< where the artifact comes from; empty when the profile says nothing
         bool profile = false;
         QList<Quant> quants;
         int selected = 0;
@@ -59,6 +60,7 @@ public:
         SelectedSizeRole,
         SelectedDownloadableRole,
         ActiveRole,
+        ProvenanceRole,
     };
     Q_ENUM(Roles)
 

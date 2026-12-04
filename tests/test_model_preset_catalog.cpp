@@ -38,6 +38,7 @@ private slots:
     void rolePromptsFallBackToTheSharedProfile();
     void requestProfilesCarryTheSharedRequests();
     void runtimeNoteReachesTheSettings();
+    void provenanceLineNamesTheSourceAndTheConverter();
     void mergeByUserPrecedence();
     void importToJsonRoundTrips();
     void saveThenReset();
@@ -821,6 +822,27 @@ void TestModelPresetCatalog::runtimeNoteReachesTheSettings()
     // downloads.
     QVERIFY(ModelProfiles::runtimeNoteFor(profiles, profiles.last().id).isEmpty());
     QVERIFY(ModelProfiles::runtimeNoteFor(profiles, QStringLiteral("some-guf")).isEmpty());
+}
+
+// The line under the model's name names the weights the artifact was made
+// from, their license and the tool that converted them. A profile that says
+// nothing about its origin shows no line at all.
+void TestModelPresetCatalog::provenanceLineNamesTheSourceAndTheConverter()
+{
+    ModelProfiles::Profile profile;
+    profile.provenance.sourceRepo = QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B");
+    profile.provenance.sourceLicense = QStringLiteral("Apache-2.0");
+    profile.provenance.converterTool = QStringLiteral("llama.cpp");
+    profile.provenance.converterRef = QStringLiteral("b4000");
+
+    const QString line = ModelProfiles::provenanceLine(profile);
+    QVERIFY(line.contains(QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B")));
+    QVERIFY(line.contains(QStringLiteral("Apache-2.0")));
+    QVERIFY(line.contains(QStringLiteral("llama.cpp")));
+    QVERIFY(line.contains(QStringLiteral("b4000")));
+
+    ModelProfiles::Profile bare;
+    QVERIFY(ModelProfiles::provenanceLine(bare).isEmpty());
 }
 
 void TestModelPresetCatalog::mergeByUserPrecedence()

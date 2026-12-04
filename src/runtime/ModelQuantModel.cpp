@@ -151,6 +151,7 @@ QHash<int, QByteArray> ModelQuantModel::roleNames() const
         {SelectedSizeRole, "selectedSize"},
         {SelectedDownloadableRole, "selectedDownloadable"},
         {ActiveRole, "active"},
+        {ProvenanceRole, "provenance"},
     };
 }
 
@@ -199,6 +200,8 @@ QVariant ModelQuantModel::data(const QModelIndex &index, int role) const
         }
         return false;
     }
+    case ProvenanceRole:
+        return row.provenance;
     }
     return {};
 }
@@ -264,6 +267,7 @@ QList<ModelQuantModel::Row> ModelQuantModel::buildRows() const
         row.subtitle = profile.files.repo;
         row.license = profile.license;
         row.runtimeNote = profile.runtimeNote;
+        row.provenance = ModelProfiles::provenanceLine(profile);
         row.profile = true;
 
         // The projector the model needs: the file on disk when it is
