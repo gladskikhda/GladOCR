@@ -657,26 +657,28 @@ def pin_profile(data, head, entries):
 
     for quant in files.get("quants", []):
         leaf = quant.get("file", "").split("/")[-1]
+        if quant.get("sha256"):
+            continue
         entry = by_leaf.get(leaf)
         if entry is None:
             missing.append(leaf)
             continue
-        if not quant.get("sha256"):
-            quant["sha256"] = entry["lfs"]["oid"]
-            changed = True
+        quant["sha256"] = entry["lfs"]["oid"]
+        changed = True
 
     for module in ("mmproj", "mtp"):
         block = files.get(module)
         if not block or not block.get("file"):
             continue
         leaf = block["file"].split("/")[-1]
+        if block.get("sha256"):
+            continue
         entry = by_leaf.get(leaf)
         if entry is None:
             missing.append(leaf)
             continue
-        if not block.get("sha256"):
-            block["sha256"] = entry["lfs"]["oid"]
-            changed = True
+        block["sha256"] = entry["lfs"]["oid"]
+        changed = True
 
     return changed, missing
 
@@ -725,7 +727,7 @@ if __name__ == "__main__":
 Run: `python3 -m unittest discover -s scripts/tests -v`
 Expected: PASS (7 tests: 4 from Task 1, 3 new).
 
-- [ ] **Step 5: Pin the eight other profiles**
+- [ ] **Step 5: Pin the profiles**
 
 ```sh
 scripts/pin-model-artifacts.py --check
@@ -737,7 +739,14 @@ Expected: the report of what is unpinned and no file written. Then:
 scripts/pin-model-artifacts.py
 ```
 
-Expected: every profile with files reports its repository and the head sha; no failures. The MinerU profile keeps its own pins (the script never overwrites a value that is already there).
+Expected: every profile with files reports its repository and the head sha; no failures.
+
+The MinerU profile is pinned here as well, against the repository it names today — the
+brief's own test (step 7) asks every shipped profile to pin its artifact, and a profile
+that names no digest is the one hole that test must close. Task 4 replaces the MinerU
+values with the project's own repository and the digests of the published artifact; the
+pin written here is the interim state, and it is already better than an unpinned
+profile: the artifact is frozen and verified.
 
 - [ ] **Step 6: Check the diff**
 
@@ -1211,7 +1220,7 @@ In `docs/19-testing.md`, the model-catalog section: the new slots of `test_model
 
 - [ ] **Step 4: Name the conversion tooling in the notices**
 
-In `THIRD_PARTY_NOTICES.md`, a section for the tooling behind the shipped artifact: llama.cpp (the converter and the quantizer, MIT) and the PyTorch/Transformers environment the conversion runs in (Apache-2.0). The notice names what the project used to produce the artifact, not what the app links against.
+In `THIRD_PARTY_NOTICES.md`, a section for the tooling behind the shipped artifact: llama.cpp (the converter and the quantizer, MIT), PyTorch (the conversion environment, BSD-3-Clause) and Transformers / huggingface_hub (Apache-2.0). The notice names what the project used to produce the artifact, not what the app links against.
 
 - [ ] **Step 5: Put the vendor's license next to the others**
 
