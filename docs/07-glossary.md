@@ -1166,6 +1166,31 @@ appendix at the end of this file.
   alternative for the same job — a full-page converter — stays out of the
   app anyway: the layout task is MinerU's (ADR 252) and the single-pass
   page recognition task was cut (ADR 252).
+- **363.** The table output is repaired in two places, and the document stays
+  raw in between. Three defects of the app made a table that PaddleOCR-VL-1.8
+  read perfectly come out wrong: the OTSL reader did not know `<ecel>`, the
+  empty cell of OTSL-v1.0, so the token stayed in the text and the row lost
+  the slots it had; the HTML branch found the cell above a covered slot by
+  the count of the closed cells and not by the column of the slot, so the
+  rowspan landed on the wrong cell and the rows after it slid left; and a
+  `<` inside a formula reached the HTML raw, where the parser read it as the
+  start of a tag and the tail of the formula was lost. The repair follows the
+  model of the upstream pipeline (PaddleX `uilts.py`): every slot of the
+  reply takes one column of the grid, `<lcel>` widens the cell on the left,
+  `<ucel>` is covered by the cell above *at that column*, and the grid's
+  width is the number of slots in the widest row. The escaping of the `<`
+  belongs to the browser renderer (`restoreMath` escapes the formula it puts
+  back into the HTML) and to nowhere else: Pandoc reads a math span verbatim,
+  so an escaped `&lt;` inside the document would reach the DOCX export, and
+  the candidate picture of the decision task is painted from the same raw
+  text. The cell text stays the model's own bytes — the app does not
+  de-hyphenate the scan. One consequence for the projects that already
+  exist: the canonical text of an OTSL table changes, so an old project
+  loses the wording the user had written by hand on a page with such a table
+  (the page is rebuilt from its blocks); a page without an OTSL table is
+  untouched. The fixture of the grid is the real reply of PaddleOCR-VL-1.8
+  to the table of the handbook (`tests/fixtures/otsl/`); the design is
+  `docs/superpowers/specs/2026-12-04-table-output-design.md`.
 
 ### Verification & fix
 

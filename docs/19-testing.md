@@ -75,7 +75,9 @@ Committed fixtures: `tests/fixtures/djvu/` (synthetic DjVu documents, with
 the generator), `tests/fixtures/exporter-preview/` (fake KaTeX bundle),
 `tests/fixtures/orientation-corpus/` (the OCR_TEST page renders consumed by
 `test_page_orientation` via `GLADOCR_CORPUS_RENDERS`; the test skips when
-absent). A test class that constructs `SettingsStore` must declare
+absent), `tests/fixtures/otsl/` (the reply of PaddleOCR-VL-1.8 to the table
+of the handbook, consumed by `test_det_parser` via `GLADOCR_OTSL_FIXTURE`;
+ADR 363). A test class that constructs `SettingsStore` must declare
 `TestSettingsIsolation` (see `AGENTS.md`) — the guard redirects QSettings
 to a temp profile.
 

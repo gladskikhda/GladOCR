@@ -77,7 +77,9 @@ Per-task рантайм (ADR 318) покрыт тремя новыми целя�
 `tests/fixtures/exporter-preview/` (фальшивый бандл KaTeX),
 `tests/fixtures/orientation-corpus/` (рендеры страниц OCR_TEST, которые
 потребляет `test_page_orientation` через `GLADOCR_CORPUS_RENDERS`; при их
-отсутствии тест пропускается). Тестовый класс, который конструирует
+отсутствии тест пропускается), `tests/fixtures/otsl/` (ответ PaddleOCR-VL-1.8
+на таблицу справочника, который потребляет `test_det_parser` через
+`GLADOCR_OTSL_FIXTURE`; ADR 363). Тестовый класс, который конструирует
 `SettingsStore`, должен объявить `TestSettingsIsolation` (см. `AGENTS.md`)
 — защитник перенаправляет QSettings во временный профиль.
 

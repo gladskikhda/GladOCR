@@ -226,6 +226,13 @@ replies are in `OCRtest/tables/report.md`; the manual that reads them is
   1.8 over 1.6 (PP-DocLayoutV4) therefore do not reach this app.
 - **One quant.** BF16 only — no smaller quant to step down to. The model is
   small enough that this rarely matters.
+- **The table output.** The model answers in OTSL, and the app reads it as a
+  grid (ADR 363): six tags, every slot takes one column, `<ucel>` is covered
+  by the cell above at that column. Three defects of the app used to spoil
+  the table — the unknown `<ecel>`, the covered slot that did not take its
+  column, and the `<` of a formula that reached the HTML raw — all three
+  are repaired; the reply of the model is the fixture of the test
+  (`tests/fixtures/otsl/`).
 - The chart and the spotting prompts are not wired (§4).
 
 ## 9. Links
