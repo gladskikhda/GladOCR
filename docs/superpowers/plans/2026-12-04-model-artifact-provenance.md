@@ -482,6 +482,44 @@ In `resources/profiles/models/mineru.json`, replace the `files` block with those
 
 Every quant of the profile carries its own entry — the five ids of the fragment (`q8_0`, `q6_k`, `q5_k_m`, `q4_k_m`, `q3_k_m`) with the file names, digests and sizes the fragment carries. The sizes are the ones **our** conversion produced; they may differ from the numbers the profile had before.
 
+The profile also carries the provenance of the artifact — the weights it was converted
+from, the converter and the repository that publishes the result:
+
+```json
+  "provenance": {
+    "source": {
+      "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "revision": "08aaea840498d49ce16247b6263196cf02814885",
+      "license": "Apache-2.0",
+      "weightsSha256": "abf8681ca63b8dec7b67de257af47b821f179442f72998d0696ae2ed9232a5f0"
+    },
+    "converter": {
+      "tool": "llama.cpp",
+      "ref": "<the tag that worked, Task 2>",
+      "script": "scripts/convert-hf-gguf.py"
+    },
+    "published": {
+      "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+      "revision": "<the commit sha of Task 3>"
+    }
+  },
+```
+
+The `published` block names the same repository and revision as `files` — the profile's
+artifact and its provenance must not drift apart. Extend the test of step 1 with the
+shipped profile:
+
+```cpp
+    QCOMPARE(profile->provenance.sourceRepo, QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B"));
+    QCOMPARE(profile->provenance.sourceRevision.size(), 40);
+    QCOMPARE(profile->provenance.sourceLicense, QStringLiteral("Apache-2.0"));
+    QCOMPARE(profile->provenance.sourceWeightsSha256.size(), 64);
+    QCOMPARE(profile->provenance.converterTool, QStringLiteral("llama.cpp"));
+    QVERIFY(!profile->provenance.converterRef.isEmpty());
+    QCOMPARE(profile->provenance.publishedRepo, profile->files.repo);
+    QCOMPARE(profile->provenance.publishedRevision, profile->files.revision);
+```
+
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `cmake --build build -j 8 --target test_model_preset_catalog && ctest --test-dir build -R test_model_preset_catalog --output-on-failure`
@@ -832,39 +870,34 @@ A user who picks a model should see where the file comes from: the vendor's weig
 Add the slot to `tests/test_model_preset_catalog.cpp`:
 
 ```cpp
-    void mineruCarriesItsProvenance();
+    void provenanceLineNamesTheSourceAndTheConverter();
 ```
 
 and the implementation:
 
 ```cpp
-void TestModelPresetCatalog::mineruCarriesItsProvenance()
+void TestModelPresetCatalog::provenanceLineNamesTheSourceAndTheConverter()
 {
-    const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn("mineru");
-    QVERIFY(profile);
-    QCOMPARE(profile->provenance.sourceRepo, QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B"));
-    QCOMPARE(profile->provenance.sourceRevision.size(), 40);
-    QCOMPARE(profile->provenance.sourceLicense, QStringLiteral("Apache-2.0"));
-    QCOMPARE(profile->provenance.sourceWeightsSha256.size(), 64);
-    QCOMPARE(profile->provenance.converterTool, QStringLiteral("llama.cpp"));
-    QVERIFY(!profile->provenance.converterRef.isEmpty());
-    QCOMPARE(profile->provenance.publishedRepo, profile->files.repo);
-    QCOMPARE(profile->provenance.publishedRevision, profile->files.revision);
+    ModelProfiles::Profile profile;
+    profile.provenance.sourceRepo = QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B");
+    profile.provenance.sourceLicense = QStringLiteral("Apache-2.0");
+    profile.provenance.converterTool = QStringLiteral("llama.cpp");
+    profile.provenance.converterRef = QStringLiteral("b4000");
 
-    const QString line = ModelProfiles::provenanceLine(*profile);
+    const QString line = ModelProfiles::provenanceLine(profile);
     QVERIFY(line.contains(QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B")));
     QVERIFY(line.contains(QStringLiteral("Apache-2.0")));
-}
+    QVERIFY(line.contains(QStringLiteral("llama.cpp")));
+    QVERIFY(line.contains(QStringLiteral("b4000")));
 
-void TestModelPresetCatalog::aProfileWithoutProvenanceHasNoLine()
-{
-    const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn("glm-ocr");
-    QVERIFY(profile);
-    QVERIFY(ModelProfiles::provenanceLine(*profile).isEmpty());
+    ModelProfiles::Profile bare;
+    QVERIFY(ModelProfiles::provenanceLine(bare).isEmpty());
 }
 ```
 
-and the two slot declarations.
+The shipped profile's own provenance block arrives with the artifact (Task 4): until the
+artifact is published, the profile names a repository the project did not convert, and a
+provenance block claiming otherwise would be a false statement in a release document.
 
 - [ ] **Step 2: Run the test to verify it fails**
 
@@ -954,29 +987,14 @@ QString ModelProfiles::provenanceLine(const Profile &profile)
 
 (`QCoreApplication::translate` needs `#include <QCoreApplication>`; `QStringList` needs `#include <QStringList>`.)
 
-- [ ] **Step 6: Write the provenance into the MinerU profile**
+- [ ] **Step 6: Leave the profile alone for now**
 
-Add to `resources/profiles/models/mineru.json`, next to `files`:
+The shipped profile's own `provenance` block arrives with the artifact: the block names
+the converter and the published repository, and neither exists until Task 2 and Task 3
+have run. Writing it now would put a claim about the project's own conversion into a
+profile that names a repository the project did not convert.
 
-```json
-  "provenance": {
-    "source": {
-      "repo": "opendatalab/MinerU2.5-Pro-2605-1.2B",
-      "revision": "08aaea840498d49ce16247b6263196cf02814885",
-      "license": "Apache-2.0",
-      "weightsSha256": "abf8681ca63b8dec7b67de257af47b821f179442f72998d0696ae2ed9232a5f0"
-    },
-    "converter": {
-      "tool": "llama.cpp",
-      "ref": "<the tag that worked, Task 2>",
-      "script": "scripts/convert-hf-gguf.py"
-    },
-    "published": {
-      "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
-      "revision": "<the commit sha of Task 3>"
-    }
-  },
-```
+Task 4 writes the block and the assertions that read it.
 
 - [ ] **Step 7: Run the test to verify it passes**
 
