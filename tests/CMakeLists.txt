@@ -236,6 +236,11 @@ qt_add_resources(test_det_parser "det_parser_labels_res"
         "${CMAKE_SOURCE_DIR}/resources/profiles/labels.json"
 )
 gladocr_add_profile_resources(test_det_parser)
+# The reply of PaddleOCR-VL-1.8 to the table of the handbook: the grid the
+# reader has to reproduce (ADR 363).
+target_compile_definitions(test_det_parser PRIVATE
+    GLADOCR_OTSL_FIXTURE="${CMAKE_SOURCE_DIR}/tests/fixtures/otsl/paddleocr-vl-1.8-boundary-layers.txt"
+)
 # --- Parsers ---
 add_test(NAME test_det_parser COMMAND test_det_parser)
 
