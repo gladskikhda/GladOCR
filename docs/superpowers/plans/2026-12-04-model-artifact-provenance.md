@@ -150,6 +150,16 @@ def produce(target, command):
             scratch.unlink()
 
 
+def discard_intermediates(out, name, supersedes_f16_projector):
+    """The intermediates of a failed run: they are no artifacts and must not be published."""
+    paths = [out / f"{name}-f16.gguf"]
+    if supersedes_f16_projector:
+        paths.append(out / mmproj_file_name(name))
+    for path in paths:
+        if path.exists():
+            path.unlink()
+
+
 def quantize(quantize_bin, model_f16, quants, out, name, separator="-"):
     files = []
     for quant in quants:
@@ -234,25 +244,29 @@ In `main()`, add the two options and wire them:
     if not requested:
         parser.error("--quants is empty: a run must produce at least one quant")
 
-    made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
-                   args.mmproj_quant)
-    quant_bin = ensure_quantize(llamacpp)
-    quants = quantize(quant_bin, made["model_f16"], requested, out, name,
-                      args.file_separator)
-    made["model_f16"].unlink()
+    try:
+        made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
+                       args.mmproj_quant)
+        quant_bin = ensure_quantize(llamacpp)
+        quants = quantize(quant_bin, made["model_f16"], requested, out, name,
+                          args.file_separator)
+        made["model_f16"].unlink()
 
-    mmproj = None
-    if "mmproj" in made:
-        mmproj = made["mmproj"]
-    elif "mmproj_f16" in made:
-        if args.mmproj_quant:
-            target = out / mmproj_file_name(name, args.mmproj_quant)
-            produce(target, lambda scratch: [str(quant_bin), str(made["mmproj_f16"]),
-                                             str(scratch), args.mmproj_quant.upper()])
-            made["mmproj_f16"].unlink()
-            mmproj = (args.mmproj_quant.lower(), target)
-        else:
-            mmproj = ("f16", made["mmproj_f16"])
+        mmproj = None
+        if "mmproj" in made:
+            mmproj = made["mmproj"]
+        elif "mmproj_f16" in made:
+            if args.mmproj_quant:
+                target = out / mmproj_file_name(name, args.mmproj_quant)
+                produce(target, lambda scratch: [str(quant_bin), str(made["mmproj_f16"]),
+                                                 str(scratch), args.mmproj_quant.upper()])
+                made["mmproj_f16"].unlink()
+                mmproj = (args.mmproj_quant.lower(), target)
+            else:
+                mmproj = ("f16", made["mmproj_f16"])
+    except (Exception, SystemExit):
+        discard_intermediates(out, name, bool(args.mmproj and args.mmproj_quant))
+        raise
 ```
 
 and the final print:
