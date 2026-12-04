@@ -671,17 +671,7 @@ def tree(repo, revision):
     return fetch(f"{API}/{repo}/tree/{revision}?recursive=true")
 
 
-def files_of_profile(data):
-    files = data.get("files", {})
-    names = [quant.get("file", "") for quant in files.get("quants", [])]
-    for module in ("mmproj", "mtp"):
-        name = files.get(module, {}).get("file", "")
-        if name:
-            names.append(name)
-    return [name for name in names if name]
-
-
-def pin_profile(data, head, entries):
+def pin_profile(data, revision, entries):
     files = data.get("files", {})
     by_leaf = {entry["path"].split("/")[-1]: entry for entry in entries
                if (entry.get("lfs") or {}).get("oid")}
@@ -689,7 +679,7 @@ def pin_profile(data, head, entries):
     missing = []
 
     if not files.get("revision"):
-        files["revision"] = head
+        files["revision"] = revision
         changed = True
 
     for quant in files.get("quants", []):
