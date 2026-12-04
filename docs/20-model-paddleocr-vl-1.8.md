@@ -214,8 +214,9 @@ The requirement that follows: **2.44 GiB** of VRAM for the BF16 quant
 The table stand (`OCRtest/tables/`) sent the eight Russian tables of the
 orientation corpus to the four recognition models with the app's own table
 prompt and scored the expected cell texts (137, read by hand).
-PaddleOCR-VL-1.8 carried **91 %** of them — the best of the four: MinerU
-90 %, Granite Vision 5.0 85 %, GLM-OCR 78 %. The per-table numbers and the
+PaddleOCR-VL-1.8 carried **95 %** of them — the best of the four: MinerU
+94 % (the project's own conversion and the community packaging alike),
+Granite Vision 5.0 88 %, GLM-OCR 79 %. The per-table numbers and the
 replies are in `OCRtest/tables/report.md`; the manual that reads them is
 `docs/21-model-granite-vision.md` (ADR 361).
 

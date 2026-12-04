@@ -227,22 +227,29 @@ sends each crop to the models of the app's catalog, so that the question
 
 | Model | thermo-functions | phase-equilibrium | boundary-layers | thermodynamic-values | indices | dimensionless-numbers | reaction-values | physical-constants | mean |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Granite Vision 5.0 4B, Q4_K_M | 75 % | 83 % | 69 % | 100 % | 90 % | 88 % | 85 % | 87 % | **85 %** |
-| PaddleOCR-VL-1.8, bf16 | 88 % | 87 % | 94 % | 100 % | 100 % | 84 % | 92 % | 87 % | **91 %** |
-| MinerU2.5-Pro, Q8_0 | 94 % | 87 % | 62 % | 92 % | 100 % | 92 % | 100 % | 93 % | **90 %** |
-| GLM-OCR, Q8_0 | 69 % | 80 % | 75 % | 83 % | 90 % | 84 % | 69 % | 73 % | **78 %** |
+| Granite Vision 5.0 4B, Q4_K_M | 88 % | 93 % | 69 % | 100 % | 90 % | 88 % | 92 % | 87 % | **88 %** |
+| PaddleOCR-VL-1.8, bf16 | 94 % | 93 % | 94 % | 100 % | 100 % | 84 % | 92 % | 100 % | **95 %** |
+| MinerU2.5-Pro, Q8_0 (the project's own conversion) | 94 % | 87 % | 94 % | 92 % | 100 % | 92 % | 100 % | 93 % | **94 %** |
+| MinerU2.5-Pro, Q8_0 (the community packaging) | 94 % | 87 % | 94 % | 92 % | 100 % | 92 % | 100 % | 93 % | **94 %** |
+| GLM-OCR, Q8_0 | 75 % | 80 % | 75 % | 83 % | 90 % | 84 % | 69 % | 73 % | **79 %** |
+
+The two MinerU rows are the same weights in two packagings — the project's
+own conversion and the community's (ADR 364); they answer alike on every
+crop.
 
 **Granite Vision does not win.** On this corpus it comes third — behind
-PaddleOCR-VL-1.8 (91 %) and MinerU (90 %), ahead of GLM-OCR (78 %) — and it is
+PaddleOCR-VL-1.8 (95 %) and MinerU (94 %), ahead of GLM-OCR (79 %) — and it is
 by far the slowest of the four: **36 minutes** for the eight tables against
-6.5 for MinerU and 5.5 for GLM-OCR (the CPU, eight threads, greedy decoding).
+6.5 for MinerU and 5.5 for GLM-OCR in the earlier session (the CPU, eight
+threads, greedy decoding; the stand caches the replies, so a run over the
+cache measures no time).
 
-The one table it wins is the easiest one — `thermodynamic-values`, plain text
-and symbols, 100 %, the same as PaddleOCR. Where the tables get hard it
-loses: `boundary-layers` (merged cells, a two-level header, heavy formulas)
-gives it 69 % and `thermo-functions` (derivatives as formulas) 75 %. The
-table it is best on is the table the app's own markup pass has no trouble
-with.
+It wins one table — `dimensionless-numbers`, a two-column table whose right
+column is nothing but formulas, 88 % against PaddleOCR's 84 % — and ties on
+three (`phase-equilibrium`, `thermodynamic-values`, `reaction-values`). Where
+the tables get hard it loses: `boundary-layers` (merged cells, a two-level
+header, heavy formulas) gives it 69 %, and `thermo-functions` (derivatives as
+formulas) 88 % against 94 %.
 
 The consequence for the catalog: a table-only Granite Vision would have to be
 **routed to and paid for — six times the time — to be worse than the models

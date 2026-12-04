@@ -136,11 +136,15 @@ use larger corpora in the same layout (see `OCRtest/tools/README.md`).
   formula was calibrated against measured servers for all nine shipped
   models (`scripts/measure-memory.sh`, `scripts/memory-from-log.py`).
 - **Tables** (`OCRtest/tables/report.md`, ADR 361): on the eight Russian
-  tables of the orientation corpus Granite Vision 5.0 carried 85 % of the
-  expected cell texts against 91 % for PaddleOCR-VL-1.8, 90 % for MinerU and
-  78 % for GLM-OCR, and needed 36 minutes where MinerU needed 6.5 — the model
-  the app cannot yet route to is also the slowest of the four and not the
-  best.
+  tables of the orientation corpus Granite Vision 5.0 carried 88 % of the
+  expected cell texts against 95 % for PaddleOCR-VL-1.8, 94 % for MinerU
+  (the project's own conversion and the community packaging alike) and
+  79 % for GLM-OCR — the stand's current numbers, the stand having run over
+  all five models in one session on the measuring machine, over the cached
+  replies — and it needed 36 minutes where MinerU needed 6.5 in the earlier
+  session (the stand caches the replies, so a run over the cache measures no
+  time): the model the app cannot yet route to is also the slowest of the
+  four and not the best.
 
 ### Running a stand
 
