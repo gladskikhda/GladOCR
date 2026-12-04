@@ -552,8 +552,7 @@ The other eight profiles pin nothing: the revision is empty and the digests are 
 **Interfaces:**
 - Consumes: the Hub API — `https://huggingface.co/api/models/{repo}` (the head sha) and `https://huggingface.co/api/models/{repo}/tree/{sha}?recursive=true` (the files and their LFS oids).
 - Produces:
-  - `pin_profile(data: dict, head: str, entries: list[dict]) -> tuple[bool, list[str]]` — fills the empty pins of one profile, returns whether it changed anything and the files the repository does not hold. The tree entries are the API's objects: `{"path": …, "size": …, "lfs": {"oid": …}}`.
-  - `files_of_profile(data: dict) -> list[str]` — the leaf names of the files the profile installs.
+  - `pin_profile(data: dict, revision: str, entries: list[dict]) -> tuple[bool, list[str]]` — fills the empty pins of one profile, returns whether it changed anything and the files the repository does not hold. The tree entries are the API's objects: `{"path": …, "size": …, "lfs": {"oid": …}}`. The revision is the one the profile names; the head is consulted only when the profile names none, so a digest can never belong to a commit the profile does not pin.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -743,7 +742,8 @@ def main():
         if not head:
             failures.append(f"{profile_id}: could not resolve the head of {repo}")
             continue
-        missing = pin_profile(data, head, tree(repo, head))[1]
+        revision = files.get("revision") or head
+        missing = pin_profile(data, revision, tree(repo, revision))[1]
         for name in missing:
             failures.append(f"{profile_id}: the repository holds no {name}")
 
@@ -1234,7 +1234,7 @@ The mirror `docs/13-model-mineru.ru.md` gets the same change in Russian.
 
 - [ ] **Step 3: Note the new test in the testing map**
 
-In `docs/19-testing.md`, the model-catalog section: the new slots of `test_model_preset_catalog` (`mineruPinsItsOwnArtifact`, `everyShippedProfilePinsItsArtifact`, `mineruCarriesItsProvenance`, `aProfileWithoutProvenanceHasNoLine`) join the list of what that target checks. The mirror gets the same.
+In `docs/19-testing.md`, the model-catalog section: the new slots of `test_model_preset_catalog` (`everyShippedProfilePinsItsArtifact`, `provenanceLineNamesTheSourceAndTheConverter`, `mineruPinsItsOwnArtifact`) join the list of what that target checks. The mirror gets the same.
 
 - [ ] **Step 4: Name the conversion tooling in the notices**
 
