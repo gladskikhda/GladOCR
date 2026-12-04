@@ -89,8 +89,10 @@ the cache. The layout replies are cached the same way, in `work/`.
 
 `layout-blocks.py` writes `artifact.md` — the artifact that was measured, its
 digests, the comparison with the community packaging and the block counts of
-the corpus pages. `run.py` appends that file to `report.md`, so the record
-survives every run of the stand.
+the corpus pages. The record is written only when the measurement is complete:
+a run that misses an artifact file or a page reply says what is missing and
+leaves the committed record untouched. `run.py` appends that file to
+`report.md`, so the record survives every run of the stand.
 
 The machine that measured the results had no usable GPU (Metal runs out of
 memory), so the stand ran on the CPU: `--device none --n-gpu-layers 0`. The
