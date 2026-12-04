@@ -1128,10 +1128,12 @@ appendix at the end of this file.
   (`OCR:`, `Table Recognition:`, `Formula Recognition:`, `Seal Recognition:`
   — the chart and the spotting prompts have no task to land on), `minBuild`
   b8200, BF16 (the only quant the official repository ships) and a mandatory
-  mmproj. The table stand measured it first of the four models on the eight
-  Russian tables of the orientation corpus: 91 % of the expected cell texts
-  against 90 % for MinerU, 85 % for Granite Vision 5.0 and 78 % for GLM-OCR
-  (`OCRtest/tables/report.md`, ADR 361). Manual:
+  mmproj. The table stand measured it on the eight Russian tables of the
+  orientation corpus — the current session's numbers, the stand having run
+  over all five models in one session on this machine: 95 % of the expected
+  cell texts against 94 % for MinerU (the project's own conversion and the
+  community packaging alike), 88 % for Granite Vision 5.0 and 79 % for
+  GLM-OCR (`OCRtest/tables/report.md`, ADR 361). Manual:
   `docs/20-model-paddleocr-vl-1.8.md`.
 - **361.** Granite Vision 5.0 4B is **not** in the catalog yet: the app runs
   one model per task, and the model's strength is tables and charts — the
@@ -1144,10 +1146,15 @@ appendix at the end of this file.
   (`OCRtest/tables/granite-vision-5.0-4b.profile.json`) and the measured
   table stand (`OCRtest/tables/`, the report in `OCRtest/tables/report.md`).
   The stand's verdict is against the model: on eight Russian tables it
-  carried 85 % of the expected cell texts against 91 % for PaddleOCR-VL-1.8
-  and 90 % for MinerU, and it needed 36 minutes where MinerU needed 6.5 — so
-  the missing routing mechanism is not the only thing the model would have
-  to earn, it would have to be better on a corpus that does not show it.
+  carried 88 % of the expected cell texts against 95 % for PaddleOCR-VL-1.8
+  and 94 % for MinerU (the project's own conversion and the community
+  packaging alike) — the current session's numbers, the stand having run over
+  all five models in one session on this machine, over the cached replies
+  (`OCRtest/tables/report.md`) — and it needed 36 minutes where MinerU needed
+  6.5 in the earlier session (the stand caches the replies, so a run over the
+  cache measures no time) — so the missing routing mechanism is not the only
+  thing the model would have to earn, it would have to be better on a corpus
+  that does not show it.
   The facts that matter for the day it lands: llama.cpp learned the
   architecture in PR #23545 («model: Granite4 Vision», 2026-06-05, build
   b9536); the task tags (`<tables_html>`, `<tables_otsl>`) are expanded by

@@ -29,25 +29,39 @@ layout pass runs `LayoutController` → `LayoutModel`, the block pass
 
 ## 2. Files and download
 
-Repository: `mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF` (a third-party GGUF
-packaging; the original weights are `opendatalab/MinerU2.5-Pro-2605-1.2B`).
-The profile declares `minBuild: b4000`.
+Repository: `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF` — the project's own
+conversion of the vendor's weights (`opendatalab/MinerU2.5-Pro-2605-1.2B`,
+Apache-2.0, revision `08aaea840498d49ce16247b6263196cf02814885`), pinned to
+the commit `b8c38720a740748af5f03dd60c7f5977c34f7817`. The converter is
+llama.cpp `b8100` (`scripts/convert-hf-gguf.py`); the profile declares
+`minBuild: b8100` — the artifact must not be installed into a runtime older
+than the converter that produced it.
 
 | file | size (profile `sizeBytes`) | purpose |
 | --- | --- | --- |
-| `MinerU2.5-Pro-2605-1.2B.Q8_0.gguf` | 531,066,976 (~531 MB) | the recommended quant |
-| `MinerU2.5-Pro-2605-1.2B.Q6_K.gguf` | 505,735,264 | alternative quant |
-| `MinerU2.5-Pro-2605-1.2B.Q5_K_M.gguf` | 420,084,832 | alternative quant |
-| `MinerU2.5-Pro-2605-1.2B.Q4_K_M.gguf` | 397,806,688 | alternative quant |
-| `MinerU2.5-Pro-2605-1.2B.Q3_K_M.gguf` | 355,465,312 | alternative quant |
-| `MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf` | 709,409,600 (~709 MB) | vision projector — **mandatory** |
+| `MinerU2.5-Pro-2605-1.2B.Q8_0.gguf` | 531,066,400 (~531 MB) | the recommended quant |
+| `MinerU2.5-Pro-2605-1.2B.Q6_K.gguf` | 505,734,688 | alternative quant |
+| `MinerU2.5-Pro-2605-1.2B.Q5_K_M.gguf` | 420,084,256 | alternative quant |
+| `MinerU2.5-Pro-2605-1.2B.Q4_K_M.gguf` | 397,806,112 | alternative quant |
+| `MinerU2.5-Pro-2605-1.2B.Q3_K_M.gguf` | 355,464,736 | alternative quant |
+| `MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf` | 709,409,504 (~709 MB) | vision projector — **mandatory** |
+
+The sha256 of every file is in the profile (`files.quants[].sha256`,
+`files.mmproj.sha256`) — the installer checks the download against it
+(ADR 272), so a changed file is refused instead of installed. The weights they
+were converted from carry the sha256
+`abf8681ca63b8dec7b67de257af47b821f179442f72998d0696ae2ed9232a5f0`
+(`model.safetensors`, 2 312 126 640 B).
 
 Without the mmproj the model sees no image (the profile's own note). The
 app installs the files via Settings → Models; on disk the repo lands as
-`<modelsDir>/mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF/…` — the `/` of the
+`<modelsDir>/gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF/…` — the `/` of the
 repo id becomes `__` (`ModelInstallTransaction::repoDirName`). The default
 models dir is `<AppData>/gladocr/GladOCR/models`
 (`QStandardPaths::AppDataLocation` + `models`).
+
+The conversion is reproducible: the same weights and the same converter tag
+give the same bytes (ADR 364).
 
 ## 3. Launching llama-server
 
@@ -66,8 +80,8 @@ Windows, CUDA (the `win-cuda` platform profile), layout role:
 
 ```bat
 llama-server.exe ^
-  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
-  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
+  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
+  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
   --alias gladocr-layout ^
   --host 127.0.0.1 --port 8081 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
@@ -241,7 +255,6 @@ as long as the table is, so it still takes the time it takes.
 - The reply markup is special vocabulary — any new consumer of the layout
   reply must bypass the service-token sanitizer (the `<|...|>`-stripping
   regex eats the data).
-- The GGUF repository is a third-party packaging (`mradermacher`).
 - **The MLX conversion of MinerU2.5 loses Cyrillic.** Measured on
   `mlx-community/MinerU2.5-2509-1.2B-bf16` served by omlx: the layout reply
   arrives transliterated (Latin look-alikes, letters spaced out), while the
@@ -252,7 +265,7 @@ as long as the table is, so it still takes the time it takes.
 
 ## 7. Links
 
-- GGUF: <https://huggingface.co/mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF>
+- GGUF: <https://huggingface.co/gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF>
 - Original weights: <https://huggingface.co/opendatalab/MinerU2.5-Pro-2605-1.2B>
 - Related manuals: `14-model-glm-ocr.md` (the other recognition model),
   `09-tasks-and-verification.md` (the four tasks and the pipeline),

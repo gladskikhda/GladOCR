@@ -34,26 +34,39 @@ Jev) и на `fix` тоже. В приложении проход разметк
 
 ## 2. Файлы и загрузка
 
-Репозиторий: `mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF` (сторонняя
-GGUF-упаковка; оригинальные веса — `opendatalab/MinerU2.5-Pro-2605-1.2B`).
-Профиль объявляет `minBuild: b4000`.
+Репозиторий: `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF` — собственная
+конверсия весов вендора (`opendatalab/MinerU2.5-Pro-2605-1.2B`, Apache-2.0,
+ревизия `08aaea840498d49ce16247b6263196cf02814885`), закреплённая на коммите
+`b8c38720a740748af5f03dd60c7f5977c34f7817`. Конвертер — llama.cpp `b8100`
+(`scripts/convert-hf-gguf.py`); профиль объявляет `minBuild: b8100` —
+артефакт нельзя ставить в рантайм старее конвертера, который его произвёл.
 
 | файл | размер (профильное `sizeBytes`) | назначение |
 | --- | --- | --- |
-| `MinerU2.5-Pro-2605-1.2B.Q8_0.gguf` | 531,066,976 (~531 МБ) | рекомендуемая квантизация |
-| `MinerU2.5-Pro-2605-1.2B.Q6_K.gguf` | 505,735,264 | альтернативная квантизация |
-| `MinerU2.5-Pro-2605-1.2B.Q5_K_M.gguf` | 420,084,832 | альтернативная квантизация |
-| `MinerU2.5-Pro-2605-1.2B.Q4_K_M.gguf` | 397,806,688 | альтернативная квантизация |
-| `MinerU2.5-Pro-2605-1.2B.Q3_K_M.gguf` | 355,465,312 | альтернативная квантизация |
-| `MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf` | 709,409,600 (~709 МБ) | vision-проектор — **обязателен** |
+| `MinerU2.5-Pro-2605-1.2B.Q8_0.gguf` | 531,066,400 (~531 МБ) | рекомендуемая квантизация |
+| `MinerU2.5-Pro-2605-1.2B.Q6_K.gguf` | 505,734,688 | альтернативная квантизация |
+| `MinerU2.5-Pro-2605-1.2B.Q5_K_M.gguf` | 420,084,256 | альтернативная квантизация |
+| `MinerU2.5-Pro-2605-1.2B.Q4_K_M.gguf` | 397,806,112 | альтернативная квантизация |
+| `MinerU2.5-Pro-2605-1.2B.Q3_K_M.gguf` | 355,464,736 | альтернативная квантизация |
+| `MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf` | 709,409,504 (~709 МБ) | vision-проектор — **обязателен** |
+
+sha256 каждого файла лежит в профиле (`files.quants[].sha256`,
+`files.mmproj.sha256`) — установщик сверяет загрузку по нему (ADR 272),
+так что изменённый файл отвергается, а не ставится. У весов, из которых
+их сконвертировали, sha256
+`abf8681ca63b8dec7b67de257af47b821f179442f72998d0696ae2ed9232a5f0`
+(`model.safetensors`, 2 312 126 640 B).
 
 Без mmproj модель не видит картинку (примечание самого профиля). Файлы
 ставятся приложением через Настройки → Модели; на диске репозиторий
-ложится как `<modelsDir>/mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF/…` —
+ложится как `<modelsDir>/gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF/…` —
 `/` в id репозитория превращается в `__`
 (`ModelInstallTransaction::repoDirName`). Каталог моделей по умолчанию —
 `<AppData>/gladocr/GladOCR/models` (`QStandardPaths::AppDataLocation` +
 `models`).
+
+Конверсия воспроизводима: те же веса и тот же тег конвертера дают те же
+байты (ADR 364).
 
 ## 3. Запуск llama-server
 
@@ -73,8 +86,8 @@ Windows, CUDA (платформенный профиль `win-cuda`), роль l
 
 ```bat
 llama-server.exe ^
-  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
-  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
+  --model "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.Q8_0.gguf" ^
+  --mmproj "C:\Users\me\AppData\Roaming\gladocr\GladOCR\models\gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF\MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf" ^
   --alias gladocr-layout ^
   --host 127.0.0.1 --port 8081 ^
   --parallel 1 --cache-reuse 0 --no-context-shift --no-warmup --verbosity 3 ^
@@ -251,7 +264,6 @@ prompt вместе с площадью кропа (патч 14, слияние 
 - Разметка ответа — служебный словарь: любой новый потребитель
   layout-ответа обязан обходить санитайзер сервис-токенов (регэксп,
   вырезающий `<|...|>`, съедает данные).
-- GGUF-репозиторий — сторонняя упаковка (`mradermacher`).
 - **MLX-конверсия MinerU2.5 теряет кириллицу.** Замерено на
   `mlx-community/MinerU2.5-2509-1.2B-bf16` под omlx: layout-ответ приходит
   транслитом (латинские двойники, буквы через пробел), тогда как та же
@@ -262,7 +274,7 @@ prompt вместе с площадью кропа (патч 14, слияние 
 
 ## 7. Ссылки
 
-- GGUF: <https://huggingface.co/mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF>
+- GGUF: <https://huggingface.co/gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF>
 - Оригинальные веса:
   <https://huggingface.co/opendatalab/MinerU2.5-Pro-2605-1.2B>
 - Смежные руководства: `14-model-glm-ocr.md` (вторая модель
