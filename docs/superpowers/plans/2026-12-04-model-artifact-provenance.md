@@ -23,7 +23,7 @@
 - **C++ comments**: only where the code cannot be understood from the surrounding context — never a restatement of the code (AGENTS.md rule 7).
 - **QML**: sizes come from `Theme.*`; no hardcoded font or icon sizes (AGENTS.md rule 6).
 - **Documents are bilingual**: the English file first, the `.ru.md` mirror second. The new ADR is **364**.
-- The model profiles are machine-rewritten from now on (Task 5): the rewrite uses `json.dumps(indent=2, ensure_ascii=False)` plus a trailing newline. It collapses single-element arrays onto one line — that formatting change is expected in the same diff as the pinned values.
+- The model profiles are machine-rewritten from now on (Task 5): the rewrite uses `json.dumps(indent=2, ensure_ascii=False)` plus a trailing newline. That formatting change is expected in the same diff as the pinned values: the arrays keep one element per line, indented — the element is not put on the array's line.
 
 ---
 
@@ -793,7 +793,7 @@ git diff --stat resources/profiles/models/
 git diff resources/profiles/models/
 ```
 
-Expected: the diff shows the `revision` and the `sha256` values, plus the single-element arrays collapsed onto one line (`"value": ["</CANDIDATE>"]`) — the machine-written format of the profiles. Nothing else may change.
+Expected: the diff shows the `revision` and the `sha256` values, plus the machine-written format of the profiles (one array element per line, indented). Nothing else may change.
 
 - [ ] **Step 7: Write the failing test for the whole catalog**
 
