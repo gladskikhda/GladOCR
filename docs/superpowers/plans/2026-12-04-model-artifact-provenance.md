@@ -171,6 +171,14 @@ def fragment(quants, mmproj=None):
     return json.dumps(doc, indent=2, ensure_ascii=False)
 ```
 
+Every artifact is written through a scratch file and renamed onto its
+published name only when the command succeeds: a failed step leaves no file
+under the published name and no partial file under any name, and the
+artifacts of an earlier successful run stay untouched. A failed run removes
+the intermediates it made — the f16 model and the f16 projector the run
+supersedes — so that a glob over the output directory publishes artifacts
+only.
+
 The projector is quantized by the **converter** (`--outtype q8_0`), not by
 `llama-quantize`: the vision patch-embedding tensor is 14×14 and llama.cpp's
 quantizer refuses it ("tensor cols 14 x 14 are not divisible by 32, required
@@ -222,6 +230,10 @@ In `main()`, add the two options and wire them:
 ```
 
 ```python
+    requested = [quant.strip() for quant in args.quants.split(",") if quant.strip()]
+    if not requested:
+        parser.error("--quants is empty: a run must produce at least one quant")
+
     made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
                    args.mmproj_quant)
     quant_bin = ensure_quantize(llamacpp)
