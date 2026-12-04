@@ -140,7 +140,7 @@ public:
         QString publishedRepo;
         QString publishedRevision;
 
-        bool isEmpty() const { return sourceRepo.isEmpty() && publishedRepo.isEmpty(); }
+        bool isEmpty() const { return sourceRepo.isEmpty() && converterTool.isEmpty(); }
     };
 
     struct Profile {

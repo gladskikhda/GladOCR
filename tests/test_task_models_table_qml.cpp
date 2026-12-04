@@ -39,22 +39,32 @@ void typeText(QQuickWindow *window, const QString &text)
 }
 
 // A stand-in for the models list: no rows, so every row of the table falls
-// back to "no model chosen".
+// back to "no model chosen" — unless a test gives the list its rows.
 class FakeQuantModel : public QAbstractListModel
 {
     Q_OBJECT
 
 public:
-    int rowCount(const QModelIndex &parent = QModelIndex()) const override { return parent.isValid() ? 0 : 0; }
+    int rowCount(const QModelIndex &parent = QModelIndex()) const override { return parent.isValid() ? 0 : m_rows.size(); }
 
     QVariant data(const QModelIndex &index, int role) const override
     {
-        Q_UNUSED(index)
-        Q_UNUSED(role)
+        if (!index.isValid() || index.row() >= m_rows.size())
+            return {};
+        const QVariantMap &row = m_rows.at(index.row());
+        if (role == Qt::UserRole + 1)
+            return row.value(QStringLiteral("key"));
+        if (role == Qt::UserRole + 2)
+            return row.value(QStringLiteral("title"));
+        if (role == Qt::UserRole + 3)
+            return row.value(QStringLiteral("provenance"));
         return {};
     }
 
-    QHash<int, QByteArray> roleNames() const override { return {{Qt::UserRole + 1, QByteArrayLiteral("key")}, {Qt::UserRole + 2, QByteArrayLiteral("title")}}; }
+    QHash<int, QByteArray> roleNames() const override
+    {
+        return {{Qt::UserRole + 1, QByteArrayLiteral("key")}, {Qt::UserRole + 2, QByteArrayLiteral("title")}, {Qt::UserRole + 3, QByteArrayLiteral("provenance")}};
+    }
 
     // The quantization rows of a model: the ids, the sizes and the memory
     // floors — the numbers behind a quantization, the reason the dropdown is
@@ -78,8 +88,19 @@ public:
 
     Q_INVOKABLE int rowIndexOf(const QString &key) const
     {
-        Q_UNUSED(key)
+        for (int i = 0; i < m_rows.size(); ++i) {
+            if (m_rows.at(i).value(QStringLiteral("key")).toString() == key)
+                return i;
+        }
         return -1;
+    }
+
+    // The models of the list: the dropdown of a task shows them.
+    void setRows(const QList<QVariantMap> &rows)
+    {
+        beginResetModel();
+        m_rows = rows;
+        endResetModel();
     }
 
     explicit FakeQuantModel(QObject *parent = nullptr) : QAbstractListModel(parent) {}
@@ -99,6 +120,8 @@ private:
         item.insert(QStringLiteral("downloadable"), true);
         return item;
     }
+
+    QList<QVariantMap> m_rows;
 };
 
 // A stand-in for the ModelInstaller singleton: the table only asks it for the
@@ -116,6 +139,10 @@ public:
     QObject *allModels() const { return m_models; }
     QObject *quantModels() const { return m_models; }
     QVariantList quants() const { return m_models->quants(); }
+
+    // The models of the list: a test that needs a model in the dropdown of a
+    // task gives the list its rows here.
+    void setModelRows(const QList<QVariantMap> &rows) { m_models->setRows(rows); }
 
 signals:
     void installedChanged();
@@ -255,6 +282,7 @@ private slots:
     void theCancelPathThrowsTheAliasAway();
     void theDraftRuntimeModesReachTheInstaller();
     void theClickOutsideTheGearReachesTheButtonBelow();
+    void theModelDropdownShowsTheProvenance();
 
 private:
     void registerModuleTypes();
@@ -1178,6 +1206,58 @@ void TestTaskModelsTableQml::theAliasOfOneTaskSurvivesTheGearOfAnotherTask()
     QVERIFY(QMetaObject::invokeMethod(table.get(), "saveTabs", Q_RETURN_ARG(QVariant, result)));
     QCOMPARE(m_settings->modelNameForRole(QStringLiteral("fix")), QStringLiteral("fix-alias"));
     QCOMPARE(m_settings->modelNameForRole(QStringLiteral("decision")), QStringLiteral("decision-alias"));
+}
+
+// The dropdown of a model shows where the artifact comes from under the
+// model's name — and nothing but the name where the profile says nothing
+// about the origin.
+void TestTaskModelsTableQml::theModelDropdownShowsTheProvenance()
+{
+    useManagedTasks();
+    m_modelInstaller->setModelRows({
+        QVariantMap{{QStringLiteral("key"), QStringLiteral("model-a")},
+                    {QStringLiteral("title"), QStringLiteral("MinerU")},
+                    {QStringLiteral("provenance"), QStringLiteral("opendatalab/MinerU2.5-Pro (Apache-2.0)")}},
+        QVariantMap{{QStringLiteral("key"), QStringLiteral("model-b")}, {QStringLiteral("title"), QStringLiteral("GLM-OCR")}, {QStringLiteral("provenance"), QString()}},
+    });
+
+    QQuickWindow window;
+    window.resize(1040, 600);
+    window.show();
+
+    QQuickItem *host = new QQuickItem(window.contentItem());
+    host->setSize(QSizeF(1040, 600));
+
+    const std::unique_ptr<QObject> table = loadTable(host);
+    QVERIFY2(table, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QTest::qWait(20);
+
+    QQuickItem *model = comboBox(table.get(), QStringLiteral("title"));
+    QVERIFY(model);
+    QObject *popup = model->property("popup").value<QObject *>();
+    QVERIFY(popup);
+    QVERIFY(QMetaObject::invokeMethod(popup, "open"));
+    QTest::qWait(50);
+
+    QQuickItem *list = qobject_cast<QQuickItem *>(popup->property("contentItem").value<QObject *>());
+    QVERIFY(list);
+    const QList<QQuickItem *> entries = itemsByType(list, QStringLiteral("ItemDelegate"));
+    QCOMPARE(entries.size(), 2);
+
+    // The model that names its origin shows the line under its name.
+    const QList<QQuickItem *> first = itemsByType(entries.at(0), QStringLiteral("LLOLabel"));
+    QCOMPARE(first.size(), 2);
+    QCOMPARE(first.at(0)->property("text").toString(), QStringLiteral("MinerU"));
+    QCOMPARE(first.at(1)->property("text").toString(), QStringLiteral("opendatalab/MinerU2.5-Pro (Apache-2.0)"));
+    QVERIFY(first.at(1)->property("visible").toBool());
+
+    // The one that says nothing about it shows its name alone.
+    const QList<QQuickItem *> second = itemsByType(entries.at(1), QStringLiteral("LLOLabel"));
+    QCOMPARE(second.size(), 2);
+    QCOMPARE(second.at(0)->property("text").toString(), QStringLiteral("GLM-OCR"));
+    QVERIFY(!second.at(1)->property("visible").toBool());
+
+    m_modelInstaller->setModelRows({});
 }
 
 int main(int argc, char *argv[])

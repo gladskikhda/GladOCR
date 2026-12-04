@@ -1,6 +1,5 @@
 #include "core/ModelProfiles.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QHash>
@@ -660,10 +659,10 @@ QString ModelProfiles::provenanceLine(const Profile &profile)
 
     QStringList parts;
     if (!p.sourceRepo.isEmpty()) {
-        parts << QStringLiteral("%1 (%2)").arg(p.sourceRepo, p.sourceLicense);
+        parts << (p.sourceLicense.isEmpty() ? p.sourceRepo : QStringLiteral("%1 (%2)").arg(p.sourceRepo, p.sourceLicense));
     }
     if (!p.converterTool.isEmpty()) {
-        parts << QCoreApplication::translate("ModelProfiles", "converted by the project: %1 %2").arg(p.converterTool, p.converterRef);
+        parts << QObject::tr("converted by the project: %1 %2").arg(p.converterTool, p.converterRef);
     }
     return parts.join(QStringLiteral(" · "));
 }

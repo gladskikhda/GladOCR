@@ -979,6 +979,7 @@ private slots:
         QCOMPARE(names.value(ModelQuantModel::KeyRole), QByteArray("key"));
         QCOMPARE(names.value(ModelQuantModel::ActiveRole), QByteArray("active"));
         QCOMPARE(names.value(ModelQuantModel::SelectedLabelRole), QByteArray("selectedLabel"));
+        QCOMPARE(names.value(ModelQuantModel::ProvenanceRole), QByteArray("provenance"));
 
         const int row = rowOfKey(models, QStringLiteral("org__repo"));
         QVERIFY(row >= 0);

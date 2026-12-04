@@ -508,42 +508,48 @@ Item {
                         required property int index
                         required property var modelData
 
-                        font: Theme.button
                         width: ListView.view.width
-                        implicitHeight: modelEntryContent.implicitHeight + Theme.spacingSmall * 2
-                        padding: 0
+                        implicitHeight: Math.max(Theme.controlHeight,
+                                                 modelEntryContent.implicitHeight + Theme.spacingSmall * 2)
+                        padding: Theme.spacingSmall
                         leftPadding: Theme.spacing
                         rightPadding: Theme.spacing
 
                         highlighted: modelBox.highlightedIndex === index
-                        hoverEnabled: modelBox.hovered
+                        hoverEnabled: modelBox.hoverEnabled
 
                         background: Rectangle {
                             color: modelEntry.highlighted ? Theme.selected
                                                           : (modelEntry.hovered ? Theme.surfaceSunken : "transparent")
                         }
 
-                        contentItem: Column {
-                            id: modelEntryContent
-                            spacing: 0
+                        contentItem: Item {
+                            implicitHeight: modelEntryContent.implicitHeight
 
-                            LLOLabel {
+                            Column {
+                                id: modelEntryContent
                                 width: parent.width
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
-                                font.pixelSize: Theme.bodySmallSize
-                                text: modelEntry.modelData.title
-                                color: Theme.textPrimary
-                            }
-                            LLOLabel {
-                                width: parent.width
-                                visible: modelEntry.modelData.provenance !== undefined
-                                         && modelEntry.modelData.provenance.length > 0
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
-                                font.pixelSize: Theme.footnoteSize
-                                text: modelEntry.modelData.provenance
-                                color: Theme.textMuted
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 0
+
+                                LLOLabel {
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                    wrapMode: Text.NoWrap
+                                    font.pixelSize: Theme.bodySmallSize
+                                    text: modelEntry.modelData.title
+                                    color: Theme.textPrimary
+                                }
+                                LLOLabel {
+                                    width: parent.width
+                                    visible: modelEntry.modelData.provenance !== undefined
+                                             && modelEntry.modelData.provenance.length > 0
+                                    elide: Text.ElideRight
+                                    wrapMode: Text.NoWrap
+                                    font.pixelSize: Theme.footnoteSize
+                                    text: modelEntry.modelData.provenance
+                                    color: Theme.textMuted
+                                }
                             }
                         }
                     }

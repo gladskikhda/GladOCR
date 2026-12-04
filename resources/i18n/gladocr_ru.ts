@@ -3175,6 +3175,11 @@
         <translation>Дублирующийся id профиля модели: %1</translation>
     </message>
     <message>
+        <location filename="../../src/core/ModelProfiles.cpp" line="665"/>
+        <source>converted by the project: %1 %2</source>
+        <translation>конвертировано проектом: %1 %2</translation>
+    </message>
+    <message>
         <location line="+292"/>
         <source>Maximum tokens the model may generate for one page.</source>
         <translation>Максимум токенов, которые модель может сгенерировать для одной страницы.</translation>
