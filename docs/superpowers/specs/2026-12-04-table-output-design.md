@@ -9,14 +9,17 @@
 ## 1. The finding
 
 The user's page is the table «Параметры пограничного слоя» of the handbook
-(стр. 117, Таблица 4). The app was asked to recognize it with
-PaddleOCR-VL-1.8 and drew it wrong — in the default Markdown mode (the
-setting «Хранить таблицы как HTML» was off) and in the HTML mode as well.
+(the user's own page: стр. 117, Таблица 4). The app was asked to recognize
+it with PaddleOCR-VL-1.8 and drew it wrong — in the default Markdown mode
+(the setting «Хранить таблицы как HTML» was off) and in the HTML mode as
+well.
 
 The model read the table right. Its reply to this table is the reply of the
-stand to the crop of the same page (`tests/fixtures/orientation-corpus/8_8_eq_table_insane.png`,
-the prompt `Table Recognition:`, the app's own request layer); it is recorded
-in `OCRtest/tables/report.md` (the table `boundary-layers`) and it is the
+stand to the crop of the same page
+(`tests/fixtures/orientation-corpus/8_8_eq_table_insane.png`, the prompt
+`Table Recognition:`, a request that mirrors the app's — the image part and
+the prompt part, no system message); it is recorded in
+`OCRtest/tables/report.md` (the table `boundary-layers`) and it is the
 fixture of this design
 (`tests/fixtures/otsl/paddleocr-vl-1.8-boundary-layers.txt`).
 
@@ -46,7 +49,7 @@ being closed (`htmlCol`), but a `<ucel>` slot does not advance it — while the
 slot does occupy a column of the grid. Two consequences, both visible in the
 fixture: the `<ucel>` of the header's second row is matched to the cell
 «Внутренний пристенный слой» (which spans two columns) instead of «Область
-логарифмического закона», so the rowspan lands on the wrong cell; and the
+логарифмне-ского закона», so the rowspan lands on the wrong cell; and the
 second row emits three `<td>`s where the grid has five columns, so the
 browser puts them into the last three columns and the table grows to six.
 This is the layout error of the HTML mode.
@@ -67,9 +70,11 @@ is not touched by this defect — the C++ escapes the cell text there
 The upstream pipeline has none of the three defects: PaddleX knows `<ecel>`
 and escapes the cell text when it builds the HTML. The structure the model
 wrote is the structure of the page: the same table read by another model as
-HTML (`OCRtest/tables/report.md`, the Granite Vision answer) carries the
-same spans — «Внутренний пристенный слой» over two columns, «Область
-логарифмического закона» over two rows.
+HTML (`OCRtest/tables/report.md`, the Granite Vision answer) carries the same
+two spans — «Внутренний пристенный слой» over two columns and «Область
+логарифмне-ского закона» over two rows (Granite merges «Внешний слой» with
+«Закон следа» into one cell, which PaddleOCR's tokens express as a cell of
+its own).
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -96,14 +101,16 @@ same spans — «Внутренний пристенный слой» over two c
   formulas — but the grid is the same: five slots in every row.)
 - The editor's renderer. `resources/editor/editor.html` does not load
   `preview.js`: lute escapes the text itself (`EscapeHTML` in
-  `renderInlineMath`) and `editor.js:78` draws the KaTeX on the text nodes.
+  `renderInlineMath`) and `editor.js:87` — the KaTeX call of
+  `refreshHtmlTableMath` (`:129`) — draws the math on the text nodes.
 
 **Anti-goals**
 
 - No heuristics that guess the model's structure (no "the row looks short, so
   probably ..."). The repair reads the tokens the model wrote.
-- No change of the default output format: the tables stay Markdown tables
-  unless the user switches the setting.
+- No repair of the model's own text: the cell is kept verbatim, the scan's
+  line-break hyphen included («логарифмне-ского» stays as the model wrote
+  it).
 
 ## 3. Constraints
 
@@ -167,10 +174,10 @@ every slot occupies exactly one column of the grid.
 
 - The vocabulary grows to the six tags: `containsOtslTable` and the token
   pattern in `formatOtslTable` learn `<ecel>`.
-- A slot that carries no cell of its own — `<ecel>`, `<lcel>`, `<ucel>`,
-  `<xcel>` — takes no text; the text that follows it before the next token
-  is dropped, as upstream does. (The app already drops it after a merge
-  slot; the empty cell joins them.)
+- A slot that carries no text of its own — the empty cell `<ecel>` and the
+  merge slots `<lcel>`, `<ucel>`, `<xcel>` — takes none; the text that
+  follows it before the next token is dropped, as upstream does. (The app
+  already drops it after a merge slot; the empty cell joins them.)
 - **The grid width is the number of slots in the widest row.** Every row is
   padded to it: the Markdown branch writes the empty cells, the HTML branch
   lets the browser pad the row's end — the same columns either way. A row
@@ -191,9 +198,12 @@ every slot occupies exactly one column of the grid.
 For the fixture the HTML of the header becomes:
 
 ```html
-<tr><th rowspan="2">Параметры пограничного слоя</th><th colspan="2">Внутренний пристенный слой</th><th rowspan="2">Область логарифмического закона (закона стенки)</th><th>Внешний слой</th></tr>
+<tr><th rowspan="2">Параметры пограничного слоя</th><th colspan="2">Внутренний пристенный слой</th><th rowspan="2">Область логарифмне-ского закона (закона стенки)</th><th>Внешний слой</th></tr>
 <tr><td>Вязкий подслой</td><td>Переходный слой</td><td>Закон следа</td></tr>
 ```
+
+The third cell carries the scan's line-break hyphen: the app does not
+de-hyphenate, the cell text is the model's own bytes.
 
 ### 5.2 The renderer (JS)
 
@@ -215,7 +225,8 @@ For the fixture the HTML of the header becomes:
   (`image` and `chart` are placeholders and never do).
 - The visual budget: llama.cpp applies the model's own smart resize — 1253
   visual tokens for the 2040×1620 crop of the user's table, and the model
-  read that table without a loss. The budget is not the bottleneck; it is
+  read that table without a loss (the stand's crop of the same table, 916×682,
+  was read without a loss too). The budget is not the bottleneck; it is
   recorded as a measured fact, not changed.
 - The fallback writer of the HTML export: when the WebEngine render fails,
   `Exporter::buildHtml` writes the Markdown source into a `<pre>` — the
@@ -227,7 +238,7 @@ For the fixture the HTML of the header becomes:
 
 The canonical text of a table block changes — the grid is right now, so the
 document of an old project holds the wrong table. When such a project is
-opened, `migrateLegacyProjectText` (`src/app/AppController.cpp:2366`) looks
+opened, `migrateLegacyProjectText` (`src/app/AppController.cpp:2367`) looks
 for the new canonical fragments in the stored page text, does not find them
 and gives the page up; the page text is rebuilt from the blocks
 (`refreshPageDocument`). The recognition result, the boxes and the models
@@ -244,7 +255,7 @@ visible consequence of the change.
     «Распределение температуры» row are empty, and the row does not shift
     the rows below it;
   - the covered slot: the `<ucel>` of the header's second row gives its
-    `rowspan` to «Область логарифмического закона» and not to the cell on
+    `rowspan` to «Область логарифмне-ского закона» and not to the cell on
     the left; the second row keeps the columns of the grid;
   - a formula with a `<` stays raw in the Markdown — the document is
     faithful, and the escaping belongs to the renderer;
@@ -290,9 +301,10 @@ Acceptance:
    «Распределение температуры» row are empty, and the row does not shift
    the rows below it.
 2. The HTML of the fixture's header is the one written above: the rowspan on
-   «Область логарифмического закона», the colspan of two on «Внутренний
-   пристенный слой», and a second row of three cells in the columns 2, 3
-   and 5.
+   the third cell («Область логарифмне-ского закона (закона стенки)», the
+   model's own bytes), the colspan of two on the second cell («Внутренний
+   пристенный слой»), and a second row of three cells in the columns 2, 3
+   and 5 — the first and the fourth are covered by the rowspan.
 3. The Markdown of the fixture keeps the formulas whole (a raw `<`).
 4. `restoreMath` escapes `&`, `<` and `>`; the formula reaches KaTeX as
    text, in the preview and in the painted candidate.
