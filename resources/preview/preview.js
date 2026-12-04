@@ -10,7 +10,12 @@ function protectMath(md) {
 }
 
 function restoreMath(html, store) {
-  return html.replace(/\uE000MATH(\d+)\uE001/g, function(_, i) { return store[+i]; });
+  // The formula goes back into the HTML after the sanitizer: a raw «<» in it
+  // would be read as the start of a tag and the tail of the formula would be
+  // lost. The characters stay text — KaTeX reads them back from the DOM.
+  return html.replace(/\uE000MATH(\d+)\uE001/g, function(_, i) {
+    return store[+i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  });
 }
 
 window.render = function (md, opts) {

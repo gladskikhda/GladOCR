@@ -35,6 +35,7 @@ private slots:
     void rendersTheMarkdownStructure();
     void theDarkThemeFollowsTheApp();
     void theWrapperPushesTheMarkdownAndTheTheme();
+    void keepsAFormulaWithALessSignWhole();
 
 private:
     void spinUntil(const std::function<bool()> &done, int timeoutMs = 60000);
@@ -108,6 +109,22 @@ void TestPreviewPage::rendersTheMarkdownStructure()
     QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('.katex').length > 0 ? 'yes' : 'no'")), QStringLiteral("yes"));
     QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('img[src^=\"data:image/png;base64,\"]').length")), QStringLiteral("1"));
     QCOMPARE(evaluate(QStringLiteral("document.body.textContent.includes('$$') ? 'yes' : 'no'")), QStringLiteral("no"));
+}
+
+// A formula with a «<» in it must reach the page whole: the renderer puts
+// the formula back into the HTML after the sanitizer, and a raw «<» there
+// is read by the HTML parser as the start of a tag — the cell keeps «$0» and
+// loses the tail of the formula (ADR 363).
+void TestPreviewPage::keepsAFormulaWithALessSignWhole()
+{
+    loadPage();
+
+    render(QStringLiteral("| a | b |\n| --- | --- |\n| $0<y^{+}<5$ | x |\n"), false);
+
+    QCOMPARE(evaluate(QStringLiteral("document.querySelectorAll('table').length")), QStringLiteral("1"));
+    const QString latex = evaluate(QStringLiteral("(function(){var a=document.querySelector('table td annotation');return a?a.textContent:'NONE';})()"));
+    QVERIFY2(latex.contains(QStringLiteral("y^{+}")), qPrintable(latex));
+    QVERIFY2(latex.contains(QStringLiteral("<5")), qPrintable(latex));
 }
 
 void TestPreviewPage::theDarkThemeFollowsTheApp()

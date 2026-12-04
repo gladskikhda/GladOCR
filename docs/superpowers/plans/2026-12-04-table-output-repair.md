@@ -97,7 +97,7 @@ Add `#include <QFile>` to the includes of `tests/test_det_parser.cpp` (the file 
     void otslEmptyCellTakesASlotWithoutText()
     {
         const QString gfm = formatOtslTable(QStringLiteral("<fcel>a<nl><fcel>b<ecel><fcel>c<nl>"), false);
-        QCOMPARE(gfm, QStringLiteral("| a |\n| --- |\n| b |  | c |\n"));
+        QCOMPARE(gfm, QStringLiteral("| a |  |  |\n| --- | --- | --- |\n| b |  | c |"));
 
         const QString html = formatOtslTable(QStringLiteral("<fcel>a<nl><fcel>b<ecel><fcel>c<nl>"), true);
         QVERIFY(html.contains(QStringLiteral("<td>b</td>")));
