@@ -18,7 +18,7 @@
 - **The converter**: llama.cpp `b4000` (the profile's `minBuild`), so the artifact loads on every runtime the profile admits. If the converter at `b4000` cannot read this 2026 checkpoint, the tag moves up and `minBuild` moves with it; the tag used is recorded in the provenance block.
 - **The published set**: the five quants `q8_0`, `q6_k`, `q5_k_m`, `q4_k_m`, `q3_k_m` and one projector `q8_0`. The file names are `MinerU2.5-Pro-2605-1.2B.<QUANT>.gguf` and `MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf` — the profile keeps the names it has today.
 - **Nothing changes in the app**: the runtime, the four tasks, the parsers, the roles and the launch flags stay as they are. MinerU keeps `layout` (default) and `blockRecognition` (default), the parser stays `mineru-layout`, and `--special` stays in the launch layer.
-- **Everything written stays inside the repository.** The conversion work goes to `tmp/convert-mineru/` (the repo's `tmp/` is the staging area); nothing is written to `~/Library`, `~/Downloads` or the app's models directory.
+- **Everything the work writes stays inside the repository.** The conversion work goes to `tmp/convert-mineru/` (the repo's `tmp/` is the staging area) and the pinning script rewrites the profiles in place. The one exception is the app's own install (Task 9): it downloads the model into the app's models directory, which is where the app keeps its models.
 - **Build and test**: `cmake --build build -j 8` and `ctest --test-dir build`; `scripts/check.sh` is the full gate (it runs the format check and `qmllint` too).
 - **C++ comments**: only where the code cannot be understood from the surrounding context — never a restatement of the code (AGENTS.md rule 7).
 - **QML**: sizes come from `Theme.*`; no hardcoded font or icon sizes (AGENTS.md rule 6).
@@ -1268,7 +1268,7 @@ Expected: a clean tree and no unpinned file.
 
 - [ ] **Step 3: Install our artifact through the app's own path**
 
-Install the model in the app (Settings → Models → the layout task → the Q8_0 quant) and let the app download it from our repository. Expected: the download verifies the pinned digest, the model appears in the downloaded list, and the layout task runs with it. A refusal with a named reason means the digest does not match — the published file and the profile's digest must be compared.
+Install the model in the app (Settings → Models → the layout task → the Q8_0 quant) and let the app download it from our repository. This writes into the app's models directory — the app's own place for the models it runs. Expected: the download verifies the pinned digest, the model appears in the downloaded list, and the layout task runs with it. A refusal with a named reason means the digest does not match — the published file and the profile's digest must be compared.
 
 - [ ] **Step 4: Commit anything that is left**
 
