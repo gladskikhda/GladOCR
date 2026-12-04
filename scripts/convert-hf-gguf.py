@@ -20,9 +20,9 @@ or:
 
 The file names are what the model profile carries: the quants are
 <name><separator><QUANT>.gguf and the projector is <name>.mmproj-<QUANT>.gguf.
---file-separator sets the separator of the quants (default -), --mmproj-quant
-quantizes the projector instead of leaving it f16, --fragment-out writes the
-profile fragment to a file.
+A published profile carries <name>.QUANT.gguf, so a publishable set needs
+--file-separator .; --mmproj-quant quantizes the projector instead of leaving
+it f16, --fragment-out writes the profile fragment to a file.
 
 Everything is cached under --work; reruns skip the finished steps.
 """
@@ -160,7 +160,8 @@ def main():
     parser.add_argument("--draft", help="checkpoint subfolder of a speculative-decoding draft (converted to bf16)")
     parser.add_argument("--quants", default="q8_0,q4_k_m", help="comma-separated quant ids for llama-quantize")
     parser.add_argument("--file-separator", default="-",
-                        help="separator between the model name and the quant token (default -)")
+                        help="separator between the model name and the quant token; "
+                             "the published names need '.' (default -)")
     parser.add_argument("--name", help="base name of the output files (default: last repo segment)")
     parser.add_argument("--work", default=".hf-convert", help="cache directory (default: ./.hf-convert)")
     parser.add_argument("--out", help="output directory (default: WORK/out)")
@@ -170,6 +171,8 @@ def main():
                         help="llama.cpp tag to clone for the converter (pin it for a reproducible conversion)")
     parser.add_argument("--llamacpp-dir", help="reuse this llama.cpp checkout instead of cloning")
     args = parser.parse_args()
+    if args.mmproj_quant.lower() == "f16":
+        parser.error("--mmproj-quant f16 is the no-quant default: the projector is already f16")
 
     work = Path(args.work).resolve()
     out = Path(args.out).resolve() if args.out else work / "out"
@@ -184,20 +187,23 @@ def main():
     quant_bin = ensure_quantize(llamacpp)
     quants = quantize(quant_bin, made["model_f16"],
                        [q for q in args.quants.split(",") if q], out, name, args.file_separator)
+    made["model_f16"].unlink()
 
     mmproj = None
     if "mmproj_f16" in made:
         if args.mmproj_quant:
             target = out / mmproj_file_name(name, args.mmproj_quant)
+            if target.exists():
+                target.unlink()
             run([str(quant_bin), str(made["mmproj_f16"]), str(target),
                  args.mmproj_quant.upper()])
             made["mmproj_f16"].unlink()
-            mmproj = (args.mmproj_quant, target)
+            mmproj = (args.mmproj_quant.lower(), target)
         else:
             mmproj = ("f16", made["mmproj_f16"])
 
     print("\nProduced files:")
-    produced = [path for _, path in quants] + [made["model_f16"]]
+    produced = [path for _, path in quants]
     if mmproj is not None:
         produced.append(mmproj[1])
     if "draft" in made:
