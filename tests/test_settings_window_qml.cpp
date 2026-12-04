@@ -26,8 +26,8 @@
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTranslator>
-#include <QVariantMap>
 #include <QtTest>
+#include <QVariantMap>
 
 #include <functional>
 
@@ -565,10 +565,7 @@ private:
 class SourceSpy : public QTranslator
 {
 public:
-    QString translate(const char *, const char *sourceText, const char * = nullptr, int = -1) const override
-    {
-        return QString::fromUtf8(sourceText);
-    }
+    QString translate(const char *, const char *sourceText, const char * = nullptr, int = -1) const override { return QString::fromUtf8(sourceText); }
 };
 
 // The rows of the table: the delegates of the group-filtered proxies. They
@@ -1149,10 +1146,8 @@ void TestSettingsWindowQml::theCancelRestoresTheAction()
     QVERIFY(row >= 0);
     const int before = model->actionAt(row);
 
-    model->setAction(row, before == int(BlockRemedyAction::Read) ? int(BlockRemedyAction::Fix)
-                                                                  : int(BlockRemedyAction::Read));
-    QCOMPARE(model->actionAt(row), before == int(BlockRemedyAction::Read) ? int(BlockRemedyAction::Fix)
-                                                                            : int(BlockRemedyAction::Read));
+    model->setAction(row, before == int(BlockRemedyAction::Read) ? int(BlockRemedyAction::Fix) : int(BlockRemedyAction::Read));
+    QCOMPARE(model->actionAt(row), before == int(BlockRemedyAction::Read) ? int(BlockRemedyAction::Fix) : int(BlockRemedyAction::Read));
 
     QVERIFY(QMetaObject::invokeMethod(window.get(), "cancelAll"));
     QCoreApplication::processEvents();
