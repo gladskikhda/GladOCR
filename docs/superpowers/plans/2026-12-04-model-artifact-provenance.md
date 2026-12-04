@@ -482,6 +482,11 @@ In `resources/profiles/models/mineru.json`, replace the `files` block with those
 
 Every quant of the profile carries its own entry — the five ids of the fragment (`q8_0`, `q6_k`, `q5_k_m`, `q4_k_m`, `q3_k_m`) with the file names, digests and sizes the fragment carries. The sizes are the ones **our** conversion produced; they may differ from the numbers the profile had before.
 
+The profile's `minBuild` rises with the converter: the artifact was converted with the
+llama.cpp tag of Task 2 (`b8100` — the first tag whose `llama-quantize` knows the `clip`
+architecture of a multimodal projector), and a profile must not promise a runtime older
+than the converter that produced its artifact. The profile's `minBuild` becomes that tag.
+
 The profile also carries the provenance of the artifact — the weights it was converted
 from, the converter and the repository that publishes the result:
 
@@ -497,8 +502,7 @@ from, the converter and the repository that publishes the result:
       "tool": "llama.cpp",
       "ref": "<the tag that worked, Task 2>",
       "script": "scripts/convert-hf-gguf.py"
-    },
-    "published": {
+    },    "published": {
       "repo": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
       "revision": "<the commit sha of Task 3>"
     }
@@ -965,17 +969,19 @@ QString ModelProfiles::provenanceLine(const Profile &profile)
 
     QStringList parts;
     if (!p.sourceRepo.isEmpty()) {
-        parts << QStringLiteral("%1 (%2)").arg(p.sourceRepo, p.sourceLicense);
+        parts << (p.sourceLicense.isEmpty() ? p.sourceRepo
+                                             : QStringLiteral("%1 (%2)").arg(p.sourceRepo, p.sourceLicense));
     }
     if (!p.converterTool.isEmpty()) {
-        parts << QCoreApplication::translate("ModelProfiles", "converted by the project: %1 %2")
-                     .arg(p.converterTool, p.converterRef);
+        parts << QObject::tr("converted by the project: %1 %2").arg(p.converterTool, p.converterRef);
     }
     return parts.join(QStringLiteral(" · "));
 }
 ```
 
-(`QCoreApplication::translate` needs `#include <QCoreApplication>`; `QStringList` needs `#include <QStringList>`.)
+(`QObject::tr` — the context the shipped catalog `resources/i18n/gladocr_ru.ts` carries; the
+string needs a Russian entry there, or the models window shows English. `QStringList` needs
+`#include <QStringList>`.)
 
 - [ ] **Step 6: Leave the profile alone for now**
 
