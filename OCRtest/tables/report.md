@@ -599,6 +599,8 @@ same numbers for both.
 
 The table's scores are one session's numbers: the stand ran over all five
 models in one session on this machine, over the replies cached in
-`work/cache/`. ADR 360 records 91 % for PaddleOCR-VL-1.8, 90 % for MinerU,
-85 % for Granite Vision 5.0 and 78 % for GLM-OCR — those are the earlier
-session's numbers.
+`work/cache/`. ADR 360 and ADR 361 record them — 95 % for PaddleOCR-VL-1.8,
+94 % for MinerU, 88 % for Granite Vision 5.0 and 79 % for GLM-OCR. The
+earlier session's figures (91 % / 90 % / 85 % / 78 %) and Granite Vision's
+timing comparison belong to that earlier session — ADR 361 attributes the
+timings to it.

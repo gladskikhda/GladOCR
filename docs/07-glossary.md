@@ -1208,9 +1208,13 @@ appendix at the end of this file.
   (`opendatalab/MinerU2.5-Pro-2605-1.2B`, Apache-2.0) ships no GGUF, so the
   project converts the weights with llama.cpp (`convert_hf_to_gguf.py` and
   `llama-quantize`, the tag recorded in the profile's `provenance`) and
-  publishes the result in `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF`. Every
-  shipped profile pins the revision and the sha256 of every file it installs
-  — the community-packaged models included: a profile that names no digest is
+  publishes the result in `gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF`. The
+  conversion is reproducible: the same weights and the same converter tag
+  give the same bytes — a second, independent run of the converter and the
+  quantizer produced byte-identical files, whose digests are the ones the
+  profile pins. Every shipped profile pins the revision and the sha256 of
+  every file it installs — the community-packaged models included: a profile
+  that names no digest is
   checked against the digest the repository publishes, which proves the bytes
   match what the repository holds now and nothing more (ADR 272). The
   provenance of an artifact travels in the profile and the models window
