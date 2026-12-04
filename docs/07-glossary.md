@@ -1130,10 +1130,11 @@ appendix at the end of this file.
   b8200, BF16 (the only quant the official repository ships) and a mandatory
   mmproj. The table stand measured it on the eight Russian tables of the
   orientation corpus — the current session's numbers, the stand having run
-  over all five models in one session on this machine: 95 % of the expected
-  cell texts against 94 % for MinerU (the project's own conversion and the
-  community packaging alike), 88 % for Granite Vision 5.0 and 79 % for
-  GLM-OCR (`OCRtest/tables/report.md`, ADR 361). Manual:
+  over the four models (the report's five rows: MinerU in two packagings) in
+  one session on this machine: 95 % of the expected cell texts against 94 %
+  for MinerU (the project's own conversion and the community packaging
+  alike), 88 % for Granite Vision 5.0 and 79 % for GLM-OCR
+  (`OCRtest/tables/report.md`, ADR 361). Manual:
   `docs/20-model-paddleocr-vl-1.8.md`.
 - **361.** Granite Vision 5.0 4B is **not** in the catalog yet: the app runs
   one model per task, and the model's strength is tables and charts — the
@@ -1149,7 +1150,8 @@ appendix at the end of this file.
   carried 88 % of the expected cell texts against 95 % for PaddleOCR-VL-1.8
   and 94 % for MinerU (the project's own conversion and the community
   packaging alike) — the current session's numbers, the stand having run over
-  all five models in one session on this machine, over the cached replies
+  the four models (the report's five rows: MinerU in two packagings) in one
+  session on this machine, over the cached replies
   (`OCRtest/tables/report.md`) — and it needed 36 minutes where MinerU needed
   6.5 in the earlier session (the stand caches the replies, so a run over the
   cache measures no time) — so the missing routing mechanism is not the only

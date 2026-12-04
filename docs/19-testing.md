@@ -140,11 +140,12 @@ use larger corpora in the same layout (see `OCRtest/tools/README.md`).
   expected cell texts against 95 % for PaddleOCR-VL-1.8, 94 % for MinerU
   (the project's own conversion and the community packaging alike) and
   79 % for GLM-OCR — the stand's current numbers, the stand having run over
-  all five models in one session on the measuring machine, over the cached
-  replies — and it needed 36 minutes where MinerU needed 6.5 in the earlier
-  session (the stand caches the replies, so a run over the cache measures no
-  time): the model the app cannot yet route to is also the slowest of the
-  four and not the best.
+  the four models (the report's five rows: MinerU in two packagings) in one
+  session on the measuring machine, over the cached replies — and it needed
+  36 minutes where MinerU needed 6.5 in the earlier session (the stand
+  caches the replies, so a run over the cache measures no time): the model
+  the app cannot yet route to is also the slowest of the four and not the
+  best.
 
 ### Running a stand
 
