@@ -355,9 +355,7 @@ cd tmp/convert-mineru/out
 hf upload gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF "*.gguf"
 ```
 
-One commit: the profile pins one revision, and a commit that holds all six files is what the revision names. The CLI takes one path with wildcards, not six paths, and the path in the repository is the file's path relative to the directory the command runs in — so the command runs in the directory that holds the six files and they land at the repository's root.
-
-One commit: the profile pins one revision, and a commit that holds all six files is what the revision names.
+The CLI takes one path with wildcards, not six paths, and the path in the repository is the file's path relative to the directory the command runs in — so the command runs in the directory that holds the six files and they land at the repository's root. One commit: the profile pins one revision, and a commit that holds all six files is what the revision names.
 
 - [ ] **Step 3: Read the commit sha and the published digests**
 
