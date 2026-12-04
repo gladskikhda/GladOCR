@@ -288,7 +288,7 @@ and the final print:
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `python3 -m unittest discover -s scripts/tests -v`
-Expected: PASS (29 tests in the conversion script's file; 33 over `scripts/tests`).
+Expected: PASS (4 tests).
 
 - [ ] **Step 5: Commit**
 
@@ -820,7 +820,7 @@ if __name__ == "__main__":
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `python3 -m unittest discover -s scripts/tests -v`
-Expected: PASS (33 tests over `scripts/tests`: 29 in the conversion script's file, 4 in the pinning tool's).
+Expected: PASS (7 tests: 4 from Task 1, 3 new).
 
 - [ ] **Step 5: Pin the profiles**
 
