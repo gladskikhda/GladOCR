@@ -297,6 +297,12 @@ class FailedRunTest(unittest.TestCase):
             return []
         return sorted(path.name for path in self.out.iterdir())
 
+    def converter_calls(self):
+        return [cmd for cmd in self.commands if "--outfile" in cmd]
+
+    def quantize_calls(self):
+        return [cmd for cmd in self.commands if cmd[0].endswith("llama-quantize")]
+
     def run_conversion(self, *args, failing_quant=False, prepare=None):
         self.stdout = io.StringIO()
         self.stderr = io.StringIO()
@@ -310,9 +316,12 @@ class FailedRunTest(unittest.TestCase):
             else:
                 target = Path(cmd[2])
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(b"half a quant" if failing_quant else b"data")
-            if failing_quant:
-                raise SystemExit("command failed (1): llama-quantize")
+            if cmd[0].endswith("llama-quantize"):
+                target.write_bytes(b"half a quant" if failing_quant else b"data")
+                if failing_quant:
+                    raise SystemExit("command failed (1): llama-quantize")
+            else:
+                target.write_bytes(b"data")
 
         self.out.mkdir(parents=True, exist_ok=True)
         if prepare is not None:
@@ -331,6 +340,12 @@ class FailedRunTest(unittest.TestCase):
              contextlib.redirect_stdout(self.stdout), \
              contextlib.redirect_stderr(self.stderr):
             conv.main()
+
+    def test_the_failed_command_is_the_quantizer(self):
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--quants", "q8_0", failing_quant=True)
+        self.assertTrue(self.converter_calls())
+        self.assertTrue(self.quantize_calls())
 
     def test_a_failed_quantizer_leaves_no_file_under_the_published_name(self):
         with self.assertRaises(SystemExit):
