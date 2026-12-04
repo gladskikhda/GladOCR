@@ -150,12 +150,15 @@ def produce(target, command):
             scratch.unlink()
 
 
-def discard_intermediates(out, name, supersedes_f16_projector):
+def intermediate(path):
+    """The name an intermediate carries: no published artifact carries it, so a failed run may remove it."""
+    return path.with_name(path.name + ".intermediate")
+
+
+def discard_intermediates(out, name):
     """The intermediates of a failed run: they are no artifacts and must not be published."""
-    paths = [out / f"{name}-f16.gguf"]
-    if supersedes_f16_projector:
-        paths.append(out / mmproj_file_name(name))
-    for path in paths:
+    for path in (intermediate(out / f"{name}-f16.gguf"),
+                 intermediate(out / mmproj_file_name(name))):
         if path.exists():
             path.unlink()
 
@@ -184,10 +187,11 @@ def fragment(quants, mmproj=None):
 Every artifact is written through a scratch file and renamed onto its
 published name only when the command succeeds: a failed step leaves no file
 under the published name and no partial file under any name, and the
-artifacts of an earlier successful run stay untouched. A failed run removes
-the intermediates it made — the f16 model and the f16 projector the run
-supersedes — so that a glob over the output directory publishes artifacts
-only.
+artifacts of an earlier successful run stay untouched. The intermediates — the
+f16 model and, when a projector quant is asked for, the f16 projector it is
+quantized from — carry a name no published artifact can carry, so a failed
+run removes the files it made and nothing else: a glob over the output
+directory publishes artifacts only.
 
 The projector is quantized by the **converter** (`--outtype q8_0`), not by
 `llama-quantize`: the vision patch-embedding tensor is 14×14 and llama.cpp's
@@ -200,7 +204,7 @@ it supersedes goes away:
 def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_quant=""):
     script = llamacpp / "convert_hf_to_gguf.py"
     made = {}
-    model_f16 = out / f"{name}-f16.gguf"
+    model_f16 = intermediate(out / f"{name}-f16.gguf")
     produce(model_f16, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
                                         "--outtype", "f16", str(model_dir)])
     made["model_f16"] = model_f16
@@ -216,6 +220,8 @@ def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_q
             made["mmproj"] = (mmproj_quant.lower(), target)
         else:
             mmproj = out / mmproj_file_name(name)
+            if mmproj_quant:
+                mmproj = intermediate(mmproj)
             produce(mmproj, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
                                              "--outtype", "f16", "--mmproj", str(model_dir)])
             made["mmproj_f16"] = mmproj
@@ -265,7 +271,7 @@ In `main()`, add the two options and wire them:
             else:
                 mmproj = ("f16", made["mmproj_f16"])
     except (Exception, SystemExit):
-        discard_intermediates(out, name, bool(args.mmproj and args.mmproj_quant))
+        discard_intermediates(out, name)
         raise
 ```
 
@@ -282,7 +288,7 @@ and the final print:
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `python3 -m unittest discover -s scripts/tests -v`
-Expected: PASS (4 tests).
+Expected: PASS (29 tests in the conversion script's file; 33 over `scripts/tests`).
 
 - [ ] **Step 5: Commit**
 
@@ -814,7 +820,7 @@ if __name__ == "__main__":
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `python3 -m unittest discover -s scripts/tests -v`
-Expected: PASS (7 tests: 4 from Task 1, 3 new).
+Expected: PASS (33 tests over `scripts/tests`: 29 in the conversion script's file, 4 in the pinning tool's).
 
 - [ ] **Step 5: Pin the profiles**
 
@@ -1197,7 +1203,7 @@ The stand needs a `llama-server`; `GLADOCR_RUNTIME` points at it:
 GLADOCR_RUNTIME=<path to llama-server> python3 OCRtest/tables/run.py --model mineru --fresh
 ```
 
-Expected: `OCRtest/tables/report.md` with the share of the expected cell texts our artifact carries. The recorded number for the community artifact is **90 %** (ADR 360).
+Expected: `OCRtest/tables/report.md` with the share of the expected cell texts our artifact carries. The recorded number for the community artifact is **94 %** (ADR 360).
 
 If the machine has no usable GPU, the stand runs on the CPU (`--device none --n-gpu-layers 0`), as it did when the numbers were taken — slower, the same replies.
 

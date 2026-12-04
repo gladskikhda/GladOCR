@@ -119,12 +119,15 @@ def produce(target, command):
             scratch.unlink()
 
 
-def discard_intermediates(out, name, supersedes_f16_projector):
+def intermediate(path):
+    """The name an intermediate carries: no published artifact carries it, so a failed run may remove it."""
+    return path.with_name(path.name + ".intermediate")
+
+
+def discard_intermediates(out, name):
     """The intermediates of a failed run: they are no artifacts and must not be published."""
-    paths = [out / f"{name}-f16.gguf"]
-    if supersedes_f16_projector:
-        paths.append(out / mmproj_file_name(name))
-    for path in paths:
+    for path in (intermediate(out / f"{name}-f16.gguf"),
+                 intermediate(out / mmproj_file_name(name))):
         if path.exists():
             path.unlink()
 
@@ -132,7 +135,7 @@ def discard_intermediates(out, name, supersedes_f16_projector):
 def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_quant=""):
     script = llamacpp / "convert_hf_to_gguf.py"
     made = {}
-    model_f16 = out / f"{name}-f16.gguf"
+    model_f16 = intermediate(out / f"{name}-f16.gguf")
     produce(model_f16, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
                                         "--outtype", "f16", str(model_dir)])
     made["model_f16"] = model_f16
@@ -152,6 +155,8 @@ def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_q
             made["mmproj"] = (mmproj_quant.lower(), target)
         else:
             mmproj = out / mmproj_file_name(name)
+            if mmproj_quant:
+                mmproj = intermediate(mmproj)
             produce(mmproj, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
                                              "--outtype", "f16", "--mmproj", str(model_dir)])
             made["mmproj_f16"] = mmproj
@@ -254,7 +259,7 @@ def main():
             else:
                 mmproj = ("f16", made["mmproj_f16"])
     except (Exception, SystemExit):
-        discard_intermediates(out, name, bool(args.mmproj and args.mmproj_quant))
+        discard_intermediates(out, name)
         raise
 
     print("\nProduced files:")

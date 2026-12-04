@@ -210,7 +210,7 @@ class ConversionTest(unittest.TestCase):
         self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "q8_0")
         self.assertEqual(Path(projector[0][projector[0].index("--outfile") + 1]).name,
                          "Model.mmproj-Q8_0.gguf.part")
-        self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
+        self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf.intermediate"])
         self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-Q8_0.gguf"])
 
     def test_the_one_pass_branch_removes_the_stale_f16_projector(self):
@@ -227,7 +227,7 @@ class ConversionTest(unittest.TestCase):
         projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
         self.assertEqual(len(projector), 1)
         self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "f16")
-        self.assertIn("Model.mmproj-f16.gguf", self.quantize_inputs())
+        self.assertIn("Model.mmproj-f16.gguf.intermediate", self.quantize_inputs())
         self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-Q6_K.gguf"])
 
     def test_the_ternary_projector_quants_go_through_the_quantizer(self):
@@ -237,7 +237,7 @@ class ConversionTest(unittest.TestCase):
                 projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
                 self.assertEqual(len(projector), 1)
                 self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "f16")
-                self.assertIn("Model.mmproj-f16.gguf", self.quantize_inputs())
+                self.assertIn("Model.mmproj-f16.gguf.intermediate", self.quantize_inputs())
                 targets = [Path(cmd[2]).name for cmd in self.quantize_calls()]
                 self.assertIn(f"Model.mmproj-{quant.upper()}.gguf.part", targets)
                 doc = json.loads(self.fragment.read_text())
@@ -248,7 +248,7 @@ class ConversionTest(unittest.TestCase):
         projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
         self.assertEqual(len(projector), 1)
         self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "f16")
-        self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
+        self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf.intermediate"])
         self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-f16.gguf"])
         doc = json.loads(self.fragment.read_text())
         self.assertEqual(doc["mmproj"]["id"], "f16")
@@ -256,7 +256,7 @@ class ConversionTest(unittest.TestCase):
     def test_the_model_quants_still_go_through_the_quantizer(self):
         self.run_conversion("--quants", "q8_0,q4_k_m")
         self.assertEqual(self.quantize_inputs(),
-                         ["Model-f16.gguf", "Model-f16.gguf"])
+                         ["Model-f16.gguf.intermediate", "Model-f16.gguf.intermediate"])
         self.assertEqual([cmd[3] for cmd in self.quantize_calls()], ["Q8_0", "Q4_K_M"])
 
     def test_f16_is_rejected_for_the_projector_quant(self):
@@ -369,6 +369,18 @@ class FailedRunTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_conversion("--quants", "q8_0", failing_quant=True, prepare=prepare)
         self.assertEqual((self.out / "Model-Q8_0.gguf").read_bytes(), b"good")
+
+    def test_a_failed_run_leaves_the_files_of_an_earlier_run_alone(self):
+        def prepare(out):
+            (out / "Model.mmproj-f16.gguf").write_bytes(b"published projector")
+            (out / "Model-F16.gguf").write_bytes(b"published f16")
+
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--mmproj", "--mmproj-quant", "q6_k", "--quants", "q8_0",
+                                failing_quant=True, prepare=prepare)
+        self.assertEqual(self.files(), ["Model-F16.gguf", "Model.mmproj-f16.gguf"])
+        self.assertEqual((self.out / "Model.mmproj-f16.gguf").read_bytes(), b"published projector")
+        self.assertEqual((self.out / "Model-F16.gguf").read_bytes(), b"published f16")
 
     def test_a_failed_run_leaves_no_stale_projector(self):
         def prepare(out):
