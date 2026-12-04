@@ -6,36 +6,36 @@
   "minBuild": "b4000",
   "files": {
     "repo": "unsloth/Qwen3.5-9B-MTP-GGUF",
-    "revision": "",
+    "revision": "9716a636ee4bddc3fed678220b7a33dd2a4160ae",
     "quants": [
       {
         "id": "q8_0",
         "file": "Qwen3.5-9B-Q8_0.gguf",
-        "sha256": "",
+        "sha256": "107125cda29dc42d62f5ba8ffac8817d21a9d7bd06c1b35860491a00a170ad4e",
         "sizeBytes": 9786061152
       },
       {
         "id": "q6_k",
         "file": "Qwen3.5-9B-Q6_K.gguf",
-        "sha256": "",
+        "sha256": "8ae8fd04e30c5a4af3ef72654729fb0d7f33615cac1ba335dd88084a56287934",
         "sizeBytes": 7684551008
       },
       {
         "id": "q5_k_m",
         "file": "Qwen3.5-9B-Q5_K_M.gguf",
-        "sha256": "",
+        "sha256": "1732d6616554b102be9bc41684cd094f471e1b3067f5e5a89eb5a86a5a4f2a6c",
         "sizeBytes": 6729445728
       },
       {
         "id": "q4_k_xl",
         "file": "Qwen3.5-9B-UD-Q4_K_XL.gguf",
-        "sha256": "",
+        "sha256": "362f85a2d7dbc0259e926d5ac33ca0d0f17fd3753496d65bfd2106384c929d3f",
         "sizeBytes": 6135034208
       },
       {
         "id": "iq4_xs",
         "file": "Qwen3.5-9B-IQ4_XS.gguf",
-        "sha256": "",
+        "sha256": "ae12dbb111cf96bc990742f320b05f229a31785920e1b16ae376ae3394f94222",
         "sizeBytes": 5467189600
       }
     ],
@@ -43,7 +43,7 @@
       "sizeBytes": 918165984,
       "id": "f16",
       "file": "mmproj-F16.gguf",
-      "sha256": "",
+      "sha256": "5a40d1f771686432172a4981018a0d30d03a5aaf5793a5badd5416573362a232",
       "_note": "Mandatory: without the projector the model sees no image."
     }
   },
@@ -169,7 +169,7 @@
           "order": 7,
           "name": "stop",
           "value": [
-"</CANDIDATE>"
+            "</CANDIDATE>"
           ],
           "description": "Stop sequences; the reply ends with the verdict even when the model would keep generating. Only the protocol marker belongs here: an end-of-text token listed as a stop word is matched against the reply itself and cuts the answer to nothing."
         }

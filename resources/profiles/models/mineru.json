@@ -6,36 +6,36 @@
   "minBuild": "b4000",
   "files": {
     "repo": "mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF",
-    "revision": "",
+    "revision": "f58cafd53d1e625097e33cebef7649c903608aa1",
     "quants": [
       {
         "id": "q8_0",
         "file": "MinerU2.5-Pro-2605-1.2B.Q8_0.gguf",
-        "sha256": "",
+        "sha256": "f4718f8db27028b2d45ae14c46c56adf180b5df5a675fa1af7ac759ebfe4b09a",
         "sizeBytes": 531066976
       },
       {
         "id": "q6_k",
         "file": "MinerU2.5-Pro-2605-1.2B.Q6_K.gguf",
-        "sha256": "",
+        "sha256": "02657d991e267b0f091309265c9ae4d01299fea019a37d39d87eddfbfecd3b0c",
         "sizeBytes": 505735264
       },
       {
         "id": "q5_k_m",
         "file": "MinerU2.5-Pro-2605-1.2B.Q5_K_M.gguf",
-        "sha256": "",
+        "sha256": "cee92c7c90a592b467197f5ac02f741f465f32440a94e32947d6e3a74c98a63e",
         "sizeBytes": 420084832
       },
       {
         "id": "q4_k_m",
         "file": "MinerU2.5-Pro-2605-1.2B.Q4_K_M.gguf",
-        "sha256": "",
+        "sha256": "0ac4be81e1c51084422861f3c9aba48a57246c044169d0e3e6ec2d61d8f0145d",
         "sizeBytes": 397806688
       },
       {
         "id": "q3_k_m",
         "file": "MinerU2.5-Pro-2605-1.2B.Q3_K_M.gguf",
-        "sha256": "",
+        "sha256": "8bc8e3930755c0f8e0ba30054508f0b9434174b1e4463a2d162d217dc383e8cd",
         "sizeBytes": 355465312
       }
     ],
@@ -43,7 +43,7 @@
       "sizeBytes": 709409600,
       "id": "q8_0",
       "file": "MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf",
-      "sha256": "",
+      "sha256": "b6c08ab50352677f7396af45ee60682f353f55488e26911d8154bfc37514d3f8",
       "_note": "Mandatory: without the projector the model sees no image."
     }
   },

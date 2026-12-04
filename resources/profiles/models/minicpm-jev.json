@@ -6,7 +6,7 @@
   "minBuild": "b11928",
   "files": {
     "repo": "openbmb/MiniCPM-OCR-Jev-gguf",
-    "revision": "",
+    "revision": "6bd2b4b932bbab92de97cea4cc6a754db96fc848",
     "quants": [
       {
         "id": "q8_0",
@@ -17,25 +17,25 @@
       {
         "id": "q6_k",
         "file": "MiniCPM-OCR-Jev-Q6_K.gguf",
-        "sha256": "",
+        "sha256": "8e98ff5a8323b3a8ea704b55b63155bf2ee06a20236dce5a892cbbc997768472",
         "sizeBytes": 1556399488
       },
       {
         "id": "q5_k_m",
         "file": "MiniCPM-OCR-Jev-Q5_K_M.gguf",
-        "sha256": "",
+        "sha256": "cd77ea2abd61272fd049614999e609883fdd37d8399f01023e79b4676fdaf03b",
         "sizeBytes": 1411129728
       },
       {
         "id": "q4_k_m",
         "file": "MiniCPM-OCR-Jev-Q4_K_M.gguf",
-        "sha256": "",
+        "sha256": "f4921483b445b32c25c4c77ddca9f86e707b0f505ecc3dfef31e041dff6f4edb",
         "sizeBytes": 1274405248
       },
       {
         "id": "iq4_xs",
         "file": "MiniCPM-OCR-Jev-IQ4_XS.gguf",
-        "sha256": "",
+        "sha256": "98def07c7dad4924baae6a579795eb46291bca3af0562a5c38f23b23db6a8b9b",
         "sizeBytes": 1201869184
       }
     ],

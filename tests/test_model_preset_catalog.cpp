@@ -27,6 +27,7 @@ private slots:
     void mineruShipsTheTrainedTwoStepProtocol();
     void paddleOcrShipsTheTrainedElementPrompts();
     void everyShippedQuantResolvesToItsName();
+    void everyShippedProfilePinsItsArtifact();
     void draftModuleReachesThePresets();
     void roleDefaultsFollowTheShippedProfiles();
     void verifierSystemPromptFollowsTheModel();
@@ -271,6 +272,25 @@ void TestModelPresetCatalog::everyShippedQuantResolvesToItsName()
             QVERIFY2(!resolved.isEmpty(), qPrintable(QStringLiteral("%1: quant %2 (%3) resolves to no name").arg(profile.id, quant.id, quant.file)));
             QCOMPARE(resolved, quant.id.toUpper());
         }
+    }
+}
+
+void TestModelPresetCatalog::everyShippedProfilePinsItsArtifact()
+{
+    for (const ModelProfiles::Profile &profile : ModelProfiles::instance()) {
+        if (profile.files.repo.isEmpty())
+            continue;
+        QVERIFY2(!profile.files.revision.isEmpty(), qPrintable(profile.id));
+        QCOMPARE(profile.files.revision.size(), 40);
+        QVERIFY(!profile.files.quants.isEmpty());
+        for (const ModelProfiles::Quant &quant : profile.files.quants) {
+            QVERIFY2(!quant.sha256.isEmpty(), qPrintable(profile.id + ": " + quant.file));
+            QCOMPARE(quant.sha256.size(), 64);
+        }
+        if (!profile.files.mmproj.file.isEmpty())
+            QCOMPARE(profile.files.mmproj.sha256.size(), 64);
+        if (!profile.files.mtp.file.isEmpty())
+            QCOMPARE(profile.files.mtp.sha256.size(), 64);
     }
 }
 

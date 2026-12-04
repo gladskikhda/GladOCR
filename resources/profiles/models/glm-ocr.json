@@ -6,18 +6,18 @@
   "minBuild": "b8096",
   "files": {
     "repo": "ggml-org/GLM-OCR-GGUF",
-    "revision": "",
+    "revision": "65a42de1148dbed2297e922b5dbc7d9b70c36578",
     "quants": [
       {
         "id": "q8_0",
         "file": "GLM-OCR-Q8_0.gguf",
-        "sha256": "",
+        "sha256": "45bc244a6446aff850521dc41f18bc8d7105ad5f0c2c8c28af04e7cc4f4d50b1",
         "sizeBytes": 950433408
       },
       {
         "id": "f16",
         "file": "GLM-OCR-f16.gguf",
-        "sha256": "",
+        "sha256": "b06675e983db9593db78603b06f097e48c0cf078b37731c0a09612f4a249cf6f",
         "sizeBytes": 1785771648
       }
     ],
@@ -25,7 +25,7 @@
       "sizeBytes": 484403648,
       "id": "q8_0",
       "file": "mmproj-GLM-OCR-Q8_0.gguf",
-      "sha256": "",
+      "sha256": "9c4b58e33e316ed142eb5dcb41abec3844d3e6e5dc361ffb782c3fa9d175141f",
       "_note": "Mandatory: without the projector the model sees no image."
     }
   },

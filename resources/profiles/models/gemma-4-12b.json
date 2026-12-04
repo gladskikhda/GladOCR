@@ -6,12 +6,12 @@
   "minBuild": "b9600",
   "files": {
     "repo": "unsloth/gemma-4-12B-it-qat-GGUF",
-    "revision": "",
+    "revision": "980b060c40a8539ac159e0501a3e0f66a6365af3",
     "quants": [
       {
         "id": "q4_k_xl",
         "file": "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
-        "sha256": "",
+        "sha256": "90fd44e29e0d7cffeb0fd00dc73cfdab9ed0b0e95306ecf7821ea634c940c370",
         "sizeBytes": 6716356800
       }
     ],
@@ -19,13 +19,13 @@
       "sizeBytes": 175115840,
       "id": "f16",
       "file": "mmproj-F16.gguf",
-      "sha256": "",
+      "sha256": "ecc4e93128da8363b7dbf2193eab98cf1142353f52ceaa0c95c0872997aaadd3",
       "_note": "Mandatory: without the projector the model sees no image."
     },
     "mtp": {
       "id": "q4_0",
       "file": "mtp-gemma-4-12B-it.gguf",
-      "sha256": ""
+      "sha256": "fcb35dea42c71333db904cee11baac525c9ef872818ee3753f6cb156f3c6f4f6"
     }
   },
   "memory": {
@@ -147,7 +147,7 @@
           "order": 7,
           "name": "stop",
           "value": [
-"</CANDIDATE>"
+            "</CANDIDATE>"
           ],
           "description": "Stop sequences; the reply ends with the verdict even when the model would keep generating. Only the protocol marker belongs here: an end-of-text token listed as a stop word is matched against the reply itself and cuts the answer to nothing."
         }
