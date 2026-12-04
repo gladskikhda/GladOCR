@@ -244,12 +244,13 @@ by far the slowest of the four: **36 minutes** for the eight tables against
 threads, greedy decoding; the stand caches the replies, so a run over the
 cache measures no time).
 
-It wins one table — `dimensionless-numbers`, a two-column table whose right
-column is nothing but formulas, 88 % against PaddleOCR's 84 % — and ties on
-three (`phase-equilibrium`, `thermodynamic-values`, `reaction-values`). Where
-the tables get hard it loses: `boundary-layers` (merged cells, a two-level
-header, heavy formulas) gives it 69 %, and `thermo-functions` (derivatives as
-formulas) 88 % against 94 %.
+It wins no table: MinerU takes `dimensionless-numbers` — a two-column table
+whose right column is nothing but formulas — with 92 % against its 88 %, and
+`reaction-values` with 100 % against 92 %. Its best is a tie on two
+(`phase-equilibrium`, 93 % with PaddleOCR-VL-1.8, and `thermodynamic-values`,
+100 % with it). Where the tables get hard it loses: `boundary-layers` (merged
+cells, a two-level header, heavy formulas) gives it 69 %, and
+`thermo-functions` (derivatives as formulas) 88 % against 94 %.
 
 The consequence for the catalog: a table-only Granite Vision would have to be
 **routed to and paid for — six times the time — to be worse than the models
