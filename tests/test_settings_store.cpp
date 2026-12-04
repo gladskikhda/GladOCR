@@ -511,7 +511,7 @@ private slots:
 
         SettingsStore chosen;
         chosen.setModelRecipeId(QStringLiteral("glm-ocr"));
-        chosen.selectModelProfile(QStringLiteral("mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF"), QStringLiteral("layout"));
+        chosen.selectModelProfile(QStringLiteral("gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF"), QStringLiteral("layout"));
         QCOMPARE(chosen.layoutRequestProfileId(), QStringLiteral("mineru"));
         QCOMPARE(chosen.modelRecipeId(), QStringLiteral("glm-ocr"));
     }
@@ -595,7 +595,7 @@ private slots:
         // A family that does not answer the task leaves the selection alone:
         // the layout family is no fix model, the fix-only families are no
         // block models.
-        store.selectModelProfile(QStringLiteral("mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF"), QStringLiteral("fix"));
+        store.selectModelProfile(QStringLiteral("gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF"), QStringLiteral("fix"));
         QCOMPARE(store.fixRequestProfileId(), QStringLiteral("qwen3.5-4b"));
         store.selectModelProfile(QStringLiteral("unsloth/Qwen3.5-4B-MTP-GGUF"), QStringLiteral("blockRecognition"));
         QCOMPARE(store.modelRecipeId(), QStringLiteral("glm-ocr"));

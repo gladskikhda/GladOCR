@@ -769,13 +769,13 @@ private slots:
         auto s = std::make_unique<Setup>();
         pointAtTempDir(s->settings, s->root.path());
         const QString modelsDir = QDir(s->root.path()).filePath(QStringLiteral("models"));
-        const QString sub = QDir(modelsDir).filePath(QStringLiteral("mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF"));
+        const QString sub = QDir(modelsDir).filePath(QStringLiteral("gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF"));
         QVERIFY(QDir().mkpath(sub));
 
         ModelEntry entry;
-        entry.id = QStringLiteral("mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF_Q4_K_M");
-        entry.title = QStringLiteral("mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF");
-        entry.repo = QStringLiteral("mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF");
+        entry.id = QStringLiteral("gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF_Q4_K_M");
+        entry.title = QStringLiteral("gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF");
+        entry.repo = QStringLiteral("gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF");
         entry.dir = sub;
         entry.modelPath = writeGguf(sub, QStringLiteral("MinerU2.5-Pro-2605-1.2B.Q4_K_M.gguf"));
         entry.mmprojPath = writeGguf(sub, QStringLiteral("MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf"));
@@ -1525,12 +1525,12 @@ private slots:
         // profile row, and reconcile re-measures the size on disk — that
         // measured size is what the dropdown must report for the installed
         // quantization.
-        const QString sub = QDir(s->settings.runtimeModelsDir()).filePath(QStringLiteral("mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF"));
+        const QString sub = QDir(s->settings.runtimeModelsDir()).filePath(QStringLiteral("gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF"));
         QVERIFY(QDir().mkpath(sub));
         ModelEntry entry;
-        entry.id = QStringLiteral("mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF_Q8_0");
-        entry.title = QStringLiteral("mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF");
-        entry.repo = QStringLiteral("mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF");
+        entry.id = QStringLiteral("gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF_Q8_0");
+        entry.title = QStringLiteral("gladskikh__MinerU2.5-Pro-2605-1.2B-GGUF");
+        entry.repo = QStringLiteral("gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF");
         entry.dir = sub;
         entry.modelPath = writeGguf(sub, QStringLiteral("MinerU2.5-Pro-2605-1.2B.Q8_0.gguf"));
         entry.origin = ModelOrigin::Managed;

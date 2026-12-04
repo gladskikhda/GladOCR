@@ -26,6 +26,7 @@ private slots:
     // against the values the model card and the launcher actually document.
     void shippedProfilesAreTheOnesTheDocsDescribe();
     void mineruShipsTheTrainedTwoStepProtocol();
+    void mineruPinsItsOwnArtifact();
     void paddleOcrShipsTheTrainedElementPrompts();
     void everyShippedQuantResolvesToItsName();
     void everyShippedProfilePinsItsArtifact();
@@ -103,7 +104,7 @@ void TestModelPresetCatalog::shippedProfilesAreTheOnesTheDocsDescribe()
         {"gemma-4-12b", "fix", "b9600", "q4_k_xl", "spec-type,spec-draft-n-max,temp,parallel,no-warmup,jinja,reasoning-budget,image-min-tokens,ubatch-size"},
         {"gemma-4-26b-a4b", "fix", "b12137", "q4_k_xl", "spec-type,spec-draft-n-max,temp,parallel,no-warmup,jinja,reasoning-budget,image-min-tokens,ubatch-size,ctx-size,n-gpu-layers,fit-target"},
         {"glm-ocr", "blockRecognition", "b8096", "q8_0,f16", "flash-attn,image-min-tokens,image-max-tokens"},
-        {"mineru", "layout,blockRecognition", "b4000", "q8_0,q6_k,q5_k_m,q4_k_m,q3_k_m", "special"},
+        {"mineru", "layout,blockRecognition", "b8100", "q8_0,q6_k,q5_k_m,q4_k_m,q3_k_m", "special"},
         {"minicpm-jev", "decision", "b11928", "q8_0,q6_k,q5_k_m,q4_k_m,iq4_xs", "ctx-size,batch-size,ubatch-size,flash-attn"},
         {"paddleocr-vl-1.8", "blockRecognition", "b8200", "bf16", ""},
     };
@@ -180,6 +181,35 @@ void TestModelPresetCatalog::mineruShipsTheTrainedTwoStepProtocol()
 
     QVERIFY(!ModelProfiles::roleFor(QStringLiteral("mineru"), QStringLiteral("decision")));
     QVERIFY(!ModelProfiles::roleFor(QStringLiteral("mineru"), QStringLiteral("fix")));
+}
+
+// The profile must name the artifact the project itself converted: the
+// community packaging is another build of the same weights, and its digests
+// say nothing about our conversion.
+void TestModelPresetCatalog::mineruPinsItsOwnArtifact()
+{
+    const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn(QStringLiteral("mineru"));
+    QVERIFY(profile);
+    QCOMPARE(profile->files.repo, QStringLiteral("gladskikh/MinerU2.5-Pro-2605-1.2B-GGUF"));
+    QCOMPARE(profile->files.revision.size(), 40);
+    QVERIFY(!profile->files.quants.isEmpty());
+    for (const ModelProfiles::Quant &quant : profile->files.quants) {
+        QVERIFY2(!quant.sha256.isEmpty(), qPrintable(quant.file));
+        QCOMPARE(quant.sha256.size(), 64);
+        QVERIFY(quant.sizeBytes > 0);
+    }
+    QCOMPARE(profile->files.mmproj.id, QStringLiteral("q8_0"));
+    QCOMPARE(profile->files.mmproj.sha256.size(), 64);
+    QVERIFY(profile->files.mmproj.sizeBytes > 0);
+
+    QCOMPARE(profile->provenance.sourceRepo, QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B"));
+    QCOMPARE(profile->provenance.sourceRevision.size(), 40);
+    QCOMPARE(profile->provenance.sourceLicense, QStringLiteral("Apache-2.0"));
+    QCOMPARE(profile->provenance.sourceWeightsSha256.size(), 64);
+    QCOMPARE(profile->provenance.converterTool, QStringLiteral("llama.cpp"));
+    QVERIFY(!profile->provenance.converterRef.isEmpty());
+    QCOMPARE(profile->provenance.publishedRepo, profile->files.repo);
+    QCOMPARE(profile->provenance.publishedRevision, profile->files.revision);
 }
 
 // PaddleOCR-VL-1.8 is an element-recognition model: it answers the six
