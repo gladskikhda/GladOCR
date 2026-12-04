@@ -1,4 +1,5 @@
 #include <QFile>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -278,20 +279,33 @@ void TestModelPresetCatalog::everyShippedQuantResolvesToItsName()
 
 void TestModelPresetCatalog::everyShippedProfilePinsItsArtifact()
 {
+    const QRegularExpression revisionPattern(QStringLiteral("^[0-9a-f]{40}$"));
+    const QRegularExpression digestPattern(QStringLiteral("^[0-9a-f]{64}$"));
+
     for (const ModelProfiles::Profile &profile : ModelProfiles::instance()) {
         if (profile.files.repo.isEmpty())
             continue;
         QVERIFY2(!profile.files.revision.isEmpty(), qPrintable(profile.id));
         QCOMPARE(profile.files.revision.size(), 40);
+        QVERIFY2(revisionPattern.match(profile.files.revision).hasMatch(), qPrintable(profile.id));
         QVERIFY(!profile.files.quants.isEmpty());
         for (const ModelProfiles::Quant &quant : profile.files.quants) {
             QVERIFY2(!quant.sha256.isEmpty(), qPrintable(profile.id + ": " + quant.file));
             QCOMPARE(quant.sha256.size(), 64);
+            QVERIFY2(digestPattern.match(quant.sha256).hasMatch(), qPrintable(profile.id + ": " + quant.file));
         }
-        if (!profile.files.mmproj.file.isEmpty())
+        if (!profile.files.mmproj.file.isEmpty()) {
             QCOMPARE(profile.files.mmproj.sha256.size(), 64);
-        if (!profile.files.mtp.file.isEmpty())
+            QVERIFY2(digestPattern.match(profile.files.mmproj.sha256).hasMatch(), qPrintable(profile.id + ": " + profile.files.mmproj.file));
+        }
+        if (!profile.files.mtp.file.isEmpty()) {
             QCOMPARE(profile.files.mtp.sha256.size(), 64);
+            QVERIFY2(digestPattern.match(profile.files.mtp.sha256).hasMatch(), qPrintable(profile.id + ": " + profile.files.mtp.file));
+            // A draft that lives in its own repository is downloaded from that
+            // repository's head unless the profile names the commit.
+            const bool draftInModelRepo = profile.files.mtp.repo.isEmpty() || profile.files.mtp.repo == profile.files.repo;
+            QVERIFY2(draftInModelRepo || !profile.files.mtp.revision.isEmpty(), qPrintable(profile.id + ": the draft's own repository is not pinned"));
+        }
     }
 }
 

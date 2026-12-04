@@ -37,17 +37,7 @@ def tree(repo, revision):
     return fetch(f"{API}/{repo}/tree/{revision}?recursive=true")
 
 
-def files_of_profile(data):
-    files = data.get("files", {})
-    names = [quant.get("file", "") for quant in files.get("quants", [])]
-    for module in ("mmproj", "mtp"):
-        name = files.get(module, {}).get("file", "")
-        if name:
-            names.append(name)
-    return [name for name in names if name]
-
-
-def pin_profile(data, head, entries):
+def pin_profile(data, revision, entries):
     files = data.get("files", {})
     by_leaf = {entry["path"].split("/")[-1]: entry for entry in entries
                if (entry.get("lfs") or {}).get("oid")}
@@ -55,7 +45,7 @@ def pin_profile(data, head, entries):
     missing = []
 
     if not files.get("revision"):
-        files["revision"] = head
+        files["revision"] = revision
         changed = True
 
     for quant in files.get("quants", []):
@@ -104,21 +94,34 @@ def main():
         if not repo:
             continue
 
-        head = head_sha(repo)
-        if not head:
-            failures.append(f"{profile_id}: could not resolve the head of {repo}")
+        revision = files.get("revision")
+        if not revision:
+            try:
+                revision = head_sha(repo)
+            except OSError as error:  # urllib's HTTPError and URLError, the socket timeouts
+                failures.append(f"{profile_id}: could not resolve the head of {repo}: {error}")
+                continue
+            if not revision:
+                failures.append(f"{profile_id}: could not resolve the head of {repo}")
+                continue
+
+        try:
+            entries = tree(repo, revision)
+        except OSError as error:
+            failures.append(f"{profile_id}: could not read the tree of {repo} at {revision}: {error}")
             continue
-        changed, missing = pin_profile(data, head, tree(repo, head))
+
+        changed, missing = pin_profile(data, revision, entries)
         for name in missing:
             failures.append(f"{profile_id}: the repository holds no {name}")
 
         if args.check:
-            print(f"{profile_id}: {repo} @ {head}{' (unpinned)' if changed else ''}")
+            print(f"{profile_id}: {repo} @ {revision}{' (unpinned)' if changed else ''}")
         elif missing:
-            print(f"{profile_id}: {repo} @ {head} (not written)")
+            print(f"{profile_id}: {repo} @ {revision} (not written)")
         else:
             path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            print(f"{profile_id}: {repo} @ {head} (written)")
+            print(f"{profile_id}: {repo} @ {revision} (written)")
 
     for failure in failures:
         print(failure, file=sys.stderr)
