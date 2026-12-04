@@ -26,7 +26,7 @@ it f16, --fragment-out writes the profile fragment to a file. A projector quant
 the converter writes itself comes out of the conversion in one pass; the
 others are quantized from the f16 projector afterwards.
 
-Everything is cached under --work; reruns skip the finished steps.
+The download and the venv are cached under --work; every conversion re-runs.
 """
 import argparse
 import hashlib
@@ -106,11 +106,35 @@ def mmproj_file_name(name, quant=None):
     return f"{name}.mmproj-{quant.upper()}.gguf"
 
 
+def produce(target, command):
+    """Write `target` through a scratch file: the name it is published under appears only when the command succeeds."""
+    scratch = target.with_name(target.name + ".part")
+    if scratch.exists():
+        scratch.unlink()
+    try:
+        run(command(scratch))
+        scratch.replace(target)
+    finally:
+        if scratch.exists():
+            scratch.unlink()
+
+
+def discard_intermediates(out, name, supersedes_f16_projector):
+    """The intermediates of a failed run: they are no artifacts and must not be published."""
+    paths = [out / f"{name}-f16.gguf"]
+    if supersedes_f16_projector:
+        paths.append(out / mmproj_file_name(name))
+    for path in paths:
+        if path.exists():
+            path.unlink()
+
+
 def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_quant=""):
     script = llamacpp / "convert_hf_to_gguf.py"
     made = {}
     model_f16 = out / f"{name}-f16.gguf"
-    run([str(py), str(script), "--outfile", str(model_f16), "--outtype", "f16", str(model_dir)])
+    produce(model_f16, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                        "--outtype", "f16", str(model_dir)])
     made["model_f16"] = model_f16
     if with_mmproj:
         if mmproj_quant.lower() in CONVERTER_QUANTS:
@@ -119,23 +143,23 @@ def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_q
             # Only q8_0: a quant the converter silently leaves in f16 would be
             # published under a name and a digest that do not describe it.
             target = out / mmproj_file_name(name, mmproj_quant)
-            if target.exists():
-                target.unlink()
-            run([str(py), str(script), "--outfile", str(target),
-                 "--outtype", mmproj_quant.lower(), "--mmproj", str(model_dir)])
+            produce(target, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                             "--outtype", mmproj_quant.lower(),
+                                             "--mmproj", str(model_dir)])
             stale = out / mmproj_file_name(name)
             if stale.exists():
                 stale.unlink()
             made["mmproj"] = (mmproj_quant.lower(), target)
         else:
             mmproj = out / mmproj_file_name(name)
-            run([str(py), str(script), "--outfile", str(mmproj), "--outtype", "f16",
-                 "--mmproj", str(model_dir)])
+            produce(mmproj, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                             "--outtype", "f16", "--mmproj", str(model_dir)])
             made["mmproj_f16"] = mmproj
     if draft_dir:
         draft = out / f"{name}-draft-bf16.gguf"
-        run([str(py), str(script), "--outfile", str(draft), "--outtype", "bf16",
-             "--target-model-dir", str(model_dir), str(model_dir / draft_dir)])
+        produce(draft, lambda scratch: [str(py), str(script), "--outfile", str(scratch),
+                                        "--outtype", "bf16", "--target-model-dir", str(model_dir),
+                                        str(model_dir / draft_dir)])
         made["draft"] = draft
     return made
 
@@ -144,9 +168,8 @@ def quantize(quantize_bin, model_f16, quants, out, name, separator="-"):
     files = []
     for quant in quants:
         target = out / quant_file_name(name, quant, separator)
-        if target.exists():
-            target.unlink()
-        run([str(quantize_bin), str(model_f16), str(target), quant.upper()])
+        produce(target, lambda scratch, quant=quant: [str(quantize_bin), str(model_f16),
+                                                      str(scratch), quant.upper()])
         files.append((quant, target))
     return files
 
@@ -197,6 +220,9 @@ def main():
     args = parser.parse_args()
     if args.mmproj_quant.lower() == "f16":
         parser.error("--mmproj-quant f16 is the no-quant default: the projector is already f16")
+    requested = [quant.strip() for quant in args.quants.split(",") if quant.strip()]
+    if not requested:
+        parser.error("--quants is empty: a run must produce at least one quant")
 
     work = Path(args.work).resolve()
     out = Path(args.out).resolve() if args.out else work / "out"
@@ -207,27 +233,29 @@ def main():
     py = venv_python(work)
     download(py, args.repo, args.revision, args.exclude, model_dir)
     llamacpp = ensure_llamacpp(work, args.llamacpp_ref, args.llamacpp_dir)
-    made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
-                   args.mmproj_quant)
-    quant_bin = ensure_quantize(llamacpp)
-    quants = quantize(quant_bin, made["model_f16"],
-                       [q for q in args.quants.split(",") if q], out, name, args.file_separator)
-    made["model_f16"].unlink()
+    try:
+        made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft,
+                       args.mmproj_quant)
+        quant_bin = ensure_quantize(llamacpp)
+        quants = quantize(quant_bin, made["model_f16"], requested, out, name,
+                          args.file_separator)
+        made["model_f16"].unlink()
 
-    mmproj = None
-    if "mmproj" in made:
-        mmproj = made["mmproj"]
-    elif "mmproj_f16" in made:
-        if args.mmproj_quant:
-            target = out / mmproj_file_name(name, args.mmproj_quant)
-            if target.exists():
-                target.unlink()
-            run([str(quant_bin), str(made["mmproj_f16"]), str(target),
-                 args.mmproj_quant.upper()])
-            made["mmproj_f16"].unlink()
-            mmproj = (args.mmproj_quant.lower(), target)
-        else:
-            mmproj = ("f16", made["mmproj_f16"])
+        mmproj = None
+        if "mmproj" in made:
+            mmproj = made["mmproj"]
+        elif "mmproj_f16" in made:
+            if args.mmproj_quant:
+                target = out / mmproj_file_name(name, args.mmproj_quant)
+                produce(target, lambda scratch: [str(quant_bin), str(made["mmproj_f16"]),
+                                                 str(scratch), args.mmproj_quant.upper()])
+                made["mmproj_f16"].unlink()
+                mmproj = (args.mmproj_quant.lower(), target)
+            else:
+                mmproj = ("f16", made["mmproj_f16"])
+    except (Exception, SystemExit):
+        discard_intermediates(out, name, bool(args.mmproj and args.mmproj_quant))
+        raise
 
     print("\nProduced files:")
     produced = [path for _, path in quants]

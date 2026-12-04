@@ -190,22 +190,24 @@ class ConversionTest(unittest.TestCase):
         self.assertEqual(doc["mmproj"]["id"], "q8_0")
         self.assertEqual(doc["mmproj"]["file"], "Model.mmproj-Q8_0.gguf")
 
-    def test_the_projector_target_is_unlinked_before_the_write(self):
+    def test_the_projector_is_written_through_a_scratch_file(self):
         def prepare(out):
             (out / "Model.mmproj-Q8_0.gguf").write_bytes(b"stale")
 
         self.run_conversion("--mmproj", "--mmproj-quant", "q8_0", "--quants", "q8_0",
                             prepare=prepare)
-        stale = [existed for name, existed in self.calls if name == "Model.mmproj-Q8_0.gguf"]
-        self.assertEqual(stale, [False])
+        projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
+        scratch = Path(projector[0][projector[0].index("--outfile") + 1])
+        self.assertEqual(scratch.name, "Model.mmproj-Q8_0.gguf.part")
+        self.assertEqual((self.out / "Model.mmproj-Q8_0.gguf").read_bytes(), b"data")
 
     def test_the_converter_writes_the_quantized_projector_itself(self):
         self.run_conversion("--mmproj", "--mmproj-quant", "q8_0", "--quants", "q8_0")
         projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
         self.assertEqual(len(projector), 1)
         self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "q8_0")
-        self.assertTrue(projector[0][projector[0].index("--outfile") + 1]
-                        .endswith("Model.mmproj-Q8_0.gguf"))
+        self.assertEqual(Path(projector[0][projector[0].index("--outfile") + 1]).name,
+                         "Model.mmproj-Q8_0.gguf.part")
         self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
         self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-Q8_0.gguf"])
 
@@ -235,7 +237,7 @@ class ConversionTest(unittest.TestCase):
                 self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "f16")
                 self.assertIn("Model.mmproj-f16.gguf", self.quantize_inputs())
                 targets = [Path(cmd[2]).name for cmd in self.quantize_calls()]
-                self.assertIn(f"Model.mmproj-{quant.upper()}.gguf", targets)
+                self.assertIn(f"Model.mmproj-{quant.upper()}.gguf.part", targets)
                 doc = json.loads(self.fragment.read_text())
                 self.assertEqual(doc["mmproj"]["id"], quant)
 
@@ -275,6 +277,102 @@ class ConversionTest(unittest.TestCase):
         collapsed = " ".join(result.stdout.split())
         self.assertIn("--mmproj also convert the vision projector (f16 unless "
                       "--mmproj-quant names a quant)", collapsed)
+
+
+class FailedRunTest(unittest.TestCase):
+    """A run that fails leaves nothing publishable behind."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "out"
+        self.fragment = self.root / "fragment.json"
+        self.commands = []
+
+    def files(self):
+        if not self.out.is_dir():
+            return []
+        return sorted(path.name for path in self.out.iterdir())
+
+    def run_conversion(self, *args, failing_quant=False, prepare=None):
+        self.stdout = io.StringIO()
+        self.stderr = io.StringIO()
+        self.commands = []
+
+        def fake_run(cmd):
+            cmd = [str(c) for c in cmd]
+            self.commands.append(cmd)
+            if "--outfile" in cmd:
+                target = Path(cmd[cmd.index("--outfile") + 1])
+            else:
+                target = Path(cmd[2])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"half a quant" if failing_quant else b"data")
+            if failing_quant:
+                raise SystemExit("command failed (1): llama-quantize")
+
+        self.out.mkdir(parents=True, exist_ok=True)
+        if prepare is not None:
+            prepare(self.out)
+
+        argv = ["convert-hf-gguf.py", "ORG/REPO", "--name", "Model",
+                "--out", str(self.out), "--fragment-out", str(self.fragment), *args]
+        with mock.patch.object(conv, "run", fake_run), \
+             mock.patch.object(conv, "venv_python", lambda work: Path("/fake/python")), \
+             mock.patch.object(conv, "download", lambda *a: None), \
+             mock.patch.object(conv, "ensure_llamacpp",
+                               lambda work, ref, override: Path("/fake/llamacpp")), \
+             mock.patch.object(conv, "ensure_quantize",
+                               lambda llamacpp: Path("/fake/llamacpp/llama-quantize")), \
+             mock.patch.object(sys, "argv", argv), \
+             contextlib.redirect_stdout(self.stdout), \
+             contextlib.redirect_stderr(self.stderr):
+            conv.main()
+
+    def test_a_failed_quantizer_leaves_no_file_under_the_published_name(self):
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--quants", "q8_0", failing_quant=True)
+        self.assertNotIn("Model-Q8_0.gguf", self.files())
+
+    def test_a_failed_quantizer_leaves_no_intermediate_behind(self):
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--quants", "q8_0", failing_quant=True)
+        self.assertEqual(self.files(), [])
+
+    def test_a_failed_quantizer_leaves_no_fragment(self):
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--quants", "q8_0", failing_quant=True)
+        self.assertFalse(self.fragment.exists())
+
+    def test_a_failed_quantizer_does_not_touch_an_earlier_artifact(self):
+        def prepare(out):
+            (out / "Model-Q8_0.gguf").write_bytes(b"good")
+
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--quants", "q8_0", failing_quant=True, prepare=prepare)
+        self.assertEqual((self.out / "Model-Q8_0.gguf").read_bytes(), b"good")
+
+    def test_a_failed_run_leaves_no_stale_projector(self):
+        def prepare(out):
+            (out / "Model.mmproj-f16.gguf").write_bytes(b"stale")
+
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--mmproj", "--mmproj-quant", "q8_0", "--quants", "q8_0",
+                                failing_quant=True, prepare=prepare)
+        self.assertNotIn("Model.mmproj-f16.gguf", self.files())
+
+    def test_an_empty_quant_list_is_refused(self):
+        with self.assertRaises(SystemExit) as raised:
+            self.run_conversion("--quants", "")
+        self.assertNotEqual(raised.exception.code, 0)
+        self.assertIn("--quants", self.stderr.getvalue())
+
+    def test_an_empty_quant_list_is_refused_before_the_conversion_starts(self):
+        with self.assertRaises(SystemExit):
+            self.run_conversion("--quants", ",")
+        self.assertEqual(self.commands, [])
+        self.assertEqual(self.files(), [])
 
 
 if __name__ == "__main__":
