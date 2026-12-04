@@ -1,6 +1,6 @@
 # Continuous verification for GladOCR — two tiers on purpose.
 #
-#   format          every push/PR: clang-format only, no Qt, ~30 s
+#   format          every push/PR: clang-format + the python tests, no Qt, ~30 s
 #   build-and-test  workflow_dispatch only: configure → build → ctest → qmllint
 #
 # Both tiers go through `scripts/check.sh`, so the local and the CI sequence

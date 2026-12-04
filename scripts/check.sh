@@ -10,7 +10,7 @@
 #   scripts/check.sh --no-tests       build only
 #   scripts/check.sh --no-format      skip the clang-format check
 #   scripts/check.sh --no-lint        skip the QML lint
-#   scripts/check.sh --format-only    clang-format check alone, no Qt needed
+#   scripts/check.sh --format-only    format check + the python tests, no Qt needed
 #
 # Environment:
 #   BUILD_DIR   build tree to use            (default: build)
@@ -41,13 +41,14 @@ fi
 DO_CONFIGURE=0
 DO_BUILD=1
 DO_TESTS=1
+DO_PYTHON=1
 DO_FORMAT=1
 DO_LINT=1
 
 for arg in "$@"; do
     case "$arg" in
         --configure)  DO_CONFIGURE=1 ;;
-        --no-tests)   DO_TESTS=0 ;;
+        --no-tests)   DO_TESTS=0; DO_PYTHON=0 ;;
         --no-format)  DO_FORMAT=0 ;;
         --no-lint)    DO_LINT=0 ;;
         --format-only) DO_CONFIGURE=0; DO_BUILD=0; DO_TESTS=0; DO_LINT=0 ;;
@@ -72,6 +73,19 @@ if [ "$DO_CONFIGURE" -eq 1 ] || { [ "$DO_BUILD" -eq 1 ] && [ ! -f "$BUILD_DIR/CM
     fi
 else
     say "Reusing configured build tree: $BUILD_DIR"
+fi
+
+# ---- python tests ---------------------------------------------------------
+# The conversion script's file names are a contract with the model profiles.
+# The test needs neither Qt nor a build tree, so it runs before the build:
+# a cheap gate that a failing build would skip is no gate.
+if [ "$DO_PYTHON" -eq 1 ]; then
+    say "Running the python tests"
+    if command -v python3 >/dev/null 2>&1; then
+        (cd "$ROOT" && python3 -m unittest discover -s scripts/tests -v)
+    else
+        echo "python3 not installed — SKIPPED" >&2
+    fi
 fi
 
 # ---- build ----------------------------------------------------------------
