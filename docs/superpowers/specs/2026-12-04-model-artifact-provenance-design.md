@@ -93,11 +93,17 @@ scripts/convert-hf-gguf.py opendatalab/MinerU2.5-Pro-2605-1.2B \
   GGUF converted there loads on every runtime the profile admits. If the
   converter at b4000 cannot read this 2026 checkpoint, the tag moves up and
   `minBuild` moves with it; whichever tag is used is written into the
-  provenance block (§6).
+  provenance block (§6). (The tag that worked is **b8100**: b4000 has neither
+  `Qwen2VLForConditionalGeneration` nor any `mmproj` support, and the first tag
+  whose `llama-quantize` knows the `clip` architecture of a projector is b8100.
+  The profile's `minBuild` follows it there.)
 - **`--mmproj-quant` is new**: the script today converts the projector to f16
   only, and the profile's projector is `…mmproj-Q8_0.gguf` — the download size
-  must not grow by 700 MB. `llama-quantize` takes the projector file like any
-  model file.
+  must not grow by 700 MB. The projector is quantized by the **converter**
+  (`--outtype q8_0 --mmproj`), not by `llama-quantize`: the vision
+  patch-embedding tensor is 14×14 and the quantizer refuses it ("tensor cols 14
+  x 14 are not divisible by 32"), while the converter keeps such a tensor in
+  F32 and quantizes the rest.
 - **The output names stay the same** (`MinerU2.5-Pro-2605-1.2B.Q8_0.gguf`,
   `MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf`, …): the launch flags, the memory
   estimate (ADR 191) and the manual keep their numbers.
