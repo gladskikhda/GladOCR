@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 VENV_PACKAGES = ("torch", "transformers", "huggingface_hub", "sentencepiece", "tqdm")
-CONVERTER_QUANTS = ("q8_0", "tq1_0", "tq2_0")
+CONVERTER_QUANTS = ("q8_0",)
 
 
 def run(cmd):
@@ -116,11 +116,16 @@ def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir, mmproj_q
         if mmproj_quant.lower() in CONVERTER_QUANTS:
             # llama-quantize refuses a projector whose tensors are smaller than a
             # quant block; the converter keeps those in F32 and quantizes the rest.
+            # Only q8_0: a quant the converter silently leaves in f16 would be
+            # published under a name and a digest that do not describe it.
             target = out / mmproj_file_name(name, mmproj_quant)
             if target.exists():
                 target.unlink()
             run([str(py), str(script), "--outfile", str(target),
                  "--outtype", mmproj_quant.lower(), "--mmproj", str(model_dir)])
+            stale = out / mmproj_file_name(name)
+            if stale.exists():
+                stale.unlink()
             made["mmproj"] = (mmproj_quant.lower(), target)
         else:
             mmproj = out / mmproj_file_name(name)
@@ -172,7 +177,8 @@ def main():
     parser.add_argument("--revision", default="", help="pin the checkpoint revision")
     parser.add_argument("--exclude", action="append", default=[],
                         help="checkpoint path pattern to skip, repeatable (e.g. \"v1.0/*\")")
-    parser.add_argument("--mmproj", action="store_true", help="also convert the vision projector (f16)")
+    parser.add_argument("--mmproj", action="store_true",
+                        help="also convert the vision projector (f16 unless --mmproj-quant names a quant)")
     parser.add_argument("--mmproj-quant", default="",
                         help="quantize the projector to this quant (default: keep it f16)")
     parser.add_argument("--draft", help="checkpoint subfolder of a speculative-decoding draft (converted to bf16)")

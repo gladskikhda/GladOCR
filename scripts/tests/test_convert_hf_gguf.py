@@ -90,9 +90,10 @@ class VenvTest(unittest.TestCase):
     def test_the_converter_dependencies_are_installed(self):
         with mock.patch.object(conv, "run", self.fake_run):
             conv.venv_python(self.work)
-        installed = self.installs()
-        for package in ("torch", "transformers", "huggingface_hub", "sentencepiece", "tqdm"):
-            self.assertIn(package, installed)
+        packages = list(conv.VENV_PACKAGES)
+        install = self.commands[-1]
+        self.assertIn("install", install)
+        self.assertEqual(install[-len(packages):], packages)
 
     def test_the_marker_records_the_dependency_list(self):
         with mock.patch.object(conv, "run", self.fake_run):
@@ -208,6 +209,15 @@ class ConversionTest(unittest.TestCase):
         self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
         self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-Q8_0.gguf"])
 
+    def test_the_one_pass_branch_removes_the_stale_f16_projector(self):
+        def prepare(out):
+            (out / "Model.mmproj-f16.gguf").write_bytes(b"stale")
+
+        self.run_conversion("--mmproj", "--mmproj-quant", "q8_0", "--quants", "q8_0",
+                            prepare=prepare)
+        self.assertNotIn("Model.mmproj-f16.gguf", self.files())
+        self.assertIn("Model.mmproj-Q8_0.gguf", self.files())
+
     def test_a_quant_the_converter_cannot_write_goes_through_the_quantizer(self):
         self.run_conversion("--mmproj", "--mmproj-quant", "q6_k", "--quants", "q8_0")
         projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
@@ -216,14 +226,28 @@ class ConversionTest(unittest.TestCase):
         self.assertIn("Model.mmproj-f16.gguf", self.quantize_inputs())
         self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-Q6_K.gguf"])
 
-    def test_the_converter_writes_the_ternary_projector_quants_itself(self):
+    def test_the_ternary_projector_quants_go_through_the_quantizer(self):
         for quant in ("tq1_0", "tq2_0"):
             with self.subTest(quant=quant):
                 self.run_conversion("--mmproj", "--mmproj-quant", quant, "--quants", "q8_0")
                 projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
                 self.assertEqual(len(projector), 1)
-                self.assertEqual(projector[0][projector[0].index("--outtype") + 1], quant)
-                self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
+                self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "f16")
+                self.assertIn("Model.mmproj-f16.gguf", self.quantize_inputs())
+                targets = [Path(cmd[2]).name for cmd in self.quantize_calls()]
+                self.assertIn(f"Model.mmproj-{quant.upper()}.gguf", targets)
+                doc = json.loads(self.fragment.read_text())
+                self.assertEqual(doc["mmproj"]["id"], quant)
+
+    def test_the_projector_stays_f16_without_a_quant(self):
+        self.run_conversion("--mmproj", "--quants", "q8_0")
+        projector = [cmd for cmd in self.converter_calls() if "--mmproj" in cmd]
+        self.assertEqual(len(projector), 1)
+        self.assertEqual(projector[0][projector[0].index("--outtype") + 1], "f16")
+        self.assertEqual(self.quantize_inputs(), ["Model-f16.gguf"])
+        self.assertEqual(self.files(), ["Model-Q8_0.gguf", "Model.mmproj-f16.gguf"])
+        doc = json.loads(self.fragment.read_text())
+        self.assertEqual(doc["mmproj"]["id"], "f16")
 
     def test_the_model_quants_still_go_through_the_quantizer(self):
         self.run_conversion("--quants", "q8_0,q4_k_m")
@@ -244,6 +268,13 @@ class ConversionTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("the published names need", result.stdout)
         self.assertIn("--file-separator .", conv.__doc__)
+
+    def test_the_help_does_not_promise_an_f16_projector(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), "--help"],
+                                capture_output=True, text=True)
+        collapsed = " ".join(result.stdout.split())
+        self.assertIn("--mmproj also convert the vision projector (f16 unless "
+                      "--mmproj-quant names a quant)", collapsed)
 
 
 if __name__ == "__main__":
