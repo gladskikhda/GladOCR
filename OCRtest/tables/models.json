@@ -23,7 +23,15 @@
     "mmproj": "tmp/convert-mineru/out/MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf",
     "prompt": "\nTable Recognition:",
     "special": true,
-    "maxOutput": 8192
+    "maxOutput": 8192,
+    "origin": {
+      "name": "the project's own conversion",
+      "repository": "gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF",
+      "source": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "revision": "08aaea840498d49ce16247b6263196cf02814885",
+      "license": "Apache-2.0",
+      "converter": "llama.cpp b8100"
+    }
   },
   {
     "id": "mineru-community",
@@ -32,7 +40,14 @@
     "mmproj": "~/Library/Application Support/GladOCR/GladOCR/models/mradermacher__MinerU2.5-Pro-2605-1.2B-GGUF/MinerU2.5-Pro-2605-1.2B.mmproj-Q8_0.gguf",
     "prompt": "\nTable Recognition:",
     "special": true,
-    "maxOutput": 8192
+    "maxOutput": 8192,
+    "origin": {
+      "name": "the community packaging",
+      "repository": "mradermacher/MinerU2.5-Pro-2605-1.2B-GGUF",
+      "source": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "license": "Apache-2.0",
+      "converter": "llama.cpp, the community's own conversion and quantization"
+    }
   },
   {
     "id": "glm-ocr",

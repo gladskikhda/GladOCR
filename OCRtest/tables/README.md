@@ -9,6 +9,11 @@ better than MinerU, GLM-OCR and PaddleOCR-VL-1.8?** The answer is in
 [`report.md`](report.md); the model manual that reads it is
 `docs/21-model-granite-vision.md`.
 
+The stand asks a second question: **does the project's own conversion of
+MinerU answer like the community's packaging of the same weights?** The answer
+is in [`artifact.md`](artifact.md) — the digests, the tensor comparison and
+the block counts of the corpus pages.
+
 ## The files
 
 | file | what it is |
@@ -18,7 +23,10 @@ better than MinerU, GLM-OCR and PaddleOCR-VL-1.8?** The answer is in
 | `models.json` | the models to run, their files and their prompts |
 | `crops.py` | cuts the crops out of the corpus pages and writes `tables.json` |
 | `run.py` | sends every crop to every model and writes `report.md` |
+| `layout-blocks.py` | the layout pass over the corpus pages: the block count per page |
+| `compare-gguf.py` | compares the tensors of two GGUF files — are the weights the same bytes? |
 | `tables.json` | the generated data (the crops, their boxes and their cells) |
+| `artifact.md` | the durable record of the artifact that was measured |
 | `report.md` | the result |
 | `granite-vision-5.0-4b.profile.json` | the draft profile of Granite Vision — **outside the app's catalog** (ADR 361) |
 
@@ -60,15 +68,27 @@ python3 crops.py                     # cut the crops
 python3 run.py                       # every model over every table
 python3 run.py --model granite-vision-5.0-4b
 python3 run.py --table dimensionless-numbers
+python3 layout-blocks.py --model mineru            # the layout pass over the corpus pages
+python3 layout-blocks.py --model mineru --cached   # the same count over the stored replies
+python3 compare-gguf.py ours.gguf community.gguf  # are the weights the same bytes?
 ```
 
 The stand needs a `llama-server` (the app's runtime; `GLADOCR_RUNTIME` points
 at it), the model files (`models.json` — the two new ones live outside the
 repository, in `tmp/models/`) and the installed models of the app.
 
+The layout pass (`layout-blocks.py`) needs **Pillow** — it resizes the page
+the way the app does; the table pass (`run.py`) needs nothing beyond the
+standard library.
+
 **The replies are cached** per (model, table) in `work/cache/`, so a re-run
 is cheap and an interrupted run continues where it stopped. `--fresh` ignores
-the cache.
+the cache. The layout replies are cached the same way, in `work/`.
+
+`layout-blocks.py` writes `artifact.md` — the artifact that was measured, its
+digests, the comparison with the community packaging and the block counts of
+the corpus pages. `run.py` appends that file to `report.md`, so the record
+survives every run of the stand.
 
 The machine that measured the results had no usable GPU (Metal runs out of
 memory), so the stand ran on the CPU: `--device none --n-gpu-layers 0`. The

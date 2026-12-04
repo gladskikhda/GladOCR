@@ -225,6 +225,10 @@ def write_report(report, tables):
             lines.append(row["reply"][:4000])
             lines.append("```")
             lines.append("")
+    artifact = HERE / "artifact.md"
+    if artifact.is_file():
+        lines.append(artifact.read_text(encoding="utf-8").rstrip())
+        lines.append("")
     (HERE / "report.md").write_text("\n".join(lines))
     print("written to", HERE / "report.md")
 
