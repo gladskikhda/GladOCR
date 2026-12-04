@@ -12,10 +12,17 @@ Usage:
   scripts/convert-hf-gguf.py tencent/HunyuanOCR --exclude "v1.0/*" --mmproj
   scripts/convert-hf-gguf.py tencent/HunyuanOCR --draft dflash --mmproj
   scripts/convert-hf-gguf.py ORG/REPO --revision <sha> --quants q8_0,q4_k_m
+  scripts/convert-hf-gguf.py ORG/REPO --mmproj --mmproj-quant q8_0 --fragment-out frag.json
 
 or:
   scripts/convert-hf-gguf.py tencent/HunyuanOCR --exclude "v1.0/*" --mmproj --llamacpp-ref b11572
 
+
+The file names are what the model profile carries: the quants are
+<name><separator><QUANT>.gguf and the projector is <name>.mmproj-<QUANT>.gguf.
+--file-separator sets the separator of the quants (default -), --mmproj-quant
+quantizes the projector instead of leaving it f16, --fragment-out writes the
+profile fragment to a file.
 
 Everything is cached under --work; reruns skip the finished steps.
 """
@@ -82,6 +89,16 @@ def ensure_quantize(llamacpp):
     return quantize
 
 
+def quant_file_name(name, quant, separator="-"):
+    return f"{name}{separator}{quant.upper()}.gguf"
+
+
+def mmproj_file_name(name, quant=None):
+    if not quant:
+        return f"{name}.mmproj-f16.gguf"
+    return f"{name}.mmproj-{quant.upper()}.gguf"
+
+
 def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir):
     script = llamacpp / "convert_hf_to_gguf.py"
     made = {}
@@ -89,7 +106,7 @@ def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir):
     run([str(py), str(script), "--outfile", str(model_f16), "--outtype", "f16", str(model_dir)])
     made["model_f16"] = model_f16
     if with_mmproj:
-        mmproj = out / f"mmproj-{name}-f16.gguf"
+        mmproj = out / mmproj_file_name(name)
         run([str(py), str(script), "--outfile", str(mmproj), "--outtype", "f16", "--mmproj", str(model_dir)])
         made["mmproj_f16"] = mmproj
     if draft_dir:
@@ -100,10 +117,10 @@ def convert(py, llamacpp, model_dir, out, name, with_mmproj, draft_dir):
     return made
 
 
-def quantize(quantize_bin, model_f16, quants, out, name):
+def quantize(quantize_bin, model_f16, quants, out, name, separator="-"):
     files = []
     for quant in quants:
-        target = out / f"{name}-{quant.upper()}.gguf"
+        target = out / quant_file_name(name, quant, separator)
         if target.exists():
             target.unlink()
         run([str(quantize_bin), str(model_f16), str(target), quant.upper()])
@@ -119,11 +136,13 @@ def digest(path):
     return h.hexdigest()
 
 
-def fragment(quants, mmproj):
+def fragment(quants, mmproj=None):
     doc = {"quants": [{"id": q, "file": p.name, "sha256": digest(p), "sizeBytes": p.stat().st_size}
                       for q, p in quants]}
     if mmproj is not None:
-        doc["mmproj"] = {"id": "f16", "file": mmproj.name, "sha256": digest(mmproj),
+        quant_id, path = mmproj
+        doc["mmproj"] = {"id": quant_id, "file": path.name, "sha256": digest(path),
+                         "sizeBytes": path.stat().st_size,
                          "_note": "Mandatory: without the projector the model sees no image."}
     return json.dumps(doc, indent=2, ensure_ascii=False)
 
@@ -136,11 +155,17 @@ def main():
     parser.add_argument("--exclude", action="append", default=[],
                         help="checkpoint path pattern to skip, repeatable (e.g. \"v1.0/*\")")
     parser.add_argument("--mmproj", action="store_true", help="also convert the vision projector (f16)")
+    parser.add_argument("--mmproj-quant", default="",
+                        help="quantize the projector to this quant (default: keep it f16)")
     parser.add_argument("--draft", help="checkpoint subfolder of a speculative-decoding draft (converted to bf16)")
     parser.add_argument("--quants", default="q8_0,q4_k_m", help="comma-separated quant ids for llama-quantize")
+    parser.add_argument("--file-separator", default="-",
+                        help="separator between the model name and the quant token (default -)")
     parser.add_argument("--name", help="base name of the output files (default: last repo segment)")
     parser.add_argument("--work", default=".hf-convert", help="cache directory (default: ./.hf-convert)")
     parser.add_argument("--out", help="output directory (default: WORK/out)")
+    parser.add_argument("--fragment-out", default="",
+                        help="write the profile fragment to this file")
     parser.add_argument("--llamacpp-ref", default="master",
                         help="llama.cpp tag to clone for the converter (pin it for a reproducible conversion)")
     parser.add_argument("--llamacpp-dir", help="reuse this llama.cpp checkout instead of cloning")
@@ -156,14 +181,35 @@ def main():
     download(py, args.repo, args.revision, args.exclude, model_dir)
     llamacpp = ensure_llamacpp(work, args.llamacpp_ref, args.llamacpp_dir)
     made = convert(py, llamacpp, model_dir, out, name, args.mmproj, args.draft)
-    quants = quantize(ensure_quantize(llamacpp), made["model_f16"], [q for q in args.quants.split(",") if q], out, name)
+    quant_bin = ensure_quantize(llamacpp)
+    quants = quantize(quant_bin, made["model_f16"],
+                       [q for q in args.quants.split(",") if q], out, name, args.file_separator)
+
+    mmproj = None
+    if "mmproj_f16" in made:
+        if args.mmproj_quant:
+            target = out / mmproj_file_name(name, args.mmproj_quant)
+            run([str(quant_bin), str(made["mmproj_f16"]), str(target),
+                 args.mmproj_quant.upper()])
+            made["mmproj_f16"].unlink()
+            mmproj = (args.mmproj_quant, target)
+        else:
+            mmproj = ("f16", made["mmproj_f16"])
 
     print("\nProduced files:")
-    extras = [path for key, path in made.items() if key != "model_f16"]
-    for path in [path for _, path in quants] + [made["model_f16"]] + extras:
+    produced = [path for _, path in quants] + [made["model_f16"]]
+    if mmproj is not None:
+        produced.append(mmproj[1])
+    if "draft" in made:
+        produced.append(made["draft"])
+    for path in produced:
         print(f"  {path}  ({path.stat().st_size:,} bytes)")
+
+    text = fragment(quants, mmproj)
     print("\nProfile fragment (merge into resources/profiles/models/<id>.json → files):")
-    print(fragment(quants, made.get("mmproj_f16")))
+    print(text)
+    if args.fragment_out:
+        Path(args.fragment_out).write_text(text + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
