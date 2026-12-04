@@ -71,6 +71,15 @@ and `test_launch_tab_qml` (the Runtime section without a switch),
 `test_settings_window_qml`, `test_log_document_sync` and
 `test_external_runtime`.
 
+The provenance of the shipped artifacts is checked by the new slots of
+`test_model_preset_catalog` (ADR 364): `mineruPinsItsOwnArtifact` (the
+shipped default installs the project's own GGUF — the repository, the
+revision and the sha256 of every file), `everyShippedProfilePinsItsArtifact`
+(every profile that installs files names a revision and a digest),
+`mineruCarriesItsProvenance` (the profile carries the vendor's weights, the
+license and the converter) and `aProfileWithoutProvenanceHasNoLine` (a
+profile that says nothing about its origin shows no line).
+
 Committed fixtures: `tests/fixtures/djvu/` (synthetic DjVu documents, with
 the generator), `tests/fixtures/exporter-preview/` (fake KaTeX bundle),
 `tests/fixtures/orientation-corpus/` (the OCR_TEST page renders consumed by

@@ -1194,6 +1194,23 @@ appendix at the end of this file.
   untouched. The fixture of the grid is the real reply of PaddleOCR-VL-1.8
   to the table of the handbook (`tests/fixtures/otsl/`); the design is
   `docs/superpowers/specs/2026-12-04-table-output-design.md`.
+- **364.** The release publishes its own conversion: a shipped model's weights
+  come from the vendor and the GGUF comes from the project's own conversion of
+  them, published under the project's control and pinned by revision and
+  digest in the profile. MinerU is the first: the vendor
+  (`opendatalab/MinerU2.5-Pro-2605-1.2B`, Apache-2.0) ships no GGUF, so the
+  project converts the weights with llama.cpp (`convert_hf_to_gguf.py` and
+  `llama-quantize`, the tag recorded in the profile's `provenance`) and
+  publishes the result in `gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF`. Every
+  shipped profile pins the revision and the sha256 of every file it installs
+  — the community-packaged models included: a profile that names no digest is
+  checked against the digest the repository publishes, which proves the bytes
+  match what the repository holds now and nothing more (ADR 272). The
+  provenance of an artifact travels in the profile and the models window
+  shows it. PP-DocLayoutV4 was examined for the same job and left out: it is
+  a detector, not a language model, so it has no GGUF, and its official ONNX
+  would need a second runtime in the app — a question about quality, not
+  about provenance.
 
 ### Verification & fix
 

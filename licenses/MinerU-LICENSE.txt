@@ -1,0 +1,18 @@
+MinerU weights - license notice
+
+The weights that the project's own GGUF was converted from:
+
+  Repository:  opendatalab/MinerU2.5-Pro-2605-1.2B
+  Revision:    08aaea840498d49ce16247b6263196cf02814885
+  sha256:      abf8681ca63b8dec7b67de257af47b821f179442f72998d0696ae2ed9232a5f0
+  License:     Apache License 2.0
+
+The sha256 is the digest of the vendor's weights file at that revision. The
+vendor publishes the weights under the Apache License 2.0. The text of that
+license is in DOMPurify-LICENSE.txt in this directory (its Apache part), and it
+governs these weights as well; the canonical text is at
+https://www.apache.org/licenses/LICENSE-2.0.
+
+The GGUF that the release installs for this model is the project's own
+conversion of those weights, produced with llama.cpp and published in
+gladskikhda/MinerU2.5-Pro-2605-1.2B-GGUF (ADR 364).

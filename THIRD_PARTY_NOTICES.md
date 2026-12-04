@@ -3,7 +3,9 @@
 GladOCR is licensed under the **GNU General Public License v3.0**. This document
 lists the third-party software that GladOCR uses, bundles, or links against, and
 the licenses that govern it. Each component's full license text is kept in the
-[`licenses/`](licenses/) directory.
+[`licenses/`](licenses/) directory. The last section names the tooling behind
+the artifacts the release publishes — tools the application does not link
+against.
 
 | Component      | Used for                                | License     | License text                   |
 | -------------- | --------------------------------------- | ----------- | ------------------------------ |
@@ -173,3 +175,42 @@ the licenses that govern it. Each component's full license text is kept in the
 - **License text:** [`licenses/Lucide-LICENSE.txt`](licenses/Lucide-LICENSE.txt),
   from upstream `LICENSE`. The upstream `<!-- @license lucide-static ... -->`
   notice at the top of each SVG file is preserved.
+
+---
+
+## The conversion tooling
+
+The GGUF that the release installs for MinerU is the project's own conversion
+of the vendor's weights. This section names the tools that conversion used:
+the application neither links against them nor bundles them — the conversion
+ran once, outside the build, and its result is the published artifact. (The
+llama.cpp server the application runs is a different thing: the managed
+runtime is downloaded at install time.)
+
+- **Project:** llama.cpp (https://github.com/ggml-org/llama.cpp)
+- **License:** MIT
+- **Usage:** `convert_hf_to_gguf.py` converted the vendor's weights into GGUF
+  and `llama-quantize` produced the quants; the tag of the commit the
+  conversion ran at is recorded in the profile's `provenance` (ADR 364).
+- **License text:** the MIT license of llama.cpp ships with the upstream
+  repository (https://github.com/ggml-org/llama.cpp/blob/master/LICENSE).
+
+- **Project:** PyTorch (https://github.com/pytorch/pytorch), Transformers
+  (https://github.com/huggingface/transformers) and huggingface_hub
+  (https://github.com/huggingface/huggingface_hub)
+- **License:** BSD-3-Clause (PyTorch), Apache-2.0 (Transformers and
+  huggingface_hub)
+- **Usage:** the environment the conversion ran in — `huggingface_hub` fetches
+  the vendor's weights, `transformers` reads the model's configuration and
+  `torch` loads the weights.
+- **License text:** the Apache License 2.0 text is in
+  [`licenses/DOMPurify-LICENSE.txt`](licenses/DOMPurify-LICENSE.txt) (its
+  Apache part); the upstream texts are at
+  https://github.com/pytorch/pytorch/blob/main/LICENSE,
+  https://github.com/huggingface/transformers/blob/main/LICENSE and
+  https://github.com/huggingface/huggingface_hub/main/LICENSE.
+
+- **The weights:** `opendatalab/MinerU2.5-Pro-2605-1.2B` (Apache-2.0), the
+  source the project's GGUF was converted from — the revision and the sha256
+  of the weights are in
+  [`licenses/MinerU-LICENSE.txt`](licenses/MinerU-LICENSE.txt).

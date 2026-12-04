@@ -72,6 +72,16 @@ Per-task рантайм (ADR 318) покрыт тремя новыми целя�
 переключателя), `test_settings_window_qml`, `test_log_document_sync` и
 `test_external_runtime`.
 
+Происхождение поставляемых артефактов проверяют новые случаи
+`test_model_preset_catalog` (ADR 364): `mineruPinsItsOwnArtifact`
+(поставляемая по умолчанию модель ставит собственный GGUF проекта —
+репозиторий, ревизию и sha256 каждого файла),
+`everyShippedProfilePinsItsArtifact` (каждый профиль, который ставит файлы,
+называет ревизию и дайджест), `mineruCarriesItsProvenance` (профиль несёт
+веса вендора, лицензию и конвертер) и
+`aProfileWithoutProvenanceHasNoLine` (профиль, который ничего не говорит о
+своём происхождении, не показывает строку).
+
 Зафиксированные в репозитории фикстуры: `tests/fixtures/djvu/`
 (синтетические DjVu-документы, вместе с генератором),
 `tests/fixtures/exporter-preview/` (фальшивый бандл KaTeX),
