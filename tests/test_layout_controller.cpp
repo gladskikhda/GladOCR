@@ -26,6 +26,7 @@ private slots:
     void thePassWaitsForThePicture();
     void thePagesGoOutInTheOrderOfTheScope();
     void thePictureOfAPageOutsideTheScopeIsDropped();
+    void theDroppedPictureIsReleased();
     void theStopOfAPassThatWaitsForAPictureReleasesTheController();
 
 private:
@@ -107,6 +108,18 @@ void TestLayoutController::thePictureOfAPageOutsideTheScopeIsDropped()
 
     m_layout->setPageImage(0, QImage(32, 32, QImage::Format_RGB32));
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+}
+
+void TestLayoutController::theDroppedPictureIsReleased()
+{
+    QSignalSpy released(m_layout.get(), &LayoutController::pageReleased);
+    m_layout->layoutPages({0}, QStringLiteral("system"), QStringLiteral("prompt"));
+
+    // The picture of a page outside the scope is dropped: the room it held is
+    // given back, or a preparation that waits for it would stand still.
+    m_layout->setPageImage(7, QImage(32, 32, QImage::Format_RGB32));
+    QTRY_COMPARE_WITH_TIMEOUT(released.count(), 1, 5000);
+    QCOMPARE(released.at(0).at(0).toInt(), 7);
 }
 
 void TestLayoutController::theStopOfAPassThatWaitsForAPictureReleasesTheController()

@@ -6,6 +6,7 @@
 #include <QMutex>
 #include <QObject>
 #include <QSet>
+#include <QThreadPool>
 #include <QWaitCondition>
 
 #include <atomic>
@@ -42,13 +43,18 @@ public:
     void stop();
 
 public slots:
-    // The consumer took a picture: one more page may be prepared.
+    // The consumer released a picture — taken for a request or dropped: one
+    // more page may be prepared.
     //
     // The preparation runs one page ahead of the markup, never further: a
     // 300 DPI A4 page is 35 MB and the model needs seconds per page, so a
     // preparation that ran away from the consumer would hold the whole scope
     // in memory.
-    void pageTaken(int pageIndex);
+    //
+    // The room is one page wide and it is given, not counted: a release that
+    // arrives twice, or a release of a page of an older run, opens it for one
+    // page only.
+    void pageReleased(int pageIndex);
 
     bool busy() const { return m_busy; }
     int preparedCount() const { return m_prepared; }
@@ -75,15 +81,20 @@ private:
     // generation is checked: the results of a replaced run are dropped.
     void post(quint64 generation, std::function<void()> deliver);
 
-    // Waits until the consumer has taken a picture: the preparation runs one
-    // page ahead of the markup and no further.
+    // Waits until the consumer has released a picture: the preparation runs
+    // one page ahead of the markup and no further.
     void waitForRoom(quint64 generation);
 
     std::atomic<quint64> m_generation{0};
     std::atomic<bool> m_stopped{false};
     QMutex m_roomMutex;
     QWaitCondition m_roomCondition;
-    int m_credit = 0;
+    // The room for one more page: the consumer opens it.
+    bool m_room = false;
+    // The preparation waits for the room on its own thread: the markup
+    // encodes its request on the global pool, and a preparation that held a
+    // thread of it would starve the markup.
+    QThreadPool m_pool;
     // The runs in flight: the destructor waits for them, so the worker never
     // reports into a preparer that is gone. The list holds the runs that may
     // still be alive; a run that is finished could be dropped from it.

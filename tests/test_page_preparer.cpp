@@ -1,7 +1,10 @@
 #include <QtTest>
 
 #include <QImage>
+#include <QMutex>
 #include <QThread>
+#include <QThreadPool>
+#include <QWaitCondition>
 
 #include <atomic>
 
@@ -27,6 +30,9 @@ QImage pageFor(int index)
     return rotateBy(syntheticTextPage(), 3.0);
 }
 
+// The size of the global pool is a process-wide setting: the test class puts
+// it back after every slot, even when a slot leaves through a failed
+// assertion.
 }  // namespace
 
 // The pages of a markup pass, prepared ahead of the model: the pass must not
@@ -37,17 +43,35 @@ class TestPagePreparer : public QObject
     Q_OBJECT
 
 private slots:
+    void init();
+    void cleanup();
+
     void thePagesArePreparedInTheOrderOfTheScope();
     void theVerdictOfAPageComesBeforeItsReadyPage();
     void aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict();
     void aSkewedPageIsRenderedTwice();
     void aSkewedSidewaysPageReportsBothVerdicts();
     void thePreparationDoesNotRunAheadOfTheConsumer();
+    void thePreparationDoesNotHoldAThreadOfTheGlobalPool();
+    void theRoomIsOnePageWide();
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
     void theStopEndsTheRunAtTheNextPage();
     void theDestructorStopsTheRunItWaitsFor();
+
+private:
+    int m_previousPoolSize = 0;
 };
+
+void TestPagePreparer::init()
+{
+    m_previousPoolSize = QThreadPool::globalInstance()->maxThreadCount();
+}
+
+void TestPagePreparer::cleanup()
+{
+    QThreadPool::globalInstance()->setMaxThreadCount(m_previousPoolSize);
+}
 
 void TestPagePreparer::thePagesArePreparedInTheOrderOfTheScope()
 {
@@ -55,7 +79,7 @@ void TestPagePreparer::thePagesArePreparedInTheOrderOfTheScope()
     QList<int> ready;
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
         // The consumer took the picture: one more page may be prepared.
-        preparer.pageTaken(index);
+        preparer.pageReleased(index);
         // The page the document cannot render is handed over as an empty
         // picture; every other page comes as the picture itself.
         QCOMPARE(image.isNull(), index == 2);
@@ -83,7 +107,7 @@ void TestPagePreparer::theVerdictOfAPageComesBeforeItsReadyPage()
     connect(&preparer, &PagePreparer::pageWithoutText, [&](int) { order << QStringLiteral("noText"); });
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) {
         // The consumer took the picture: one more page may be prepared.
-        preparer.pageTaken(index);
+        preparer.pageReleased(index);
         order << QStringLiteral("ready");
     });
 
@@ -110,7 +134,7 @@ void TestPagePreparer::aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict()
     connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
         // The consumer took the picture: one more page may be prepared.
-        preparer.pageTaken(index);
+        preparer.pageReleased(index);
         QVERIFY(!image.isNull());
         order << QStringLiteral("ready");
     });
@@ -154,7 +178,7 @@ void TestPagePreparer::aSkewedSidewaysPageReportsBothVerdicts()
     connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) {
         // The consumer took the picture: one more page may be prepared.
-        preparer.pageTaken(index);
+        preparer.pageReleased(index);
         order << QStringLiteral("ready");
     });
 
@@ -230,8 +254,8 @@ void TestPagePreparer::thePreparationDoesNotRunAheadOfTheConsumer()
     PagePreparer preparer;
     QList<int> ready;
     std::atomic<int> rendered{0};
-    // The credit is withheld on purpose: the preparation must not run away
-    // from the consumer.
+    // The room is withheld on purpose: the preparation must not run away from
+    // the consumer.
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) { ready.append(index); });
 
     preparer.prepare({0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, [&](int index, double) {
@@ -239,20 +263,78 @@ void TestPagePreparer::thePreparationDoesNotRunAheadOfTheConsumer()
         return pageFor(index);
     });
 
-    // The first page needs no credit: there is nothing before it.
+    // The first page needs no room: there is nothing before it.
     QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 10000);
     QCOMPARE(ready.first(), 0);
 
-    // Without the credit of the taken page, the next page is not rendered: the
+    // Without the release of the page, the next page is not rendered: the
     // preparation waits for the room before it renders it.
     QTest::qWait(300);
     QCOMPARE(rendered.load(), 1);
     QCOMPARE(ready.size(), 1);
 
-    // The consumer took the picture: one more page may be prepared.
-    preparer.pageTaken(0);
+    // The consumer released the picture: one more page may be prepared.
+    preparer.pageReleased(0);
     QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 2, 10000);
     QCOMPARE(ready.at(1), 1);
+}
+
+void TestPagePreparer::thePreparationDoesNotHoldAThreadOfTheGlobalPool()
+{
+    // One thread of the global pool: the markup encodes its request there.
+    QThreadPool::globalInstance()->setMaxThreadCount(1);
+
+    PagePreparer preparer;
+    QList<int> ready;
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) { ready.append(index); });
+
+    preparer.prepare({0, 1, 2}, {}, [](int, double) { return syntheticTextPage(); });
+
+    // The first page is prepared; the worker waits for the room.
+    QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 10000);
+
+    // The global pool is free: the preparation waits on its own thread.
+    std::atomic<bool> ran{false};
+    QThreadPool::globalInstance()->start([&ran]() { ran = true; });
+    QTRY_VERIFY_WITH_TIMEOUT(ran.load(), 5000);
+}
+
+void TestPagePreparer::theRoomIsOnePageWide()
+{
+    PagePreparer preparer;
+    QMutex gateMutex;
+    QWaitCondition gate;
+    bool open = false;
+    std::atomic<int> rendered{0};
+    QList<int> ready;
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) { ready.append(index); });
+
+    // The first page waits for the gate: the releases arrive while the worker
+    // is still in it, so the room is opened before it is taken.
+    preparer.prepare({0, 1, 2, 3}, {}, [&](int, double) {
+        QMutexLocker locker(&gateMutex);
+        while (!open)
+            gate.wait(&gateMutex);
+        ++rendered;
+        return syntheticTextPage();
+    });
+
+    // The room is opened twice: it is one page wide, not a counter.
+    preparer.pageReleased(0);
+    preparer.pageReleased(0);
+
+    {
+        QMutexLocker locker(&gateMutex);
+        open = true;
+    }
+    gate.wakeAll();
+
+    QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 2, 10000);
+    // The third page waits for a release: two releases opened the room for one
+    // page only.
+    QTest::qWait(300);
+    QCOMPARE(rendered.load(), 2);
+    QCOMPARE(ready.size(), 2);
 }
 
 void TestPagePreparer::theDestructorStopsTheRunItWaitsFor()

@@ -21,7 +21,13 @@ constexpr double kAutoDeskewDegrees = 0.5;
 
 }  // namespace
 
-PagePreparer::PagePreparer(QObject *parent) : QObject(parent) {}
+PagePreparer::PagePreparer(QObject *parent) : QObject(parent)
+{
+    // The preparation waits for the room between the pages: a pool of one
+    // thread keeps the run off the global pool, where the markup encodes its
+    // request.
+    m_pool.setMaxThreadCount(1);
+}
 
 void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToCheck, const PageRenderer &renderer)
 {
@@ -29,7 +35,7 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
     m_stopped = false;
     {
         QMutexLocker locker(&m_roomMutex);
-        m_credit = 0;
+        m_room = false;
         m_roomCondition.wakeAll();
     }
     m_prepared = 0;
@@ -54,7 +60,7 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
             return;
         self->post(generation, std::move(report));
     };
-    watcher->setFuture(QtConcurrent::run([this, self, deliver, generation, pages, pagesToCheck, renderer]() {
+    watcher->setFuture(QtConcurrent::run(&m_pool, [this, self, deliver, generation, pages, pagesToCheck, renderer]() {
         for (int i = 0; i < pages.size(); ++i) {
             const int index = pages.at(i);
             if (i > 0)
@@ -116,21 +122,25 @@ PagePreparer::~PagePreparer()
         future.waitForFinished();
 }
 
-void PagePreparer::pageTaken(int pageIndex)
+void PagePreparer::pageReleased(int pageIndex)
 {
     Q_UNUSED(pageIndex)
     QMutexLocker locker(&m_roomMutex);
-    ++m_credit;
-    m_roomCondition.wakeOne();
+    // The room is one page wide: a release that arrives twice, or a release
+    // of a page of an older run, opens it for one page only.
+    m_room = true;
+    m_roomCondition.wakeAll();
 }
 
 void PagePreparer::waitForRoom(quint64 generation)
 {
     QMutexLocker locker(&m_roomMutex);
-    while (m_credit <= 0 && !m_stopped.load() && generation == m_generation.load())
+    while (!m_room && !m_stopped.load() && generation == m_generation.load())
         m_roomCondition.wait(&m_roomMutex);
-    if (m_credit > 0)
-        --m_credit;
+    // A run that was replaced takes no room: the run that replaced it waits
+    // for the room of its own.
+    if (generation == m_generation.load() && !m_stopped.load())
+        m_room = false;
 }
 
 void PagePreparer::stop()

@@ -53,8 +53,8 @@ void LayoutController::layoutPages(const QList<int> &pages, const QString &syste
 
     m_systemPrompt = systemPrompt;
     m_prompt = prompt;
+    releaseReadyPictures();
     m_queue = pages;
-    m_readyImages.clear();
     m_requestInFlight = false;
     m_progressDone = 0;
     m_progressTotal = pages.size();
@@ -65,10 +65,22 @@ void LayoutController::layoutPages(const QList<int> &pages, const QString &syste
 
 void LayoutController::setPageImage(int pageIndex, const QImage &image)
 {
-    if (!m_queue.contains(pageIndex))
+    if (!m_queue.contains(pageIndex)) {
+        // The page is not in the scope: the picture is dropped, and the room it
+        // held is given back — a preparation that waits for the room would
+        // stand still forever.
+        emit pageReleased(pageIndex);
         return;
+    }
     m_readyImages.insert(pageIndex, image);
     startNext();
+}
+
+void LayoutController::releaseReadyPictures()
+{
+    for (auto it = m_readyImages.constBegin(); it != m_readyImages.constEnd(); ++it)
+        emit pageReleased(it.key());
+    m_readyImages.clear();
 }
 
 const ModelProfiles::Role *LayoutController::role() const
@@ -84,7 +96,7 @@ bool LayoutController::available() const
 void LayoutController::stop()
 {
     m_queue.clear();
-    m_readyImages.clear();
+    releaseReadyPictures();
     ModelRequestController::stop();
     // The pass may be waiting for a picture: nothing is in flight, so the
     // watcher's answer will never come. The busy flag is released here — a
@@ -111,7 +123,7 @@ void LayoutController::startNext()
     m_readyImages.remove(page);
     m_queue.removeFirst();
     m_currentPage = page;
-    emit pageTaken(page);
+    emit pageReleased(page);
 
     if (image.isNull()) {
         ++m_progressDone;
@@ -156,7 +168,7 @@ void LayoutController::abortRequest()
 void LayoutController::resetRun()
 {
     m_currentPage = -1;
-    m_readyImages.clear();
+    releaseReadyPictures();
 }
 
 }  // namespace gladocr
