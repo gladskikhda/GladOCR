@@ -202,6 +202,7 @@ private slots:
     void aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict();
     void aSkewedPageIsRenderedTwice();
     void aSkewedSidewaysPageReportsBothVerdicts();
+    void theDestructorStopsTheRunItWaitsFor();
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
     void theStopEndsTheRunAtTheNextPage();
@@ -308,6 +309,23 @@ void TestPagePreparer::aSkewedSidewaysPageReportsBothVerdicts()
     // The corrected picture is rendered before the verdict goes out.
     QCOMPARE(renderedWith.size(), 2);
     QVERIFY(std::abs(renderedWith.last()) >= 0.5);
+}
+
+void TestPagePreparer::theDestructorStopsTheRunItWaitsFor()
+{
+    int rendered = 0;
+    {
+        PagePreparer preparer;
+        preparer.prepare({0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, {}, [&](int, double) {
+            QThread::msleep(20);
+            ++rendered;
+            return syntheticTextPage();
+        });
+        QTest::qWait(30);
+    }
+    // The destructor stops the run and waits for the worker: the rest of the
+    // scope is not prepared while the object goes.
+    QVERIFY(rendered < 10);
 }
 
 void TestPagePreparer::anEmptyScopeFinishesWithNothingElse()
