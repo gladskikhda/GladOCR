@@ -961,6 +961,20 @@ void LayoutController::resetRun()
 }
 ```
 
+**The one call site must follow the signature.** `AppController.cpp:1722` calls
+`m_layout.layoutPages(pages, [this](int index) { return pageImage(index); }, role->systemPrompt, prompt)` —
+the provider argument is gone, so the call must change in this task or the app
+layer does not compile:
+
+```cpp
+    m_layout.layoutPages(pages, role->systemPrompt, prompt);
+```
+
+That is the whole wiring for now: the pictures arrive in Task 3, when the
+preparer is connected to the markup. Between the two commits the markup waits
+for a picture that never comes — the branch is not in a shippable state until
+Task 3 lands, and it does not.
+
 - [ ] **Step 4: Run the test to verify it passes**
 
 ```bat
