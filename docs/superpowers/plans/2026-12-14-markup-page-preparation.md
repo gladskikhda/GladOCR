@@ -201,6 +201,7 @@ private slots:
     void theVerdictOfAPageComesBeforeItsReadyPage();
     void aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict();
     void aSkewedPageIsRenderedTwice();
+    void aSkewedSidewaysPageReportsBothVerdicts();
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
     void theStopEndsTheRunAtTheNextPage();
@@ -211,7 +212,9 @@ void TestPagePreparer::thePagesArePreparedInTheOrderOfTheScope()
     PagePreparer preparer;
     QList<int> ready;
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
-        QVERIFY(!image.isNull());
+        // The page the document cannot render is handed over as an empty
+        // picture; every other page comes as the picture itself.
+        QCOMPARE(image.isNull(), index == 2);
         ready.append(index);
     });
     int finishedCount = 0;
@@ -281,6 +284,30 @@ void TestPagePreparer::aSkewedPageIsRenderedTwice()
     QVERIFY(std::abs(skews.first()) >= 0.5);
     // The page is rendered once as it stands and once with the correction.
     QCOMPARE(renderedWith, (QList<double>{0.0, skews.first()}));
+}
+
+void TestPagePreparer::aSkewedSidewaysPageReportsBothVerdicts()
+{
+    PagePreparer preparer;
+    QStringList order;
+    QList<double> renderedWith;
+    connect(&preparer, &PagePreparer::pageSkewed, [&](int, double) { order << QStringLiteral("skewed"); });
+    connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
+    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &) { order << QStringLiteral("ready"); });
+
+    // A page on its side and skewed: the straightening and the sideways mark
+    // are independent facts, and the sideways mark is the precondition of the
+    // auto-turn (ADR 246) — both have to reach the app.
+    preparer.prepare({0}, {0}, [&](int, double extraSkew) {
+        renderedWith.append(extraSkew);
+        return rotateBy(rotateImage(syntheticTextPage(), 90), 3.0);
+    });
+
+    QTRY_COMPARE_WITH_TIMEOUT(order.size(), 3, 10000);
+    QCOMPARE(order, (QStringList{QStringLiteral("skewed"), QStringLiteral("sideways"), QStringLiteral("ready")}));
+    // The corrected picture is rendered before the verdict goes out.
+    QCOMPARE(renderedWith.size(), 2);
+    QVERIFY(std::abs(renderedWith.last()) >= 0.5);
 }
 
 void TestPagePreparer::anEmptyScopeFinishesWithNothingElse()
@@ -367,7 +394,7 @@ Create `src/app/PagePreparer.h`:
 ```cpp
 #pragma once
 
-#include <QHash>
+#include <QFuture>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -396,6 +423,7 @@ class PagePreparer : public QObject
 
 public:
     explicit PagePreparer(QObject *parent = nullptr);
+    ~PagePreparer() override;
 
     // Prepares the pages in the order of the list. The pages of
     // `pagesToCheck` are the ones the orientation check reads; the others are
@@ -432,6 +460,9 @@ private:
 
     std::atomic<quint64> m_generation{0};
     std::atomic<bool> m_stopped{false};
+    // The runs in flight: the destructor waits for them, so the worker never
+    // reports into a preparer that is gone.
+    QList<QFuture<void>> m_futures;
     bool m_busy = false;
     int m_prepared = 0;
     int m_total = 0;
@@ -449,6 +480,7 @@ Create `src/app/PagePreparer.cpp`:
 
 #include <QFutureWatcher>
 #include <QMetaObject>
+#include <QPointer>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <cmath>
@@ -482,33 +514,66 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
         m_busy = false;
         emit finished();
     });
-    watcher->setFuture(QtConcurrent::run([this, generation, pages, pagesToCheck, renderer]() {
+    // The worker outlives the preparer when the preparer is destroyed while a
+    // run is still in flight; the pointer tells it that the object it would
+    // report to is gone.
+    const QPointer<PagePreparer> self(this);
+    const auto deliver = [self, generation](std::function<void()> report) {
+        if (!self)
+            return;
+        self->post(generation, std::move(report));
+    };
+    watcher->setFuture(QtConcurrent::run([this, self, deliver, generation, pages, pagesToCheck, renderer]() {
         for (const int index : pages) {
-            if (m_stopped.load() || generation != m_generation.load())
+            if (!self || self->m_stopped.load() || generation != self->m_generation.load())
                 return;
             QImage image = renderer ? renderer(index, 0.0) : QImage();
-            if (pagesToCheck.contains(index) && !image.isNull()) {
-                const OrientationVerdict verdict = detectPageOrientation(image);
-                if (verdict.axisKnown && std::abs(verdict.deskewDegrees) >= kAutoDeskewDegrees) {
-                    const double degrees = verdict.deskewDegrees;
-                    post(generation, [this, index, degrees]() { emit pageSkewed(index, degrees); });
-                    image = renderer(index, degrees);
-                } else if (!verdict.textLike) {
-                    post(generation, [this, index]() { emit pageWithoutText(index); });
-                } else if (!verdict.axisKnown) {
-                    post(generation, [this, index]() { emit pageUnclear(index); });
-                } else if (verdict.sideways) {
-                    post(generation, [this, index]() { emit pageSideways(index); });
+            if (pagesToCheck.contains(index)) {
+                if (image.isNull()) {
+                    // The document could not render the page: the check cannot
+                    // read it either.
+                    deliver([this, index]() { emit pageUnclear(index); });
+                } else {
+                    const OrientationVerdict verdict = detectPageOrientation(image);
+                    // The straightening and the sideways mark are independent:
+                    // a page that lies on its side can be skewed as well, and
+                    // both facts are needed — the sideways mark is the
+                    // precondition of the auto-turn (ADR 246).
+                    if (verdict.axisKnown && std::abs(verdict.deskewDegrees) >= kAutoDeskewDegrees) {
+                        const double degrees = verdict.deskewDegrees;
+                        // The corrected picture is rendered before the verdict
+                        // goes out: the renderer adds the correction to the
+                        // page's own straightening, and that straightening must
+                        // still be the one the check measured against.
+                        image = renderer(index, degrees);
+                        deliver([this, index, degrees]() { emit pageSkewed(index, degrees); });
+                    }
+                    if (!verdict.textLike) {
+                        deliver([this, index]() { emit pageWithoutText(index); });
+                    } else if (!verdict.axisKnown) {
+                        deliver([this, index]() { emit pageUnclear(index); });
+                    } else if (verdict.sideways) {
+                        deliver([this, index]() { emit pageSideways(index); });
+                    }
                 }
             }
             const QImage ready = image;
-            post(generation, [this, index, ready]() { emit pageReady(index, ready); });
-            post(generation, [this]() {
+            deliver([this, index, ready]() { emit pageReady(index, ready); });
+            deliver([this]() {
                 ++m_prepared;
                 emit progressChanged();
             });
         }
     }));
+    m_futures.append(watcher->future());
+}
+
+PagePreparer::~PagePreparer()
+{
+    // The runs in flight report into this object: the worker must be done
+    // before it goes.
+    for (QFuture<void> future : m_futures)
+        future.waitForFinished();
 }
 
 void PagePreparer::stop()
