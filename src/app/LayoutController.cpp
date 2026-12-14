@@ -86,6 +86,12 @@ void LayoutController::stop()
     m_queue.clear();
     m_readyImages.clear();
     ModelRequestController::stop();
+    // The pass may be waiting for a picture: nothing is in flight, so the
+    // watcher's answer will never come. The busy flag is released here — a
+    // controller that stayed busy would refuse every later pass and hang the
+    // auto pipeline's markup stage.
+    if (!m_requestInFlight)
+        finish();
 }
 
 void LayoutController::startNext()
@@ -105,6 +111,7 @@ void LayoutController::startNext()
     m_readyImages.remove(page);
     m_queue.removeFirst();
     m_currentPage = page;
+    emit pageTaken(page);
 
     if (image.isNull()) {
         ++m_progressDone;

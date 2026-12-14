@@ -34,9 +34,6 @@ public:
     // as soon as its picture is there.
     void layoutPages(const QList<int> &pages, const QString &systemPrompt, const QString &prompt);
 
-    // The picture of a page, ready to be sent. A picture of a page that is
-    // not in the scope is dropped.
-    void setPageImage(int pageIndex, const QImage &image);
     void stop();
 
     int progressDone() const { return m_progressDone; }
@@ -47,9 +44,19 @@ public:
     const ModelProfiles::Role *role() const;
     bool available() const;
 
+public slots:
+    // The picture of a page, ready to be sent. A picture of a page that is
+    // not in the scope is dropped.
+    void setPageImage(int pageIndex, const QImage &image);
+
 signals:
     void layoutFinished(int pageIndex, const QString &rawText);
     void progressChanged();
+    // The picture of the page went out: the preparation of the pages may
+    // ready the next one. The preparation runs one page ahead of the markup
+    // and no further — a 300 DPI A4 page is 35 MB and the model needs
+    // seconds per page.
+    void pageTaken(int pageIndex);
 
 private:
     void startNext();

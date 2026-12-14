@@ -3,6 +3,8 @@
 #include <QImage>
 #include <QThread>
 
+#include <atomic>
+
 #include "app/PageOrientation.h"
 #include "app/PagePreparer.h"
 #include "app/PageRotation.h"
@@ -40,6 +42,7 @@ private slots:
     void aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict();
     void aSkewedPageIsRenderedTwice();
     void aSkewedSidewaysPageReportsBothVerdicts();
+    void thePreparationDoesNotRunAheadOfTheConsumer();
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
     void theStopEndsTheRunAtTheNextPage();
@@ -51,6 +54,8 @@ void TestPagePreparer::thePagesArePreparedInTheOrderOfTheScope()
     PagePreparer preparer;
     QList<int> ready;
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
+        // The consumer took the picture: one more page may be prepared.
+        preparer.pageTaken(index);
         // The page the document cannot render is handed over as an empty
         // picture; every other page comes as the picture itself.
         QCOMPARE(image.isNull(), index == 2);
@@ -76,17 +81,26 @@ void TestPagePreparer::theVerdictOfAPageComesBeforeItsReadyPage()
     connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
     connect(&preparer, &PagePreparer::pageUnclear, [&](int) { order << QStringLiteral("unclear"); });
     connect(&preparer, &PagePreparer::pageWithoutText, [&](int) { order << QStringLiteral("noText"); });
-    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &) { order << QStringLiteral("ready"); });
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) {
+        // The consumer took the picture: one more page may be prepared.
+        preparer.pageTaken(index);
+        order << QStringLiteral("ready");
+    });
 
     preparer.prepare({0, 1, 2, 3}, {0, 1, 2, 3}, [](int index, double) { return pageFor(index); });
 
     QTRY_COMPARE_WITH_TIMEOUT(order.size(), 8, 10000);
     // Page 0 lies on its side, page 1 as well, page 2 cannot be read, page 3
     // carries no text: every page's verdict comes before the page itself.
-    QCOMPARE(order, (QStringList{QStringLiteral("sideways"), QStringLiteral("ready"),
-                                 QStringLiteral("sideways"), QStringLiteral("ready"),
-                                 QStringLiteral("unclear"), QStringLiteral("ready"),
-                                 QStringLiteral("noText"), QStringLiteral("ready")}));
+    QCOMPARE(order,
+             (QStringList{QStringLiteral("sideways"),
+                          QStringLiteral("ready"),
+                          QStringLiteral("sideways"),
+                          QStringLiteral("ready"),
+                          QStringLiteral("unclear"),
+                          QStringLiteral("ready"),
+                          QStringLiteral("noText"),
+                          QStringLiteral("ready")}));
 }
 
 void TestPagePreparer::aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict()
@@ -94,7 +108,9 @@ void TestPagePreparer::aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict()
     PagePreparer preparer;
     QStringList order;
     connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
-    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &image) {
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
+        // The consumer took the picture: one more page may be prepared.
+        preparer.pageTaken(index);
         QVERIFY(!image.isNull());
         order << QStringLiteral("ready");
     });
@@ -136,7 +152,11 @@ void TestPagePreparer::aSkewedSidewaysPageReportsBothVerdicts()
         order << QStringLiteral("skewed");
     });
     connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
-    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &) { order << QStringLiteral("ready"); });
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) {
+        // The consumer took the picture: one more page may be prepared.
+        preparer.pageTaken(index);
+        order << QStringLiteral("ready");
+    });
 
     // A page on its side and skewed: the straightening and the sideways mark
     // are independent facts, and the sideways mark is the precondition of the
@@ -203,6 +223,36 @@ void TestPagePreparer::theStopEndsTheRunAtTheNextPage()
 
     QTRY_COMPARE_WITH_TIMEOUT(finishedCount, 1, 10000);
     QVERIFY(ready.size() < 5);
+}
+
+void TestPagePreparer::thePreparationDoesNotRunAheadOfTheConsumer()
+{
+    PagePreparer preparer;
+    QList<int> ready;
+    std::atomic<int> rendered{0};
+    // The credit is withheld on purpose: the preparation must not run away
+    // from the consumer.
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) { ready.append(index); });
+
+    preparer.prepare({0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, [&](int index, double) {
+        ++rendered;
+        return pageFor(index);
+    });
+
+    // The first page needs no credit: there is nothing before it.
+    QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 10000);
+    QCOMPARE(ready.first(), 0);
+
+    // Without the credit of the taken page, the next page is not rendered: the
+    // preparation waits for the room before it renders it.
+    QTest::qWait(300);
+    QCOMPARE(rendered.load(), 1);
+    QCOMPARE(ready.size(), 1);
+
+    // The consumer took the picture: one more page may be prepared.
+    preparer.pageTaken(0);
+    QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 2, 10000);
+    QCOMPARE(ready.at(1), 1);
 }
 
 void TestPagePreparer::theDestructorStopsTheRunItWaitsFor()

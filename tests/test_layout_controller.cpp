@@ -26,6 +26,7 @@ private slots:
     void thePassWaitsForThePicture();
     void thePagesGoOutInTheOrderOfTheScope();
     void thePictureOfAPageOutsideTheScopeIsDropped();
+    void theStopOfAPassThatWaitsForAPictureReleasesTheController();
 
 private:
     TestSettingsIsolation m_settingsIsolation;
@@ -106,6 +107,18 @@ void TestLayoutController::thePictureOfAPageOutsideTheScopeIsDropped()
 
     m_layout->setPageImage(0, QImage(32, 32, QImage::Format_RGB32));
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+}
+
+void TestLayoutController::theStopOfAPassThatWaitsForAPictureReleasesTheController()
+{
+    QSignalSpy finished(m_layout.get(), &LayoutController::layoutFinished);
+    m_layout->layoutPages({0}, QStringLiteral("system"), QStringLiteral("prompt"));
+    QVERIFY(m_layout->busy());
+
+    // The pass waits for the picture of the page; the stop ends it.
+    m_layout->stop();
+    QVERIFY(!m_layout->busy());
+    QCOMPARE(finished.count(), 0);
 }
 
 QTEST_MAIN(TestLayoutController)

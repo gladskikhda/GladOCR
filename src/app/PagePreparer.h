@@ -3,8 +3,10 @@
 #include <QFuture>
 #include <QImage>
 #include <QList>
+#include <QMutex>
 #include <QObject>
 #include <QSet>
+#include <QWaitCondition>
 
 #include <atomic>
 #include <functional>
@@ -39,6 +41,15 @@ public:
     // Ends the run at the next page.
     void stop();
 
+public slots:
+    // The consumer took a picture: one more page may be prepared.
+    //
+    // The preparation runs one page ahead of the markup, never further: a
+    // 300 DPI A4 page is 35 MB and the model needs seconds per page, so a
+    // preparation that ran away from the consumer would hold the whole scope
+    // in memory.
+    void pageTaken(int pageIndex);
+
     bool busy() const { return m_busy; }
     int preparedCount() const { return m_prepared; }
     int totalCount() const { return m_total; }
@@ -64,8 +75,15 @@ private:
     // generation is checked: the results of a replaced run are dropped.
     void post(quint64 generation, std::function<void()> deliver);
 
+    // Waits until the consumer has taken a picture: the preparation runs one
+    // page ahead of the markup and no further.
+    void waitForRoom(quint64 generation);
+
     std::atomic<quint64> m_generation{0};
     std::atomic<bool> m_stopped{false};
+    QMutex m_roomMutex;
+    QWaitCondition m_roomCondition;
+    int m_credit = 0;
     // The runs in flight: the destructor waits for them, so the worker never
     // reports into a preparer that is gone. The list holds the runs that may
     // still be alive; a run that is finished could be dropped from it.

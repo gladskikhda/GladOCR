@@ -4,8 +4,10 @@
 
 #include <QFutureWatcher>
 #include <QMetaObject>
+#include <QMutex>
 #include <QPointer>
 #include <QtConcurrent/QtConcurrentRun>
+#include <QWaitCondition>
 
 #include <cmath>
 
@@ -25,6 +27,11 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
 {
     const quint64 generation = m_generation.fetch_add(1) + 1;
     m_stopped = false;
+    {
+        QMutexLocker locker(&m_roomMutex);
+        m_credit = 0;
+        m_roomCondition.wakeAll();
+    }
     m_prepared = 0;
     m_total = pages.size();
     m_busy = true;
@@ -48,7 +55,10 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
         self->post(generation, std::move(report));
     };
     watcher->setFuture(QtConcurrent::run([this, self, deliver, generation, pages, pagesToCheck, renderer]() {
-        for (const int index : pages) {
+        for (int i = 0; i < pages.size(); ++i) {
+            const int index = pages.at(i);
+            if (i > 0)
+                waitForRoom(generation);
             if (!self || self->m_stopped.load() || generation != self->m_generation.load())
                 return;
             QImage image = renderer ? renderer(index, 0.0) : QImage();
@@ -98,13 +108,36 @@ PagePreparer::~PagePreparer()
     // before it goes. The run is stopped first — the worker must not prepare
     // the rest of the scope while the destructor waits for it.
     m_stopped = true;
+    {
+        QMutexLocker locker(&m_roomMutex);
+        m_roomCondition.wakeAll();
+    }
     for (QFuture<void> future : m_futures)
         future.waitForFinished();
+}
+
+void PagePreparer::pageTaken(int pageIndex)
+{
+    Q_UNUSED(pageIndex)
+    QMutexLocker locker(&m_roomMutex);
+    ++m_credit;
+    m_roomCondition.wakeOne();
+}
+
+void PagePreparer::waitForRoom(quint64 generation)
+{
+    QMutexLocker locker(&m_roomMutex);
+    while (m_credit <= 0 && !m_stopped.load() && generation == m_generation.load())
+        m_roomCondition.wait(&m_roomMutex);
+    if (m_credit > 0)
+        --m_credit;
 }
 
 void PagePreparer::stop()
 {
     m_stopped = true;
+    QMutexLocker locker(&m_roomMutex);
+    m_roomCondition.wakeAll();
 }
 
 void PagePreparer::post(quint64 generation, std::function<void()> deliver)
