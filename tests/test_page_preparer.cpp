@@ -1,0 +1,176 @@
+#include <QtTest>
+
+#include <QImage>
+#include <QThread>
+
+#include "app/PageOrientation.h"
+#include "app/PagePreparer.h"
+#include "app/PageRotation.h"
+#include "textpage.h"
+
+using namespace gladocr;
+
+namespace {
+
+// The page the renderer hands out, one per index: 0 and 1 lie on their side,
+// 2 is a picture the check cannot read, 3 is blank, 4 is skewed.
+QImage pageFor(int index)
+{
+    if (index == 0 || index == 1)
+        return rotateImage(syntheticTextPage(), 90);
+    if (index == 2)
+        return QImage();
+    if (index == 3)
+        return blankPage();
+    return rotateBy(syntheticTextPage(), 3.0);
+}
+
+}  // namespace
+
+// The pages of a markup pass, prepared ahead of the model: the pass must not
+// wait for the whole scope, and the pages must arrive in the order of the
+// scope.
+class TestPagePreparer : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void thePagesArePreparedInTheOrderOfTheScope();
+    void theVerdictOfAPageComesBeforeItsReadyPage();
+    void aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict();
+    void aSkewedPageIsRenderedTwice();
+    void anEmptyScopeFinishesWithNothingElse();
+    void aSecondPreparationSupersedesTheRunningOne();
+    void theStopEndsTheRunAtTheNextPage();
+};
+
+void TestPagePreparer::thePagesArePreparedInTheOrderOfTheScope()
+{
+    PagePreparer preparer;
+    QList<int> ready;
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
+        // The page the document cannot render is handed over as an empty
+        // picture; every other page comes as the picture itself.
+        QCOMPARE(image.isNull(), index == 2);
+        ready.append(index);
+    });
+    int finishedCount = 0;
+    connect(&preparer, &PagePreparer::finished, [&] { ++finishedCount; });
+
+    preparer.prepare({0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, [](int index, double) { return pageFor(index); });
+
+    QTRY_COMPARE_WITH_TIMEOUT(finishedCount, 1, 10000);
+    QCOMPARE(ready, (QList<int>{0, 1, 2, 3, 4}));
+    QCOMPARE(preparer.preparedCount(), 5);
+    QCOMPARE(preparer.totalCount(), 5);
+    QVERIFY(!preparer.busy());
+}
+
+void TestPagePreparer::theVerdictOfAPageComesBeforeItsReadyPage()
+{
+    PagePreparer preparer;
+    QStringList order;
+    connect(&preparer, &PagePreparer::pageSkewed, [&](int, double) { order << QStringLiteral("skewed"); });
+    connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
+    connect(&preparer, &PagePreparer::pageUnclear, [&](int) { order << QStringLiteral("unclear"); });
+    connect(&preparer, &PagePreparer::pageWithoutText, [&](int) { order << QStringLiteral("noText"); });
+    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &) { order << QStringLiteral("ready"); });
+
+    preparer.prepare({0, 1, 2, 3}, {0, 1, 2, 3}, [](int index, double) { return pageFor(index); });
+
+    QTRY_COMPARE_WITH_TIMEOUT(order.size(), 8, 10000);
+    // Page 0 lies on its side, page 1 as well, page 2 cannot be read, page 3
+    // carries no text: every page's verdict comes before the page itself.
+    QCOMPARE(order, (QStringList{QStringLiteral("sideways"), QStringLiteral("ready"),
+                                 QStringLiteral("sideways"), QStringLiteral("ready"),
+                                 QStringLiteral("unclear"), QStringLiteral("ready"),
+                                 QStringLiteral("noText"), QStringLiteral("ready")}));
+}
+
+void TestPagePreparer::aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict()
+{
+    PagePreparer preparer;
+    QStringList order;
+    connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
+    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &image) {
+        QVERIFY(!image.isNull());
+        order << QStringLiteral("ready");
+    });
+
+    // The page the user turned by hand: the check does not read it.
+    preparer.prepare({0}, {}, [](int index, double) { return pageFor(index); });
+
+    QTRY_COMPARE_WITH_TIMEOUT(order.size(), 1, 10000);
+    QCOMPARE(order, (QStringList{QStringLiteral("ready")}));
+}
+
+void TestPagePreparer::aSkewedPageIsRenderedTwice()
+{
+    PagePreparer preparer;
+    QList<double> skews;
+    connect(&preparer, &PagePreparer::pageSkewed, [&](int, double degrees) { skews.append(degrees); });
+
+    QList<double> renderedWith;
+    preparer.prepare({4}, {4}, [&](int index, double extraSkew) {
+        renderedWith.append(extraSkew);
+        return pageFor(index);
+    });
+
+    QTRY_COMPARE_WITH_TIMEOUT(preparer.preparedCount(), 1, 10000);
+    QCOMPARE(skews.size(), 1);
+    QVERIFY(std::abs(skews.first()) >= 0.5);
+    // The page is rendered once as it stands and once with the correction.
+    QCOMPARE(renderedWith, (QList<double>{0.0, skews.first()}));
+}
+
+void TestPagePreparer::anEmptyScopeFinishesWithNothingElse()
+{
+    PagePreparer preparer;
+    QStringList order;
+    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &) { order << QStringLiteral("ready"); });
+    connect(&preparer, &PagePreparer::finished, [&] { order << QStringLiteral("finished"); });
+
+    preparer.prepare({}, {}, [](int, double) { return QImage(); });
+
+    QTRY_COMPARE_WITH_TIMEOUT(order.size(), 1, 10000);
+    QCOMPARE(order, (QStringList{QStringLiteral("finished")}));
+}
+
+void TestPagePreparer::aSecondPreparationSupersedesTheRunningOne()
+{
+    PagePreparer preparer;
+    QList<int> ready;
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) { ready.append(index); });
+    int finishedCount = 0;
+    connect(&preparer, &PagePreparer::finished, [&] { ++finishedCount; });
+
+    preparer.prepare({0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, [](int index, double) { return pageFor(index); });
+    preparer.prepare({9}, {9}, [](int, double) { return syntheticTextPage(); });
+
+    QTRY_COMPARE_WITH_TIMEOUT(finishedCount, 1, 10000);
+    // The second run reports; the first one reports nothing.
+    QCOMPARE(ready, (QList<int>{9}));
+}
+
+void TestPagePreparer::theStopEndsTheRunAtTheNextPage()
+{
+    PagePreparer preparer;
+    QList<int> ready;
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &) { ready.append(index); });
+    int finishedCount = 0;
+    connect(&preparer, &PagePreparer::finished, [&] { ++finishedCount; });
+
+    preparer.prepare({0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, [](int index, double) {
+        // The stop lands while the first page is being prepared.
+        QThread::msleep(20);
+        return pageFor(index);
+    });
+    QTest::qWait(30);
+    preparer.stop();
+
+    QTRY_COMPARE_WITH_TIMEOUT(finishedCount, 1, 10000);
+    QVERIFY(ready.size() < 5);
+}
+
+QTEST_MAIN(TestPagePreparer)
+#include "test_page_preparer.moc"

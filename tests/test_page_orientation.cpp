@@ -14,35 +14,6 @@
 
 using namespace gladocr;
 
-namespace {
-
-// The page turned by an arbitrary angle — the way a scan with an automatic
-// document feeder or a phone photograph arrives, skewed by a degree or
-// three. The quarter turns of PageRotation cannot express that.
-QImage rotateBy(const QImage &page, double degrees)
-{
-    QTransform transform;
-    transform.rotate(degrees);
-    const QRect bounds = transform.mapRect(page.rect());
-    QImage turned(bounds.size(), QImage::Format_Grayscale8);
-    turned.fill(255);
-    QPainter painter(&turned);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    painter.setTransform(QTransform::fromTranslate(-bounds.x(), -bounds.y()) * transform);
-    painter.drawImage(0, 0, page);
-    painter.end();
-    return turned;
-}
-
-QImage blankPage()
-{
-    QImage blank(800, 1000, QImage::Format_Grayscale8);
-    blank.fill(255);
-    return blank;
-}
-
-}  // namespace
-
 // The orientation check: the picture reads the axis of the text and says
 // whether the page lies straight or on its side. Which way is up it does not
 // read — the typographic signs of it carry the sign of the alphabet, and a

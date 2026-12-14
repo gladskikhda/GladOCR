@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <QPainter>
+#include <QTransform>
 
 // A page of text-like lines. Every letter carries the body of an x-height
 // letter, some of them an ascender reaching above it and some a descender
@@ -55,4 +56,29 @@ inline QImage syntheticTextPage(int width = 900, int height = 1200)
     }
     painter.end();
     return page;
+}
+
+// The page turned by an arbitrary angle — the way a scan with an automatic
+// document feeder or a phone photograph arrives, skewed by a degree or
+// three. The quarter turns of PageRotation cannot express that.
+inline QImage rotateBy(const QImage &page, double degrees)
+{
+    QTransform transform;
+    transform.rotate(degrees);
+    const QRect bounds = transform.mapRect(page.rect());
+    QImage turned(bounds.size(), QImage::Format_Grayscale8);
+    turned.fill(255);
+    QPainter painter(&turned);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.setTransform(QTransform::fromTranslate(-bounds.x(), -bounds.y()) * transform);
+    painter.drawImage(0, 0, page);
+    painter.end();
+    return turned;
+}
+
+inline QImage blankPage()
+{
+    QImage blank(800, 1000, QImage::Format_Grayscale8);
+    blank.fill(255);
+    return blank;
 }

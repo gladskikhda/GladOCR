@@ -506,6 +506,15 @@ target_compile_definitions(test_page_orientation PRIVATE
 )
 add_test(NAME test_page_orientation COMMAND test_page_orientation)
 
+# The pages of a markup pass, prepared ahead of the model.
+qt_add_executable(test_page_preparer test_page_preparer.cpp)
+
+target_link_libraries(test_page_preparer PRIVATE
+    Qt6::Test
+    gladocr_app
+)
+add_test(NAME test_page_preparer COMMAND test_page_preparer)
+
 # The DjVu suite exercises the real decoder end-to-end; it is built only when
 # DjVuLibre was found (ADR 69).
 if(GLADOCR_DJVU_AVAILABLE)
