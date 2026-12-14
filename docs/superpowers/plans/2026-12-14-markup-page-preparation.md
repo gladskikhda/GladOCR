@@ -846,7 +846,7 @@ In the private section:
 
 The header gains `#include <QHash>` (it has `<QImage>` and `<QList>` already — add `<QList>` too if it is not there).
 
-`src/app/LayoutController.cpp` — the header of the class keeps `using ImageProvider` (the `ModelRequestController` does not use it, but other code may); the controller's own provider member goes away:
+`src/app/LayoutController.cpp` — the alias `using ImageProvider` and the provider member are gone (see above); the controller takes the picture from the outside:
 
 ```cpp
 void LayoutController::layoutPages(const QList<int> &pages, const QString &systemPrompt, const QString &prompt)
