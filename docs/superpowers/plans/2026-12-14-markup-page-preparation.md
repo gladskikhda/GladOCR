@@ -203,6 +203,8 @@ private slots:
     void aSkewedPageIsRenderedTwice();
     void aSkewedSidewaysPageReportsBothVerdicts();
     void thePreparationDoesNotRunAheadOfTheConsumer();
+    void thePreparationDoesNotHoldAThreadOfTheGlobalPool();
+    void theRoomIsOnePageWide();
     void theDestructorStopsTheRunItWaitsFor();
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
@@ -404,26 +406,39 @@ target_link_libraries(test_page_preparer PRIVATE
 add_test(NAME test_page_preparer COMMAND test_page_preparer)
 ```
 
-**Every test that expects more than one page hands the credit back.** The
-preparation runs one page ahead of the consumer: after the consumer took a
-picture, the preparer may ready the next one. A test that expects the whole
-scope to be prepared must therefore call `pageTaken(index)` in its `pageReady`
-handler — otherwise the preparation waits for the credit after the first page:
+**Every test that expects more than one page releases the page.** The
+preparation runs one page ahead of the consumer: after the consumer released a
+picture — taken for a request or dropped — the preparer may ready the next one.
+A test that expects the whole scope to be prepared must therefore call
+`pageReleased(index)` in its `pageReady` handler — otherwise the preparation
+waits for the release after the first page:
 
 ```cpp
     connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
-        // The consumer took the picture: one more page may be prepared.
-        preparer.pageTaken(index);
+        // The consumer released the picture: one more page may be prepared.
+        preparer.pageReleased(index);
         ...
     });
 ```
 
-And a test that pins the depth:
+The room is one page wide and it is given back by the release, not counted:
+a release that arrives twice, or a release of a page of an older run, opens
+the room for one page only. A preparation that waits for the room must not
+hold a thread of the global pool: the markup encodes its request there.
+
+And the tests that pin both:
 
 ```cpp
     // The preparation does not run away from the consumer: without the
-    // credit of the taken page, the next page is not prepared.
+    // release of the page, the next page is not prepared.
     void thePreparationDoesNotRunAheadOfTheConsumer();
+
+    // The preparation waits on its own thread: the global pool is free for
+    // the markup.
+    void thePreparationDoesNotHoldAThreadOfTheGlobalPool();
+
+    // The room is one page wide: a release opens it for one page only.
+    void theRoomIsOnePageWide();
 ```
 
 - [ ] **Step 3: Run the test to verify it fails**
@@ -448,6 +463,7 @@ Create `src/app/PagePreparer.h`:
 #include <QMutex>
 #include <QObject>
 #include <QSet>
+#include <QThreadPool>
 #include <QWaitCondition>
 
 #include <atomic>
@@ -484,13 +500,18 @@ public:
     void stop();
 
 public slots:
-    // The consumer took a picture: one more page may be prepared.
+    // The consumer released a picture — taken for a request or dropped: one
+    // more page may be prepared.
     //
     // The preparation runs one page ahead of the markup, never further: a
     // 300 DPI A4 page is 35 MB and the model needs seconds per page, so a
     // preparation that ran away from the consumer would hold the whole scope
     // in memory.
-    void pageTaken(int pageIndex);
+    //
+    // The room is one page wide and it is given, not counted: a release that
+    // arrives twice, or a release of a page of an older run, opens it for one
+    // page only.
+    void pageReleased(int pageIndex);
 
     bool busy() const { return m_busy; }
     int preparedCount() const { return m_prepared; }
@@ -517,15 +538,20 @@ private:
     // generation is checked: the results of a replaced run are dropped.
     void post(quint64 generation, std::function<void()> deliver);
 
-    // Waits until the consumer has taken a picture: the preparation runs one
-    // page ahead of the markup and no further.
+    // Waits until the consumer has released a picture: the preparation runs
+    // one page ahead of the markup and no further.
     void waitForRoom(quint64 generation);
 
     std::atomic<quint64> m_generation{0};
     std::atomic<bool> m_stopped{false};
     QMutex m_roomMutex;
     QWaitCondition m_roomCondition;
-    int m_credit = 0;
+    // The room for one more page: the consumer opens it.
+    bool m_room = false;
+    // The preparation waits for the room on its own thread: the markup
+    // encodes its request on the global pool, and a preparation that held a
+    // thread of it would starve the markup.
+    QThreadPool m_pool;
     // The runs in flight: the destructor waits for them, so the worker never
     // reports into a preparer that is gone. The list holds the runs that may
     // still be alive; a run that is finished could be dropped from it.
@@ -564,7 +590,13 @@ constexpr double kAutoDeskewDegrees = 0.5;
 
 }  // namespace
 
-PagePreparer::PagePreparer(QObject *parent) : QObject(parent) {}
+PagePreparer::PagePreparer(QObject *parent) : QObject(parent)
+{
+    // The preparation waits for the room between the pages: a pool of one
+    // thread keeps the run off the global pool, where the markup encodes its
+    // request.
+    m_pool.setMaxThreadCount(1);
+}
 
 void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToCheck, const PageRenderer &renderer)
 {
@@ -572,7 +604,7 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
     m_stopped = false;
     {
         QMutexLocker locker(&m_roomMutex);
-        m_credit = 0;
+        m_room = false;
         m_roomCondition.wakeAll();
     }
     m_prepared = 0;
@@ -597,7 +629,7 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
             return;
         self->post(generation, std::move(report));
     };
-    watcher->setFuture(QtConcurrent::run([this, self, deliver, generation, pages, pagesToCheck, renderer]() {
+    watcher->setFuture(QtConcurrent::run(&m_pool, [this, self, deliver, generation, pages, pagesToCheck, renderer]() {
         for (int i = 0; i < pages.size(); ++i) {
             const int index = pages.at(i);
             if (i > 0)
@@ -659,21 +691,25 @@ PagePreparer::~PagePreparer()
         future.waitForFinished();
 }
 
-void PagePreparer::pageTaken(int pageIndex)
+void PagePreparer::pageReleased(int pageIndex)
 {
     Q_UNUSED(pageIndex)
     QMutexLocker locker(&m_roomMutex);
-    ++m_credit;
-    m_roomCondition.wakeOne();
+    // The room is one page wide: a release that arrives twice, or a release
+    // of a page of an older run, opens it for one page only.
+    m_room = true;
+    m_roomCondition.wakeAll();
 }
 
 void PagePreparer::waitForRoom(quint64 generation)
 {
     QMutexLocker locker(&m_roomMutex);
-    while (m_credit <= 0 && !m_stopped.load() && generation == m_generation.load())
+    while (!m_room && !m_stopped.load() && generation == m_generation.load())
         m_roomCondition.wait(&m_roomMutex);
-    if (m_credit > 0)
-        --m_credit;
+    // A run that was replaced takes no room: the run that replaced it waits
+    // for the room of its own.
+    if (generation == m_generation.load() && !m_stopped.load())
+        m_room = false;
 }
 
 void PagePreparer::stop()
@@ -784,6 +820,7 @@ private slots:
     void thePassWaitsForThePicture();
     void thePagesGoOutInTheOrderOfTheScope();
     void thePictureOfAPageOutsideTheScopeIsDropped();
+    void theDroppedPictureIsReleased();
     void theStopOfAPassThatWaitsForAPictureReleasesTheController();
 
 private:
@@ -927,11 +964,12 @@ and in the signals section:
 signals:
     void layoutFinished(int pageIndex, const QString &rawText);
     void progressChanged();
-    // The picture of the page went out: the preparation of the pages may
-    // ready the next one. The preparation runs one page ahead of the markup
-    // and no further — a 300 DPI A4 page is 35 MB and the model needs
+    // The picture of the page left the controller — it went out with the
+    // request, it failed to render, or it was dropped: the preparation of the
+    // pages may ready the next one. The preparation runs one page ahead of the
+    // markup and no further — a 300 DPI A4 page is 35 MB and the model needs
     // seconds per page.
-    void pageTaken(int pageIndex);
+    void pageReleased(int pageIndex);
 ```
 
 The `using ImageProvider = std::function<QImage(int pageIndex)>;` and the member `ImageProvider m_imageProvider;` are **deleted** — nothing outside the controller used them (`grep` finds them only in `src/app/LayoutController.*`).
@@ -942,6 +980,11 @@ In the private section:
     QList<int> m_queue;
     QHash<int, QImage> m_readyImages;
     bool m_requestInFlight = false;
+
+    // Gives the pictures the controller holds back to the preparation: every
+    // picture that leaves the controller — sent with a request, failed to
+    // render, or dropped — opens the room for one more page.
+    void releaseReadyPictures();
 ```
 
 The header gains `#include <QHash>` (it has `<QImage>` and `<QList>` already — add `<QList>` too if it is not there).
@@ -954,8 +997,8 @@ void LayoutController::layoutPages(const QList<int> &pages, const QString &syste
     if (busy() || pages.isEmpty())
         return;
 
+    releaseReadyPictures();
     m_queue = pages;
-    m_readyImages.clear();
     m_requestInFlight = false;
     m_progressDone = 0;
     m_progressTotal = pages.size();
@@ -966,10 +1009,22 @@ void LayoutController::layoutPages(const QList<int> &pages, const QString &syste
 
 void LayoutController::setPageImage(int pageIndex, const QImage &image)
 {
-    if (!m_queue.contains(pageIndex))
+    if (!m_queue.contains(pageIndex)) {
+        // The page is not in the scope: the picture is dropped, and the room it
+        // held is given back — a preparation that waits for the room would
+        // stand still forever.
+        emit pageReleased(pageIndex);
         return;
+    }
     m_readyImages.insert(pageIndex, image);
     startNext();
+}
+
+void LayoutController::releaseReadyPictures()
+{
+    for (auto it = m_readyImages.constBegin(); it != m_readyImages.constEnd(); ++it)
+        emit pageReleased(it.key());
+    m_readyImages.clear();
 }
 ```
 
@@ -993,7 +1048,7 @@ void LayoutController::startNext()
     m_readyImages.remove(page);
     m_queue.removeFirst();
     m_currentPage = page;
-    emit pageTaken(page);
+    emit pageReleased(page);
 
     if (image.isNull()) {
         ++m_progressDone;
@@ -1047,7 +1102,7 @@ The watcher's `finished` handler clears the flag before it goes on:
 void LayoutController::stop()
 {
     m_queue.clear();
-    m_readyImages.clear();
+    releaseReadyPictures();
     ModelRequestController::stop();
     // The pass may be waiting for a picture: nothing is in flight, so the
     // watcher's answer will never come. The busy flag is released here — a
@@ -1064,7 +1119,7 @@ and `resetRun()` clears them too:
 void LayoutController::resetRun()
 {
     m_currentPage = -1;
-    m_readyImages.clear();
+    releaseReadyPictures();
 }
 ```
 
@@ -1213,12 +1268,12 @@ whose destructor joins a worker.
     });
 ```
 
-- and the credit back: the markup took the picture, so the preparation may
+- and the room back: the markup released the picture, so the preparation may
   ready the next page:
 
 ```cpp
-    connect(&m_layout, &LayoutController::pageTaken, this, [this](int index) {
-        m_preparer.pageTaken(index);
+    connect(&m_layout, &LayoutController::pageReleased, this, [this](int index) {
+        m_preparer.pageReleased(index);
     });
 ```
 
