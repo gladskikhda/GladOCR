@@ -20,6 +20,7 @@ LayoutController::LayoutController(RequestProfileStore &requestProfiles, Runtime
     : ModelRequestController(runtime, "LayoutController", parent), m_requestProfiles(requestProfiles), m_model(std::make_unique<LayoutModel>())
 {
     connect(&m_watcher, &QFutureWatcher<CheckResult>::finished, this, [this]() {
+        m_requestInFlight = false;
         ++m_progressDone;
         emit progressChanged();
         if (stopRequested()) {
@@ -45,19 +46,28 @@ LayoutController::LayoutController(RequestProfileStore &requestProfiles, Runtime
     });
 }
 
-void LayoutController::layoutPages(const QList<int> &pages, const ImageProvider &imageProvider, const QString &systemPrompt, const QString &prompt)
+void LayoutController::layoutPages(const QList<int> &pages, const QString &systemPrompt, const QString &prompt)
 {
-    if (busy() || pages.isEmpty() || !imageProvider)
+    if (busy() || pages.isEmpty())
         return;
 
-    m_imageProvider = imageProvider;
     m_systemPrompt = systemPrompt;
     m_prompt = prompt;
     m_queue = pages;
+    m_readyImages.clear();
+    m_requestInFlight = false;
     m_progressDone = 0;
     m_progressTotal = pages.size();
     emit progressChanged();
     setBusy(true);
+    startNext();
+}
+
+void LayoutController::setPageImage(int pageIndex, const QImage &image)
+{
+    if (!m_queue.contains(pageIndex))
+        return;
+    m_readyImages.insert(pageIndex, image);
     startNext();
 }
 
@@ -74,18 +84,28 @@ bool LayoutController::available() const
 void LayoutController::stop()
 {
     m_queue.clear();
+    m_readyImages.clear();
     ModelRequestController::stop();
 }
 
 void LayoutController::startNext()
 {
+    if (m_requestInFlight)
+        return;
     if (m_queue.isEmpty()) {
         finish();
         return;
     }
-    m_currentPage = m_queue.takeFirst();
 
-    const QImage image = m_imageProvider(m_currentPage);
+    const int page = m_queue.first();
+    const auto ready = m_readyImages.constFind(page);
+    if (ready == m_readyImages.constEnd())
+        return;  // the picture of the page has not come: the pass waits
+    const QImage image = ready.value();
+    m_readyImages.remove(page);
+    m_queue.removeFirst();
+    m_currentPage = page;
+
     if (image.isNull()) {
         ++m_progressDone;
         emit progressChanged();
@@ -95,6 +115,7 @@ void LayoutController::startNext()
         return;
     }
 
+    m_requestInFlight = true;
     beginRequest(
         ConnectionRole::Layout,
         StatusMessage::translate(trContext(), "Stopped before markup started."),
@@ -111,6 +132,7 @@ void LayoutController::startNext()
             m_watcher.setFuture(m_model->check(request, conn.toConnectionConfig()));
         },
         [this](const StatusMessage &) {
+            m_requestInFlight = false;
             ++m_progressDone;
             emit progressChanged();
             emit layoutFinished(m_currentPage, QString());
@@ -127,7 +149,7 @@ void LayoutController::abortRequest()
 void LayoutController::resetRun()
 {
     m_currentPage = -1;
-    m_imageProvider = nullptr;
+    m_readyImages.clear();
 }
 
 }  // namespace gladocr

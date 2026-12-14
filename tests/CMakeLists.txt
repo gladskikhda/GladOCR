@@ -515,6 +515,24 @@ target_link_libraries(test_page_preparer PRIVATE
 )
 add_test(NAME test_page_preparer COMMAND test_page_preparer)
 
+# The markup pass: the page goes out when its picture is there.
+qt_add_executable(test_layout_controller test_layout_controller.cpp)
+
+target_link_libraries(test_layout_controller PRIVATE
+    Qt6::Test
+    gladocr_app
+)
+# The launch catalog and the model profiles the stores read are fixtures of the
+# test binary, not of the library.
+qt_add_resources(test_layout_controller "layout_controller_profiles"
+    PREFIX "/profiles"
+    BASE "${CMAKE_SOURCE_DIR}/resources/profiles"
+    FILES
+        "${CMAKE_SOURCE_DIR}/resources/profiles/serverLaunch.json"
+)
+gladocr_add_profile_resources(test_layout_controller)
+add_test(NAME test_layout_controller COMMAND test_layout_controller)
+
 # The DjVu suite exercises the real decoder end-to-end; it is built only when
 # DjVuLibre was found (ADR 69).
 if(GLADOCR_DJVU_AVAILABLE)

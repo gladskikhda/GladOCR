@@ -1,0 +1,112 @@
+#include <QtTest>
+
+#include <memory>
+
+#include <QImage>
+
+#include "app/LayoutController.h"
+#include "config/RequestProfileStore.h"
+#include "config/SettingsStore.h"
+#include "runtime/LaunchProfileStore.h"
+#include "runtime/RuntimeController.h"
+#include "testsettings.h"
+
+using namespace gladocr;
+
+// The markup pass: the page goes out when its picture is there. The pass must
+// not wait for the scope and must not send a page whose picture never came.
+class TestLayoutController : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init();
+    void cleanup();
+
+    void thePassWaitsForThePicture();
+    void thePagesGoOutInTheOrderOfTheScope();
+    void thePictureOfAPageOutsideTheScopeIsDropped();
+
+private:
+    TestSettingsIsolation m_settingsIsolation;
+    QTemporaryDir m_dir;
+    std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<LaunchProfileStore> m_launchProfiles;
+    std::unique_ptr<RequestProfileStore> m_layoutProfiles;
+    std::unique_ptr<RuntimeController> m_runtime;
+    std::unique_ptr<LayoutController> m_layout;
+};
+
+void TestLayoutController::init()
+{
+    m_settings = std::make_unique<SettingsStore>();
+    m_settings->setRuntimeRootDir(m_dir.filePath(QStringLiteral("runtime")));
+    m_settings->setRuntimeModelsDir(m_dir.filePath(QStringLiteral("models")));
+    // No connection is configured: the request of a page fails at once, which
+    // is what says that the page went out.
+    m_settings->setMode(ConnectionMode::External);
+    m_settings->setBaseUrl(QString());
+    m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_settings);
+    m_layoutProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::Layout);
+    m_runtime = std::make_unique<RuntimeController>(*m_settings, *m_launchProfiles);
+    m_layout = std::make_unique<LayoutController>(*m_layoutProfiles, *m_runtime);
+}
+
+void TestLayoutController::cleanup()
+{
+    m_layout.reset();
+    m_runtime.reset();
+    m_layoutProfiles.reset();
+    m_launchProfiles.reset();
+    m_settings.reset();
+}
+
+void TestLayoutController::thePassWaitsForThePicture()
+{
+    QSignalSpy finished(m_layout.get(), &LayoutController::layoutFinished);
+    m_layout->layoutPages({0}, QStringLiteral("system"), QStringLiteral("prompt"));
+    QVERIFY(m_layout->busy());
+    QCOMPARE(finished.count(), 0);
+
+    // Nothing was sent: the picture of the page has not come.
+    QTest::qWait(50);
+    QCOMPARE(finished.count(), 0);
+
+    m_layout->setPageImage(0, QImage(32, 32, QImage::Format_RGB32));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+    QCOMPARE(finished.at(0).at(0).toInt(), 0);
+    QVERIFY(!m_layout->busy());
+}
+
+void TestLayoutController::thePagesGoOutInTheOrderOfTheScope()
+{
+    QSignalSpy finished(m_layout.get(), &LayoutController::layoutFinished);
+    m_layout->layoutPages({0, 1}, QStringLiteral("system"), QStringLiteral("prompt"));
+
+    m_layout->setPageImage(1, QImage(32, 32, QImage::Format_RGB32));
+    QTest::qWait(50);
+    // The second page waits for the first one: the pass sends one request at
+    // a time.
+    QCOMPARE(finished.count(), 0);
+
+    m_layout->setPageImage(0, QImage(32, 32, QImage::Format_RGB32));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 5000);
+    QCOMPARE(finished.at(0).at(0).toInt(), 0);
+    QCOMPARE(finished.at(1).at(0).toInt(), 1);
+}
+
+void TestLayoutController::thePictureOfAPageOutsideTheScopeIsDropped()
+{
+    QSignalSpy finished(m_layout.get(), &LayoutController::layoutFinished);
+    m_layout->layoutPages({0}, QStringLiteral("system"), QStringLiteral("prompt"));
+
+    m_layout->setPageImage(7, QImage(32, 32, QImage::Format_RGB32));
+    QTest::qWait(50);
+    QCOMPARE(finished.count(), 0);
+
+    m_layout->setPageImage(0, QImage(32, 32, QImage::Format_RGB32));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+}
+
+QTEST_MAIN(TestLayoutController)
+#include "test_layout_controller.moc"

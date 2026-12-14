@@ -1,9 +1,10 @@
 #pragma once
 
-#include <functional>
 #include <memory>
 #include <QFutureWatcher>
+#include <QHash>
 #include <QImage>
+#include <QList>
 
 #include "app/ModelRequestController.h"
 #include "core/CheckRequest.h"
@@ -28,9 +29,14 @@ class LayoutController : public ModelRequestController
 public:
     explicit LayoutController(RequestProfileStore &requestProfiles, RuntimeController &runtime, QObject *parent = nullptr);
 
-    using ImageProvider = std::function<QImage(int pageIndex)>;
+    // The pages of the scope. The picture of a page arrives separately: the
+    // preparation of the pages runs ahead of the pass, and the page goes out
+    // as soon as its picture is there.
+    void layoutPages(const QList<int> &pages, const QString &systemPrompt, const QString &prompt);
 
-    void layoutPages(const QList<int> &pages, const ImageProvider &imageProvider, const QString &systemPrompt, const QString &prompt);
+    // The picture of a page, ready to be sent. A picture of a page that is
+    // not in the scope is dropped.
+    void setPageImage(int pageIndex, const QImage &image);
     void stop();
 
     int progressDone() const { return m_progressDone; }
@@ -54,7 +60,8 @@ private:
     std::unique_ptr<LayoutModel> m_model;
     QFutureWatcher<CheckResult> m_watcher;
     QList<int> m_queue;
-    ImageProvider m_imageProvider;
+    QHash<int, QImage> m_readyImages;
+    bool m_requestInFlight = false;
     QString m_systemPrompt;
     QString m_prompt;
     int m_currentPage = -1;

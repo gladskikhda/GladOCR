@@ -1719,7 +1719,7 @@ void AppController::startLayout(const QList<int> &pages)
             finishMarkupPass(false);
             return;
         }
-        m_layout.layoutPages(pages, [this](int index) { return pageImage(index); }, role->systemPrompt, prompt);
+        m_layout.layoutPages(pages, role->systemPrompt, prompt);
     };
     if (runAfterOrientationCheck(pages, start))
         return;
