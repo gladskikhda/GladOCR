@@ -202,6 +202,7 @@ private slots:
     void aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict();
     void aSkewedPageIsRenderedTwice();
     void aSkewedSidewaysPageReportsBothVerdicts();
+    void thePreparationDoesNotRunAheadOfTheConsumer();
     void theDestructorStopsTheRunItWaitsFor();
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
@@ -403,6 +404,28 @@ target_link_libraries(test_page_preparer PRIVATE
 add_test(NAME test_page_preparer COMMAND test_page_preparer)
 ```
 
+**Every test that expects more than one page hands the credit back.** The
+preparation runs one page ahead of the consumer: after the consumer took a
+picture, the preparer may ready the next one. A test that expects the whole
+scope to be prepared must therefore call `pageTaken(index)` in its `pageReady`
+handler — otherwise the preparation waits for the credit after the first page:
+
+```cpp
+    connect(&preparer, &PagePreparer::pageReady, [&](int index, const QImage &image) {
+        // The consumer took the picture: one more page may be prepared.
+        preparer.pageTaken(index);
+        ...
+    });
+```
+
+And a test that pins the depth:
+
+```cpp
+    // The preparation does not run away from the consumer: without the
+    // credit of the taken page, the next page is not prepared.
+    void thePreparationDoesNotRunAheadOfTheConsumer();
+```
+
 - [ ] **Step 3: Run the test to verify it fails**
 
 ```bat
@@ -422,8 +445,10 @@ Create `src/app/PagePreparer.h`:
 #include <QFuture>
 #include <QImage>
 #include <QList>
+#include <QMutex>
 #include <QObject>
 #include <QSet>
+#include <QWaitCondition>
 
 #include <atomic>
 #include <functional>
@@ -458,6 +483,15 @@ public:
     // Ends the run at the next page.
     void stop();
 
+public slots:
+    // The consumer took a picture: one more page may be prepared.
+    //
+    // The preparation runs one page ahead of the markup, never further: a
+    // 300 DPI A4 page is 35 MB and the model needs seconds per page, so a
+    // preparation that ran away from the consumer would hold the whole scope
+    // in memory.
+    void pageTaken(int pageIndex);
+
     bool busy() const { return m_busy; }
     int preparedCount() const { return m_prepared; }
     int totalCount() const { return m_total; }
@@ -483,8 +517,15 @@ private:
     // generation is checked: the results of a replaced run are dropped.
     void post(quint64 generation, std::function<void()> deliver);
 
+    // Waits until the consumer has taken a picture: the preparation runs one
+    // page ahead of the markup and no further.
+    void waitForRoom(quint64 generation);
+
     std::atomic<quint64> m_generation{0};
     std::atomic<bool> m_stopped{false};
+    QMutex m_roomMutex;
+    QWaitCondition m_roomCondition;
+    int m_credit = 0;
     // The runs in flight: the destructor waits for them, so the worker never
     // reports into a preparer that is gone. The list holds the runs that may
     // still be alive; a run that is finished could be dropped from it.
@@ -506,7 +547,9 @@ Create `src/app/PagePreparer.cpp`:
 
 #include <QFutureWatcher>
 #include <QMetaObject>
+#include <QMutex>
 #include <QPointer>
+#include <QWaitCondition>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <cmath>
@@ -527,6 +570,11 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
 {
     const quint64 generation = m_generation.fetch_add(1) + 1;
     m_stopped = false;
+    {
+        QMutexLocker locker(&m_roomMutex);
+        m_credit = 0;
+        m_roomCondition.wakeAll();
+    }
     m_prepared = 0;
     m_total = pages.size();
     m_busy = true;
@@ -550,7 +598,10 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
         self->post(generation, std::move(report));
     };
     watcher->setFuture(QtConcurrent::run([this, self, deliver, generation, pages, pagesToCheck, renderer]() {
-        for (const int index : pages) {
+        for (int i = 0; i < pages.size(); ++i) {
+            const int index = pages.at(i);
+            if (i > 0)
+                waitForRoom(generation);
             if (!self || self->m_stopped.load() || generation != self->m_generation.load())
                 return;
             QImage image = renderer ? renderer(index, 0.0) : QImage();
@@ -600,13 +651,36 @@ PagePreparer::~PagePreparer()
     // before it goes. The run is stopped first — the worker must not prepare
     // the rest of the scope while the destructor waits for it.
     m_stopped = true;
+    {
+        QMutexLocker locker(&m_roomMutex);
+        m_roomCondition.wakeAll();
+    }
     for (QFuture<void> future : m_futures)
         future.waitForFinished();
+}
+
+void PagePreparer::pageTaken(int pageIndex)
+{
+    Q_UNUSED(pageIndex)
+    QMutexLocker locker(&m_roomMutex);
+    ++m_credit;
+    m_roomCondition.wakeOne();
+}
+
+void PagePreparer::waitForRoom(quint64 generation)
+{
+    QMutexLocker locker(&m_roomMutex);
+    while (m_credit <= 0 && !m_stopped.load() && generation == m_generation.load())
+        m_roomCondition.wait(&m_roomMutex);
+    if (m_credit > 0)
+        --m_credit;
 }
 
 void PagePreparer::stop()
 {
     m_stopped = true;
+    QMutexLocker locker(&m_roomMutex);
+    m_roomCondition.wakeAll();
 }
 
 void PagePreparer::post(quint64 generation, std::function<void()> deliver)
@@ -710,6 +784,7 @@ private slots:
     void thePassWaitsForThePicture();
     void thePagesGoOutInTheOrderOfTheScope();
     void thePictureOfAPageOutsideTheScopeIsDropped();
+    void theStopOfAPassThatWaitsForAPictureReleasesTheController();
 
 private:
     TestSettingsIsolation m_settingsIsolation;
@@ -792,6 +867,18 @@ void TestLayoutController::thePictureOfAPageOutsideTheScopeIsDropped()
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
 }
 
+void TestLayoutController::theStopOfAPassThatWaitsForAPictureReleasesTheController()
+{
+    QSignalSpy finished(m_layout.get(), &LayoutController::layoutFinished);
+    m_layout->layoutPages({0}, QStringLiteral("system"), QStringLiteral("prompt"));
+    QVERIFY(m_layout->busy());
+
+    // The pass waits for the picture of the page; the stop ends it.
+    m_layout->stop();
+    QVERIFY(!m_layout->busy());
+    QCOMPARE(finished.count(), 0);
+}
+
 QTEST_MAIN(TestLayoutController)
 #include "test_layout_controller.moc"
 ```
@@ -832,6 +919,19 @@ Expected: the build fails — `LayoutController` has no `setPageImage`, and `lay
     // not in the scope is dropped.
     void setPageImage(int pageIndex, const QImage &image);
     void stop();
+```
+
+and in the signals section:
+
+```cpp
+signals:
+    void layoutFinished(int pageIndex, const QString &rawText);
+    void progressChanged();
+    // The picture of the page went out: the preparation of the pages may
+    // ready the next one. The preparation runs one page ahead of the markup
+    // and no further — a 300 DPI A4 page is 35 MB and the model needs
+    // seconds per page.
+    void pageTaken(int pageIndex);
 ```
 
 The `using ImageProvider = std::function<QImage(int pageIndex)>;` and the member `ImageProvider m_imageProvider;` are **deleted** — nothing outside the controller used them (`grep` finds them only in `src/app/LayoutController.*`).
@@ -893,6 +993,7 @@ void LayoutController::startNext()
     m_readyImages.remove(page);
     m_queue.removeFirst();
     m_currentPage = page;
+    emit pageTaken(page);
 
     if (image.isNull()) {
         ++m_progressDone;
@@ -940,7 +1041,7 @@ The watcher's `finished` handler clears the flag before it goes on:
     });
 ```
 
-`stop()` drops the pictures that did not go out:
+`stop()` drops the pictures that did not go out and releases the busy flag:
 
 ```cpp
 void LayoutController::stop()
@@ -948,6 +1049,12 @@ void LayoutController::stop()
     m_queue.clear();
     m_readyImages.clear();
     ModelRequestController::stop();
+    // The pass may be waiting for a picture: nothing is in flight, so the
+    // watcher's answer will never come. The busy flag is released here — a
+    // controller that stayed busy would refuse every later pass and hang the
+    // auto pipeline's markup stage.
+    if (!m_requestInFlight)
+        finish();
 }
 ```
 
@@ -1103,6 +1210,15 @@ whose destructor joins a worker.
 ```cpp
     connect(&m_preparer, &PagePreparer::pageReady, this, [this](int index, const QImage &image) {
         m_layout.setPageImage(index, image);
+    });
+```
+
+- and the credit back: the markup took the picture, so the preparation may
+  ready the next page:
+
+```cpp
+    connect(&m_layout, &LayoutController::pageTaken, this, [this](int index) {
+        m_preparer.pageTaken(index);
     });
 ```
 
