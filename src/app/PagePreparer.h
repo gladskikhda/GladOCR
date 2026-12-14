@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QHash>
+#include <QFuture>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -29,6 +29,7 @@ class PagePreparer : public QObject
 
 public:
     explicit PagePreparer(QObject *parent = nullptr);
+    ~PagePreparer() override;
 
     // Prepares the pages in the order of the list. The pages of
     // `pagesToCheck` are the ones the orientation check reads; the others are
@@ -65,6 +66,9 @@ private:
 
     std::atomic<quint64> m_generation{0};
     std::atomic<bool> m_stopped{false};
+    // The runs in flight: the destructor waits for them, so the worker never
+    // reports into a preparer that is gone.
+    QList<QFuture<void>> m_futures;
     bool m_busy = false;
     int m_prepared = 0;
     int m_total = 0;

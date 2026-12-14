@@ -59,11 +59,20 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
                     deliver([this, index]() { emit pageUnclear(index); });
                 } else {
                     const OrientationVerdict verdict = detectPageOrientation(image);
+                    // The straightening and the sideways mark are independent:
+                    // a page that lies on its side can be skewed as well, and
+                    // both facts are needed — the sideways mark is the
+                    // precondition of the auto-turn (ADR 246).
                     if (verdict.axisKnown && std::abs(verdict.deskewDegrees) >= kAutoDeskewDegrees) {
                         const double degrees = verdict.deskewDegrees;
-                        deliver([this, index, degrees]() { emit pageSkewed(index, degrees); });
+                        // The corrected picture is rendered before the verdict
+                        // goes out: the renderer adds the correction to the
+                        // page's own straightening, and that straightening must
+                        // still be the one the check measured against.
                         image = renderer(index, degrees);
-                    } else if (!verdict.textLike) {
+                        deliver([this, index, degrees]() { emit pageSkewed(index, degrees); });
+                    }
+                    if (!verdict.textLike) {
                         deliver([this, index]() { emit pageWithoutText(index); });
                     } else if (!verdict.axisKnown) {
                         deliver([this, index]() { emit pageUnclear(index); });
@@ -80,6 +89,15 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
             });
         }
     }));
+    m_futures.append(watcher->future());
+}
+
+PagePreparer::~PagePreparer()
+{
+    // The runs in flight report into this object: the worker must be done
+    // before it goes.
+    for (QFuture<void> &future : m_futures)
+        future.waitForFinished();
 }
 
 void PagePreparer::stop()

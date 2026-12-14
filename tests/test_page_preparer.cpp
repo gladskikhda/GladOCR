@@ -39,6 +39,7 @@ private slots:
     void theVerdictOfAPageComesBeforeItsReadyPage();
     void aPageOutsideTheCheckedOnesIsHandedOverWithoutAVerdict();
     void aSkewedPageIsRenderedTwice();
+    void aSkewedSidewaysPageReportsBothVerdicts();
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
     void theStopEndsTheRunAtTheNextPage();
@@ -121,6 +122,30 @@ void TestPagePreparer::aSkewedPageIsRenderedTwice()
     QVERIFY(std::abs(skews.first()) >= 0.5);
     // The page is rendered once as it stands and once with the correction.
     QCOMPARE(renderedWith, (QList<double>{0.0, skews.first()}));
+}
+
+void TestPagePreparer::aSkewedSidewaysPageReportsBothVerdicts()
+{
+    PagePreparer preparer;
+    QStringList order;
+    QList<double> renderedWith;
+    connect(&preparer, &PagePreparer::pageSkewed, [&](int, double) { order << QStringLiteral("skewed"); });
+    connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
+    connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &) { order << QStringLiteral("ready"); });
+
+    // A page on its side and skewed: the straightening and the sideways mark
+    // are independent facts, and the sideways mark is the precondition of the
+    // auto-turn (ADR 246) — both have to reach the app.
+    preparer.prepare({0}, {0}, [&](int, double extraSkew) {
+        renderedWith.append(extraSkew);
+        return rotateBy(rotateImage(syntheticTextPage(), 90), 3.0);
+    });
+
+    QTRY_COMPARE_WITH_TIMEOUT(order.size(), 3, 10000);
+    QCOMPARE(order, (QStringList{QStringLiteral("skewed"), QStringLiteral("sideways"), QStringLiteral("ready")}));
+    // The corrected picture is rendered before the verdict goes out.
+    QCOMPARE(renderedWith.size(), 2);
+    QVERIFY(std::abs(renderedWith.last()) >= 0.5);
 }
 
 void TestPagePreparer::anEmptyScopeFinishesWithNothingElse()
