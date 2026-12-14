@@ -43,6 +43,7 @@ private slots:
     void anEmptyScopeFinishesWithNothingElse();
     void aSecondPreparationSupersedesTheRunningOne();
     void theStopEndsTheRunAtTheNextPage();
+    void theDestructorStopsTheRunItWaitsFor();
 };
 
 void TestPagePreparer::thePagesArePreparedInTheOrderOfTheScope()
@@ -129,7 +130,11 @@ void TestPagePreparer::aSkewedSidewaysPageReportsBothVerdicts()
     PagePreparer preparer;
     QStringList order;
     QList<double> renderedWith;
-    connect(&preparer, &PagePreparer::pageSkewed, [&](int, double) { order << QStringLiteral("skewed"); });
+    connect(&preparer, &PagePreparer::pageSkewed, [&](int, double) {
+        // The corrected picture is rendered before the verdict goes out.
+        QCOMPARE(renderedWith.size(), 2);
+        order << QStringLiteral("skewed");
+    });
     connect(&preparer, &PagePreparer::pageSideways, [&](int) { order << QStringLiteral("sideways"); });
     connect(&preparer, &PagePreparer::pageReady, [&](int, const QImage &) { order << QStringLiteral("ready"); });
 
@@ -137,13 +142,16 @@ void TestPagePreparer::aSkewedSidewaysPageReportsBothVerdicts()
     // are independent facts, and the sideways mark is the precondition of the
     // auto-turn (ADR 246) — both have to reach the app.
     preparer.prepare({0}, {0}, [&](int, double extraSkew) {
+        const QImage page = rotateBy(rotateImage(syntheticTextPage(), 90), 3.0);
+        // The render is recorded when it is done: the picture takes a while,
+        // and the order of the render and the verdict is what the slot reads.
         renderedWith.append(extraSkew);
-        return rotateBy(rotateImage(syntheticTextPage(), 90), 3.0);
+        return page;
     });
 
     QTRY_COMPARE_WITH_TIMEOUT(order.size(), 3, 10000);
     QCOMPARE(order, (QStringList{QStringLiteral("skewed"), QStringLiteral("sideways"), QStringLiteral("ready")}));
-    // The corrected picture is rendered before the verdict goes out.
+    // The page was rendered once as it stands and once with the correction.
     QCOMPARE(renderedWith.size(), 2);
     QVERIFY(std::abs(renderedWith.last()) >= 0.5);
 }
@@ -195,6 +203,23 @@ void TestPagePreparer::theStopEndsTheRunAtTheNextPage()
 
     QTRY_COMPARE_WITH_TIMEOUT(finishedCount, 1, 10000);
     QVERIFY(ready.size() < 5);
+}
+
+void TestPagePreparer::theDestructorStopsTheRunItWaitsFor()
+{
+    int rendered = 0;
+    {
+        PagePreparer preparer;
+        preparer.prepare({0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, {}, [&](int, double) {
+            QThread::msleep(20);
+            ++rendered;
+            return syntheticTextPage();
+        });
+        QTest::qWait(30);
+    }
+    // The destructor stops the run and waits for the worker: the rest of the
+    // scope is not prepared while the object goes.
+    QVERIFY(rendered < 10);
 }
 
 QTEST_MAIN(TestPagePreparer)

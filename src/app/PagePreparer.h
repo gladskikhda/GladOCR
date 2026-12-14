@@ -67,7 +67,8 @@ private:
     std::atomic<quint64> m_generation{0};
     std::atomic<bool> m_stopped{false};
     // The runs in flight: the destructor waits for them, so the worker never
-    // reports into a preparer that is gone.
+    // reports into a preparer that is gone. The list holds the runs that may
+    // still be alive; a run that is finished could be dropped from it.
     QList<QFuture<void>> m_futures;
     bool m_busy = false;
     int m_prepared = 0;

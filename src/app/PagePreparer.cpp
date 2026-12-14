@@ -95,8 +95,10 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
 PagePreparer::~PagePreparer()
 {
     // The runs in flight report into this object: the worker must be done
-    // before it goes.
-    for (QFuture<void> &future : m_futures)
+    // before it goes. The run is stopped first — the worker must not prepare
+    // the rest of the scope while the destructor waits for it.
+    m_stopped = true;
+    for (QFuture<void> future : m_futures)
         future.waitForFinished();
 }
 
