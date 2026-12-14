@@ -571,7 +571,9 @@ void PagePreparer::prepare(const QList<int> &pages, const QSet<int> &pagesToChec
 PagePreparer::~PagePreparer()
 {
     // The runs in flight report into this object: the worker must be done
-    // before it goes.
+    // before it goes. The run is stopped first — the worker must not prepare
+    // the rest of the scope while the destructor waits for it.
+    m_stopped = true;
     for (QFuture<void> future : m_futures)
         future.waitForFinished();
 }
@@ -1020,6 +1022,15 @@ Expected: the new slot fails — with the bar, `layoutBusy()` is false right aft
 - the member: `OrientationController m_orientation;` → `PagePreparer m_preparer;`;
 - the member `std::function<void()> m_pendingRun;  // The run that waits for the orientation check.` is **deleted**;
 - the declaration of `runAfterOrientationCheck` is **deleted** from the private section.
+
+**The member order matters.** The members are destroyed in the reverse of their
+declaration, and the preparer's destructor waits for its workers: a worker still
+inside the renderer takes the document's read lock
+(`QReadLocker locker(&m_documentLock)`). `PagePreparer m_preparer;` must be
+declared **before** `m_documentLock`, so the lock outlives the preparer. Today
+`m_orientation` sits at `AppController.h:637` and `m_documentLock` at `:663` —
+the lock is destroyed first, which is exactly the wrong order for a member
+whose destructor joins a worker.
 
 `src/app/AppController.cpp`:
 
