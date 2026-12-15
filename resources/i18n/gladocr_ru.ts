@@ -4654,17 +4654,22 @@
         <translation>Распознавание %1 / %2</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+7"/>
+        <source>Preparing %1 / %2</source>
+        <translation>Подготовка %1 / %2</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Markup %1 / %2</source>
         <translation>Разметка %1 / %2</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Check finished</source>
         <translation>Проверка закончена</translation>
     </message>
     <message numerus="yes">
-        <location line="-23"/>
+        <location line="-30"/>
         <source>%n more in queue</source>
         <translation>
             <numerusform>ещё %n в очереди</numerusform>
