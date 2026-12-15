@@ -1229,10 +1229,11 @@ Expected: the new slot fails — with the bar, `layoutBusy()` is false right aft
 declaration, and the preparer's destructor waits for its workers: a worker still
 inside the renderer takes the document's read lock
 (`QReadLocker locker(&m_documentLock)`). `PagePreparer m_preparer;` must be
-declared **before** `m_documentLock`, so the lock outlives the preparer. Today
+declared **after** `m_documentLock`, so the lock outlives the preparer: the
+preparer is destroyed first, while the lock is still there. Today
 `m_orientation` sits at `AppController.h:637` and `m_documentLock` at `:663` —
-the lock is destroyed first, which is exactly the wrong order for a member
-whose destructor joins a worker.
+the orientation controller is destroyed first, which is exactly the right order
+for a member whose destructor joins a worker.
 
 `src/app/AppController.cpp`:
 
@@ -1313,12 +1314,12 @@ void AppController::startLayout(const QList<int> &pages)
     // The markup and the preparation of the pages run together: the check
     // prepares the pages ahead of the model instead of holding the scope back.
     m_layout.layoutPages(pages, role->systemPrompt, prompt);
-    m_preparer.prepare(pages, checked, [this](int index, double extraSkew) {
+    m_preparer.prepare(pages, checked, [this](int index, double extraSkew) -> QImage {
         DocumentModel::RenderRequest request;
         {
             QReadLocker locker(&m_documentLock);
             if (!m_document.isValidIndex(index))
-                return {};
+                return QImage();
             request = m_document.renderRequestFor(index);
         }
         request.page.skewDegrees += extraSkew;
