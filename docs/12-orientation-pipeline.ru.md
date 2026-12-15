@@ -352,7 +352,7 @@ Layout-модели несут направление, которого пикс
 | `src/parsers/MinerULayoutParser.cpp` | извлечение токенов и сшивка (отставленная TeleOcrLayoutParser лежит в `archive/parsers/`) |
 | `src/core/OcrResult.h` | `BoundingBox::orientation`, `OcrPage::orientationVote(+Share)` |
 | `src/app/ProjectStore.*`, `ProjectController.cpp` | хранение |
-| `tests/test_page_orientation.cpp` | детектор: 13 слотов, включая корпус и перекос |
+| `tests/test_page_orientation.cpp` | детектор: 11 слотов, включая корпус и перекос |
 | `tests/test_page_preparer.cpp` | подготовка: порядок, вердикты, место, остановка |
 | `tests/test_layout_controller.cpp` | проход разметки: страница уходит, как только её картинка на руках |
 | `tests/test_page_rotation.cpp` | повороты, выравнивание, композиция рендера |

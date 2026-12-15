@@ -28,6 +28,7 @@ private slots:
     void thePictureOfAPageOutsideTheScopeIsDropped();
     void theDroppedPictureIsReleased();
     void theStopOfAPassThatWaitsForAPictureReleasesTheController();
+    void thePassAnnouncesTheRequestItHolds();
 
 private:
     TestSettingsIsolation m_settingsIsolation;
@@ -132,6 +133,29 @@ void TestLayoutController::theStopOfAPassThatWaitsForAPictureReleasesTheControll
     m_layout->stop();
     QVERIFY(!m_layout->busy());
     QCOMPARE(finished.count(), 0);
+}
+
+// The status line names the model while the request is out: the controller
+// must say that it holds one, and that it holds none again.
+void TestLayoutController::thePassAnnouncesTheRequestItHolds()
+{
+    QSignalSpy finished(m_layout.get(), &LayoutController::layoutFinished);
+    QList<bool> held;
+    connect(m_layout.get(), &LayoutController::requestStateChanged, this, [&]() { held.append(m_layout->requestInFlight()); });
+
+    m_layout->layoutPages({0}, QStringLiteral("system"), QStringLiteral("prompt"));
+
+    // The pass waits for the picture: it holds no request.
+    QVERIFY(!m_layout->requestInFlight());
+    QVERIFY(held.isEmpty());
+
+    m_layout->setPageImage(0, QImage(32, 32, QImage::Format_RGB32));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+
+    // The request went out and came back: the line may name the preparation
+    // again.
+    QCOMPARE(held, (QList<bool>{true, false}));
+    QVERIFY(!m_layout->requestInFlight());
 }
 
 QTEST_MAIN(TestLayoutController)

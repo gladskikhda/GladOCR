@@ -860,6 +860,22 @@ target_link_libraries(test_page_status_qml PRIVATE
 )
 add_test(NAME test_page_status_qml COMMAND test_page_status_qml)
 
+# The status line of the markup pass: it names the preparation, the model and
+# the markup in turn, and it never offers a frozen count as progress. The file
+# is read from the source tree, so the test covers the shipped QML.
+qt_add_executable(test_task_status_qml test_task_status_qml.cpp)
+
+target_link_libraries(test_task_status_qml PRIVATE
+    Qt6::Test
+    Qt6::Quick
+    Qt6::QuickControls2
+    gladocr_app
+)
+# The Russian words of the line come from the app's own catalog.
+target_compile_definitions(test_task_status_qml PRIVATE GLADOCR_QM_FILE="${GLADOCR_QM_FILE}")
+add_dependencies(test_task_status_qml gladocr_gladocr_translations)
+add_test(NAME test_task_status_qml COMMAND test_task_status_qml)
+
 # The frame of a block in the preview: the color of every state of the block
 # (ADR 238, ADR 338). The mapping lives in QML, so the test reads the shipped
 # file.

@@ -190,6 +190,7 @@ AppController::AppController(SettingsStore &settings,
     });
 
     connect(&m_layout, &LayoutController::busyChanged, this, &AppController::layoutStateChanged);
+    connect(&m_layout, &LayoutController::requestStateChanged, this, &AppController::layoutStateChanged);
     connect(&m_layout, &LayoutController::busyChanged, this, &AppController::busyChanged);
     connect(&m_layout, &LayoutController::busyChanged, this, &AppController::updateAvailability);
     // A page the markup auto-turned waits for its second pass: the boxes the

@@ -344,7 +344,7 @@ on ink. On the 411-page document of §2 the detector took 40.2 ms per page.
 | `src/parsers/MinerULayoutParser.cpp` | token extraction and the zip (`archive/parsers/` keeps the retired TeleOcrLayoutParser) |
 | `src/core/OcrResult.h` | `BoundingBox::orientation`, `OcrPage::orientationVote(+Share)` |
 | `src/app/ProjectStore.*`, `ProjectController.cpp` | persistence |
-| `tests/test_page_orientation.cpp` | the detector: 13 slots incl. corpus + skew |
+| `tests/test_page_orientation.cpp` | the detector: 11 slots incl. corpus + skew |
 | `tests/test_page_preparer.cpp` | the preparation: the order, the verdicts, the room, the stop |
 | `tests/test_layout_controller.cpp` | the markup pass: the page goes out when its picture is there |
 | `tests/test_page_rotation.cpp` | turns, straightening, render composition |

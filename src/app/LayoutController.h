@@ -39,6 +39,12 @@ public:
     int progressDone() const { return m_progressDone; }
     int progressTotal() const { return m_progressTotal; }
 
+    // The pass holds a request: the connection is being resolved (the model
+    // loads inside that resolution) or the model is answering. The
+    // preparation of the pages cannot advance while the request holds the
+    // room — the room is one page wide.
+    bool requestInFlight() const { return m_requestInFlight; }
+
     // The layout role of the active profile: the prompt and the parser the
     // markup pass runs with (ADR 213).
     const ModelProfiles::Role *role() const;
@@ -52,6 +58,9 @@ public slots:
 signals:
     void layoutFinished(int pageIndex, const QString &rawText);
     void progressChanged();
+    // The pass holds a request, or it holds none: the status line names the
+    // model, not the preparation, while the request is out.
+    void requestStateChanged();
     // The picture of the page left the controller — it went out with the
     // request, it failed to render, or it was dropped: the preparation of the
     // pages may ready the next one. The preparation runs one page ahead of the
@@ -63,6 +72,8 @@ private:
     void startNext();
     void abortRequest() override;
     void resetRun() override;
+
+    void setRequestInFlight(bool inFlight);
 
     // Gives the pictures the controller holds back to the preparation: every
     // picture that leaves the controller — sent with a request, failed to

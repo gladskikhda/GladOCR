@@ -170,6 +170,10 @@ class AppController : public QObject
     // preparation runs ahead of the readout of the markup.
     Q_PROPERTY(int layoutPreparedDone READ layoutPreparedDone NOTIFY layoutProgressChanged)
     Q_PROPERTY(int layoutPreparedTotal READ layoutPreparedTotal NOTIFY layoutProgressChanged)
+    // The pass holds a request: the model loads and answers the first page.
+    // The preparation of the pages stands still while it does — the room is
+    // one page wide — so the status line names the model, not the count.
+    Q_PROPERTY(bool layoutRequestInFlight READ layoutRequestInFlight NOTIFY layoutStateChanged)
     Q_PROPERTY(bool layoutAvailable READ layoutAvailable NOTIFY layoutAvailableChanged)
 
     // The auto pipeline (ADR 257): the run over the selected pages.
@@ -325,6 +329,7 @@ public:
     int layoutProgressTotal() const { return m_layout.progressTotal(); }
     int layoutPreparedDone() const { return m_preparer.preparedCount(); }
     int layoutPreparedTotal() const { return m_preparer.totalCount(); }
+    bool layoutRequestInFlight() const { return m_layout.requestInFlight(); }
     bool layoutAvailable() const { return m_layout.available(); }
 
     bool autoPipelineRunning() const;

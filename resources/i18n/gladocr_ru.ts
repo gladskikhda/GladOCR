@@ -4645,21 +4645,31 @@
         <translation>Исправление %1 / %2</translation>
     </message>
     <message>
+        <location line="+2"/>
+        <source>Reading %1 / %2</source>
+        <translation>Чтение %1 / %2</translation>
+    </message>
+    <message>
         <source>Re-reading %1 / %2</source>
         <translation type="vanished">Перечитывание %1 / %2</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+2"/>
         <source>Re-recognizing %1 / %2</source>
         <translation>Распознавание %1 / %2</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+11"/>
+        <source>Waiting for the first markup</source>
+        <translation>Ожидание первой разметки</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Preparing %1 / %2</source>
         <translation>Подготовка %1 / %2</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Markup %1 / %2</source>
         <translation>Разметка %1 / %2</translation>
     </message>
@@ -4669,7 +4679,7 @@
         <translation>Проверка закончена</translation>
     </message>
     <message numerus="yes">
-        <location line="-30"/>
+        <location line="-37"/>
         <source>%n more in queue</source>
         <translation>
             <numerusform>ещё %n в очереди</numerusform>
@@ -4691,11 +4701,6 @@
         <location line="+1"/>
         <source>%1 %2 / %3</source>
         <translation>%1 %2 / %3</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Reading %1 / %2</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

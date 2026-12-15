@@ -20,7 +20,7 @@ LayoutController::LayoutController(RequestProfileStore &requestProfiles, Runtime
     : ModelRequestController(runtime, "LayoutController", parent), m_requestProfiles(requestProfiles), m_model(std::make_unique<LayoutModel>())
 {
     connect(&m_watcher, &QFutureWatcher<CheckResult>::finished, this, [this]() {
-        m_requestInFlight = false;
+        setRequestInFlight(false);
         ++m_progressDone;
         emit progressChanged();
         if (stopRequested()) {
@@ -55,7 +55,7 @@ void LayoutController::layoutPages(const QList<int> &pages, const QString &syste
     m_prompt = prompt;
     releaseReadyPictures();
     m_queue = pages;
-    m_requestInFlight = false;
+    setRequestInFlight(false);
     m_progressDone = 0;
     m_progressTotal = pages.size();
     emit progressChanged();
@@ -134,7 +134,7 @@ void LayoutController::startNext()
         return;
     }
 
-    m_requestInFlight = true;
+    setRequestInFlight(true);
     beginRequest(
         ConnectionRole::Layout,
         StatusMessage::translate(trContext(), "Stopped before markup started."),
@@ -151,7 +151,7 @@ void LayoutController::startNext()
             m_watcher.setFuture(m_model->check(request, conn.toConnectionConfig()));
         },
         [this](const StatusMessage &) {
-            m_requestInFlight = false;
+            setRequestInFlight(false);
             ++m_progressDone;
             emit progressChanged();
             emit layoutFinished(m_currentPage, QString());
@@ -168,7 +168,16 @@ void LayoutController::abortRequest()
 void LayoutController::resetRun()
 {
     m_currentPage = -1;
+    setRequestInFlight(false);
     releaseReadyPictures();
+}
+
+void LayoutController::setRequestInFlight(bool inFlight)
+{
+    if (m_requestInFlight == inFlight)
+        return;
+    m_requestInFlight = inFlight;
+    emit requestStateChanged();
 }
 
 }  // namespace gladocr

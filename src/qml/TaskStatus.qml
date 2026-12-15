@@ -43,11 +43,18 @@ QtObject {
                                                                                   .arg(Controller.checkProgressTotal)
         if (Controller.layoutBusy) {
             // The preparation of the pages runs ahead of the model: while no
-            // page is marked up yet, the line names the preparation — it is
-            // what the user waits for at the start.
-            if (Controller.layoutProgressDone === 0 && Controller.layoutPreparedTotal > 0)
-                return qsTr("Preparing %1 / %2").arg(Controller.layoutPreparedDone)
-                                                 .arg(Controller.layoutPreparedTotal)
+            // page is marked up yet, the line names what the user waits for.
+            if (Controller.layoutProgressDone === 0) {
+                // The model holds the only request of the pass: it loads and
+                // answers the first page, and the preparation stands still
+                // meanwhile — the room is one page wide. A count that cannot
+                // move is no progress.
+                if (Controller.layoutRequestInFlight)
+                    return qsTr("Waiting for the first markup")
+                if (Controller.layoutPreparedTotal > 0)
+                    return qsTr("Preparing %1 / %2").arg(Controller.layoutPreparedDone)
+                                                     .arg(Controller.layoutPreparedTotal)
+            }
             return qsTr("Markup %1 / %2").arg(Controller.layoutProgressDone)
                                           .arg(Controller.layoutProgressTotal)
         }

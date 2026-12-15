@@ -8,7 +8,6 @@
 
 #include <atomic>
 
-#include "app/PageOrientation.h"
 #include "app/PagePreparer.h"
 #include "app/PageRotation.h"
 #include "textpage.h"
