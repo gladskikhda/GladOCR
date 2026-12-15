@@ -41,9 +41,16 @@ QtObject {
                                                                               .arg(Controller.checkProgressTotal)
                                                  : qsTr("Re-recognizing %1 / %2").arg(Controller.checkProgressDone)
                                                                                   .arg(Controller.checkProgressTotal)
-        if (Controller.layoutBusy)
+        if (Controller.layoutBusy) {
+            // The preparation of the pages runs ahead of the model: while no
+            // page is marked up yet, the line names the preparation — it is
+            // what the user waits for at the start.
+            if (Controller.layoutProgressDone === 0 && Controller.layoutPreparedTotal > 0)
+                return qsTr("Preparing %1 / %2").arg(Controller.layoutPreparedDone)
+                                                 .arg(Controller.layoutPreparedTotal)
             return qsTr("Markup %1 / %2").arg(Controller.layoutProgressDone)
                                           .arg(Controller.layoutProgressTotal)
+        }
         // The run's line: the outcome of the last run and the caveats it
         // carried. It outranks the "check finished" line of the manual flow —
         // that line belongs to a check the user started.
