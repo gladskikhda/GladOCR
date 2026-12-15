@@ -344,7 +344,7 @@ page.
 ("the markup starts only when it reports back") is corrected; the end-to-end
 markup flow itself is unchanged.
 
-**Unchanged:** the detector's own tests (13 slots), the layout parser's tests,
+**Unchanged:** the detector's own tests (11 slots), the layout parser's tests,
 the auto pipeline's tests.
 
 ## 9. The documents
