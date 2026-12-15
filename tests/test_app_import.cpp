@@ -4052,13 +4052,12 @@ private slots:
         QVERIFY2(m_controller->autoPipelineMessage().contains(QStringLiteral("The automatic pipeline is done.")), qPrintable(m_controller->autoPipelineMessage()));
     }
 
-    // The check runs on a worker and the document is live while it runs: a
-    // pass whose scope carries nothing for the check starts at once. When the
-    // earlier check then reports back, its stale continuation must find the
-    // slot empty — reporting the refusal to the awaiting stage would abort
-    // the pass that is running («The markup pass failed» while its own
-    // request is on the wire).
-    void theCheckReportingBackDoesNotAbortAPassThatStartedAtOnce()
+    // The pass starts at once — the pages are prepared ahead of the model —
+    // and the verdict of the check, which arrives while the pass runs, does
+    // not abort it («The markup pass failed» while its own request is on the
+    // wire). The page the user turned by hand is left alone by the check, and
+    // it is still prepared and sent to the markup.
+    void theMarkupPassStartsAtOnceAndAVerdictDoesNotAbortIt()
     {
         DetTokenChatServer server;
         QVERIFY(server.start());
@@ -4078,25 +4077,49 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(controller.pageCount(), 1, kImportTimeoutMs);
         QTRY_VERIFY_WITH_TIMEOUT(!controller.importing(), kImportTimeoutMs);
 
+        // The line of the check names the page it found nothing on: the
+        // fixture carries no text.
+        const QString noText = QStringLiteral("there is no text on the page");
+        QStringList statuses;
+        connect(&controller, &AppController::statusChanged, this, [&]() { statuses.append(controller.statusMessage()); });
+        const auto noTextLines = [&statuses, &noText]() {
+            int count = 0;
+            for (const QString &status : statuses) {
+                if (status.contains(noText))
+                    ++count;
+            }
+            return count;
+        };
+
         // The pass starts at once: the pages are prepared ahead of the model
         // and the check does not hold the scope back.
         controller.layoutCurrentPage();
         QVERIFY(controller.layoutBusy());
-        // The user turns the page by hand in the window: the run below then
-        // carries nothing for the check to read.
-        controller.rotatePage(90);
-        controller.rotatePage(-90);
         // The pass of the window is over; the run below starts its own.
         QTRY_VERIFY_WITH_TIMEOUT(!controller.layoutBusy(), kImportTimeoutMs);
+        // The check read the picture of the window's pass: the page carries
+        // no text, and the check says so.
+        QCOMPARE(noTextLines(), 1);
+
+        // The user turns the page by hand, while the layout is idle: the
+        // turn is refused while a pass runs, and the run below then carries
+        // nothing for the check to read.
+        controller.rotatePage(90);
+        QCOMPARE(controller.currentPageRotation(), 90);
+        controller.rotatePage(-90);
+        QCOMPARE(controller.currentPageRotation(), 0);
 
         controller.startAutoPipeline();
         QVERIFY(controller.autoPipelineRunning());
-        // The run's markup starts at once — its scope is all user-oriented.
+        // The run's markup starts at once — the check does not hold it back.
         QVERIFY(controller.layoutBusy());
 
         QTRY_VERIFY_WITH_TIMEOUT(!controller.autoPipelineRunning(), kImportTimeoutMs);
         QVERIFY2(!controller.statusMessage().contains(QStringLiteral("The markup pass failed")), qPrintable(controller.statusMessage()));
-        // The pass did its work: the blocks carry the transcribed text.
+        // The page the user turned by hand is left alone by the check: the
+        // run's pass brings no second verdict. The page is prepared and sent
+        // to the markup all the same — the blocks carry the transcribed text.
+        QCOMPARE(noTextLines(), 1);
         auto *boxes = qobject_cast<BoxListModel *>(controller.boxModel());
         QVERIFY(boxes);
         QCOMPARE(boxes->rowCount(), 2);
