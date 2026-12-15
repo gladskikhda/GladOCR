@@ -28,9 +28,9 @@
 #include "app/Exporter.h"
 #include "app/LayoutController.h"
 #include "app/LruImageCache.h"
-#include "app/OrientationController.h"
 #include "app/PageEditStore.h"
 #include "app/PageListModel.h"
+#include "app/PagePreparer.h"
 #include "app/ProblemLog.h"
 #include "app/ProjectController.h"
 #include "app/RecheckQueue.h"
@@ -166,6 +166,10 @@ class AppController : public QObject
     Q_PROPERTY(bool layoutBusy READ layoutBusy NOTIFY layoutStateChanged)
     Q_PROPERTY(int layoutProgressDone READ layoutProgressDone NOTIFY layoutProgressChanged)
     Q_PROPERTY(int layoutProgressTotal READ layoutProgressTotal NOTIFY layoutProgressChanged)
+    // The pages the preparation has already handed over: the readout of the
+    // preparation runs ahead of the readout of the markup.
+    Q_PROPERTY(int layoutPreparedDone READ layoutPreparedDone NOTIFY layoutProgressChanged)
+    Q_PROPERTY(int layoutPreparedTotal READ layoutPreparedTotal NOTIFY layoutProgressChanged)
     Q_PROPERTY(bool layoutAvailable READ layoutAvailable NOTIFY layoutAvailableChanged)
 
     // The auto pipeline (ADR 257): the run over the selected pages.
@@ -319,6 +323,8 @@ public:
     bool layoutBusy() const { return m_layout.busy(); }
     int layoutProgressDone() const { return m_layout.progressDone(); }
     int layoutProgressTotal() const { return m_layout.progressTotal(); }
+    int layoutPreparedDone() const { return m_preparer.preparedCount(); }
+    int layoutPreparedTotal() const { return m_preparer.totalCount(); }
     bool layoutAvailable() const { return m_layout.available(); }
 
     bool autoPipelineRunning() const;
@@ -506,9 +512,6 @@ private:
     // also marks the page as turned on purpose: the orientation check leaves
     // it alone.
     bool turnPage(int index, int degrees, bool byUser);
-    // Runs the orientation check before the pages are recognized. Returns
-    // true when the run waits for the check.
-    bool runAfterOrientationCheck(const QList<int> &pages, const std::function<void()> &run);
     // What the orientation check found about a page: the page is marked and
     // the user turns it by hand.
     void setPageOrientationProblem(int index, PageOrientationProblem problem);
@@ -634,8 +637,6 @@ private:
     // renderer and is replaced wholesale by setCandidateRenderFunction.
     DecisionQueue::RenderCandidateFn m_candidateRenderFn;
     LayoutController m_layout;
-    OrientationController m_orientation;
-    std::function<void()> m_pendingRun;  // The run that waits for the orientation check.
     AvailabilityPresenter m_availability;
     bool m_importing = false;
     int m_importDone = 0;
@@ -661,6 +662,10 @@ private:
     ProblemLog *m_problems = nullptr;     ///< not owned; the full diagnostic texts live here
     ExportController m_export;
     mutable QReadWriteLock m_documentLock;
+    // Declared after the lock: the members are destroyed in the reverse of
+    // their declaration, and the preparer's destructor waits for its workers
+    // — a worker inside the renderer takes the lock.
+    PagePreparer m_preparer;
     ProjectController m_project;
 
     mutable QString m_parserIdCache;

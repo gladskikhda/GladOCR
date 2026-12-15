@@ -329,8 +329,6 @@ qt_add_library(gladocr_app STATIC
     app/PageOrientation.cpp
     app/PagePreparer.h
     app/PagePreparer.cpp
-    app/OrientationController.h
-    app/OrientationController.cpp
     app/PageRotation.h
     app/PageRotation.cpp
     app/ProblemLog.h

@@ -116,25 +116,23 @@ AppController::AppController(SettingsStore &settings,
     // The orientation check: the picture reads the axis of the text before the
     // page is recognized. A page it cannot settle is marked and left as it
     // is — the user turns it by hand.
-    connect(&m_orientation, &OrientationController::skewed, this, &AppController::applyPageDeskew);
-    connect(&m_orientation, &OrientationController::sideways, this, [this](int index) {
+    connect(&m_preparer, &PagePreparer::pageSkewed, this, &AppController::applyPageDeskew);
+    connect(&m_preparer, &PagePreparer::pageSideways, this, [this](int index) {
         setPageOrientationProblem(index, PageOrientationProblem::Sideways);
         setStatus(StatusMessage::translate("AppController", "Page %1 lies on its side. The check cannot tell which way it has to be turned — turn it by hand.").arg(index + 1));
     });
-    connect(&m_orientation, &OrientationController::unclear, this, [this](int index) {
+    connect(&m_preparer, &PagePreparer::pageUnclear, this, [this](int index) {
         setPageOrientationProblem(index, PageOrientationProblem::Unclear);
         setStatus(StatusMessage::translate("AppController", "Page %1: the orientation is not clear, the page was left as it is.").arg(index + 1));
     });
-    connect(&m_orientation, &OrientationController::noText, this, [this](int index) {
+    connect(&m_preparer, &PagePreparer::pageWithoutText, this, [this](int index) {
         setStatus(StatusMessage::translate("AppController", "Page %1: there is no text on the page, it was left as it is.").arg(index + 1));
     });
-    connect(&m_orientation, &OrientationController::finished, this, [this]() {
-        if (!m_pendingRun)
-            return;
-        const std::function<void()> run = m_pendingRun;
-        m_pendingRun = nullptr;
-        run();
-    });
+    // The ready page goes to the markup, and the room it held goes back to
+    // the preparation: the pass sends a page as soon as its picture is there.
+    connect(&m_preparer, &PagePreparer::pageReady, this, [this](int index, const QImage &image) { m_layout.setPageImage(index, image); });
+    connect(&m_layout, &LayoutController::pageReleased, this, [this](int index) { m_preparer.pageReleased(index); });
+    connect(&m_preparer, &PagePreparer::progressChanged, this, &AppController::layoutProgressChanged);
 
     // The inspector owns the selected block: its signals are the facade's.
     connect(&m_inspector, &BlockInspector::selectedBoxChanged, this, &AppController::selectedBoxChanged);
@@ -200,6 +198,9 @@ AppController::AppController(SettingsStore &settings,
     connect(&m_layout, &LayoutController::busyChanged, this, [this]() {
         if (m_layout.busy())
             return;
+        // The preparation of the finished run ends with it: the next run
+        // prepares its own pages.
+        m_preparer.stop();
         if (!m_remarkupPages.isEmpty()) {
             QList<int> pages = m_remarkupPages;
             m_remarkupPages.clear();
@@ -1597,6 +1598,7 @@ void AppController::layoutAllPages()
 
 void AppController::stopLayout()
 {
+    m_preparer.stop();
     m_layout.stop();
 }
 
@@ -1708,27 +1710,31 @@ void AppController::startLayout(const QList<int> &pages)
         finishMarkupPass(false);
         return;
     }
-    // The markup model reads the page too: the page is turned first when it
-    // lies the wrong way up.
-    const auto start = [this, pages, role, prompt]() {
-        // The layout refuses a second pass in silence, and a pass that never
-        // starts never ends: the stage would wait for it forever. Whatever
-        // took the layout meanwhile, the guard refuses the pass and reports
-        // the failure at once instead of waiting on it.
-        if (m_layout.busy()) {
-            finishMarkupPass(false);
-            return;
+    // The pages the user turned by hand keep their turn: the check does not
+    // touch them.
+    QSet<int> checked;
+    if (m_settings.orientationCheckEnabled()) {
+        QReadLocker locker(&m_documentLock);
+        for (const int index : pages) {
+            if (m_document.isValidIndex(index) && !m_document.page(index).userOriented)
+                checked.insert(index);
         }
-        m_layout.layoutPages(pages, role->systemPrompt, prompt);
-    };
-    if (runAfterOrientationCheck(pages, start))
-        return;
-    // The pass starts at once, so nothing waits for the orientation check
-    // any more: a check still in flight carries the continuation of a pass
-    // this one replaced, and its finished() must find nothing to start —
-    // reporting that refusal would abort the pass that is running.
-    m_pendingRun = nullptr;
-    start();
+    }
+
+    // The markup and the preparation of the pages run together: the check
+    // prepares the pages ahead of the model instead of holding the scope back.
+    m_layout.layoutPages(pages, role->systemPrompt, prompt);
+    m_preparer.prepare(pages, checked, [this](int index, double extraSkew) -> QImage {
+        DocumentModel::RenderRequest request;
+        {
+            QReadLocker locker(&m_documentLock);
+            if (!m_document.isValidIndex(index))
+                return {};
+            request = m_document.renderRequestFor(index);
+        }
+        request.page.skewDegrees += extraSkew;
+        return DocumentModel::renderDetached(request);
+    });
 }
 
 bool AppController::applyLayout(int pageIndex, const QString &rawText)
@@ -2321,36 +2327,6 @@ void AppController::applyPageDeskew(int index, double degrees)
         updateBoxesForCurrent();
     setStatus(StatusMessage::translate("AppController", "Page %1 straightened by %2°.", index + 1, QString::number(std::abs(degrees), 'f', 1)));
     notifyPageChanged();
-}
-
-bool AppController::runAfterOrientationCheck(const QList<int> &pages, const std::function<void()> &run)
-{
-    if (pages.isEmpty() || !m_settings.orientationCheckEnabled())
-        return false;
-    // The pages the user turned by hand keep their turn: the check does not
-    // touch them.
-    QList<int> unchecked;
-    {
-        QReadLocker locker(&m_documentLock);
-        for (const int index : pages) {
-            if (m_document.isValidIndex(index) && !m_document.page(index).userOriented)
-                unchecked.append(index);
-        }
-    }
-    if (unchecked.isEmpty())
-        return false;
-
-    m_pendingRun = run;
-    // The provider is called on the worker for the whole check, and the
-    // controller can be destroyed meanwhile (app quit mid-run), so the lambda
-    // holds a guarded pointer and not the raw one.
-    const QPointer<AppController> self(this);
-    m_orientation.check(unchecked, [self](int index) {
-        if (!self)
-            return QImage();
-        return self->pageImage(index);
-    });
-    return true;
 }
 
 void AppController::notifyPageChanged()

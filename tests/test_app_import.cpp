@@ -476,10 +476,9 @@ void recognizePage(AppController &controller)
 {
     QSignalSpy pass(&controller, &AppController::layoutStateChanged);
     controller.layoutScopePages();
-    // The orientation check runs on a worker and the markup starts only when
-    // it reports back, so «not busy» alone is already true before the pass
-    // begins: a busy transition plus a settled busy flag is what says the
-    // pass actually ran.
+    // The pass is busy from the first moment — the pages are prepared ahead
+    // of the model — so a busy transition plus a settled busy flag is what
+    // says the pass actually ran.
     QTRY_VERIFY_WITH_TIMEOUT(pass.count() > 0 && !controller.layoutBusy(), kImportTimeoutMs);
     controller.recognizeScopeBlocks();
     QTRY_VERIFY_WITH_TIMEOUT(!controller.busy(), kImportTimeoutMs);
@@ -3904,6 +3903,25 @@ private slots:
         QCOMPARE(controller.pageImage(0).size(), source.size().transposed());
     }
 
+    // The markup pass does not wait for the orientation check: the check
+    // prepares the pages ahead of the model, and the pass is busy from the
+    // first moment.
+    void theMarkupPassStartsWithoutWaitingForTheOrientationCheck()
+    {
+        auto &controller = *m_controller;
+        m_settings->setOrientationCheckEnabled(true);
+        controller.openFiles({QUrl::fromLocalFile(m_raster)});
+        QTRY_COMPARE_WITH_TIMEOUT(controller.pageCount(), 1, kImportTimeoutMs);
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.importing(), kImportTimeoutMs);
+
+        QSignalSpy busySpy(&controller, &AppController::layoutStateChanged);
+        controller.layoutScopePages();
+        // The pass is busy right away: the check does not hold it back.
+        QVERIFY(controller.layoutBusy());
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.layoutBusy(), kImportTimeoutMs);
+        QVERIFY(busySpy.count() > 0);
+    }
+
     void theProjectKeepsTheTurnOfThePage()
     {
         auto &controller = *m_controller;
@@ -4060,14 +4078,16 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(controller.pageCount(), 1, kImportTimeoutMs);
         QTRY_VERIFY_WITH_TIMEOUT(!controller.importing(), kImportTimeoutMs);
 
-        // The check goes to the worker and the window opens: the layout has
-        // not started, nothing is busy.
+        // The pass starts at once: the pages are prepared ahead of the model
+        // and the check does not hold the scope back.
         controller.layoutCurrentPage();
-        QVERIFY(!controller.layoutBusy());
+        QVERIFY(controller.layoutBusy());
         // The user turns the page by hand in the window: the run below then
         // carries nothing for the check to read.
         controller.rotatePage(90);
         controller.rotatePage(-90);
+        // The pass of the window is over; the run below starts its own.
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.layoutBusy(), kImportTimeoutMs);
 
         controller.startAutoPipeline();
         QVERIFY(controller.autoPipelineRunning());
@@ -4082,7 +4102,9 @@ private slots:
         QCOMPARE(boxes->rowCount(), 2);
         QCOMPARE(boxes->data(boxes->index(0), BoxListModel::TextRole).toString(), QStringLiteral("1. Introduction"));
         QCOMPARE(boxes->data(boxes->index(1), BoxListModel::TextRole).toString(), QStringLiteral("Second block text"));
-        QCOMPARE(server.requests(), 5);
+        // The window's pass asked the model as well: its markup went out
+        // before the run of the pipeline.
+        QCOMPARE(server.requests(), 6);
         QCOMPARE(server.systemoneRequests(), 2);
     }
 
