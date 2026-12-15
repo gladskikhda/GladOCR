@@ -19,6 +19,12 @@ QML. The list lives once in `src/core/ConnectionRole.h` (ADR 215, 252).
 | `decision` | Проверка | Binary verdict "the text matches the image" — the visual diff |
 | `fix` | Исправление блока | A universal model confirms / corrects / refuses the candidate |
 
+The `layout` task takes the picture of a page **prepared**: the pages of the
+scope are rendered and checked ahead of the model (`app/PagePreparer`), and
+the pass sends the request for a page as soon as its picture is there
+(`app/LayoutController`, ADR 365). The model sees the same picture as before
+— the straightening the check measured is already in it.
+
 Each of the four tasks names **its own runtime** (ADR 318): the key
 `tasks/<role>/runtimeMode` says whether the task runs on the local
 llama-server (`managed`) or on its own external endpoint (`external`). The
@@ -426,6 +432,7 @@ remedy → decision of the corrected); see `docs/11-auto-pipeline.md`.
 | Role queues (decision / recheck / remedy) | `src/app/BlockQueue.{h,cpp}`, `src/app/BlockRunGate.{h,cpp}`, `src/app/DecisionQueue.{h,cpp}`, `src/app/RecheckQueue.{h,cpp}`, `src/app/RemedyQueue.{h,cpp}` (ADR 286) |
 | Block collection | `src/app/BlockWorkList.{h,cpp}` |
 | Block OCR / layout clients | `src/app/CheckController.{h,cpp}`, `src/models/BlockRecognitionModel.cpp`, `src/app/LayoutController.{h,cpp}` |
+| The preparation of the pages for the markup | `src/app/PagePreparer.{h,cpp}` (ADR 365) |
 | Availability, facade | `src/app/AvailabilityPresenter.{h,cpp}`, `src/app/AppController.{h,cpp}` |
 | Project `.gladocr` | `src/app/ProjectStore.{h,cpp}` |
 | QML | `src/qml/MainWindow/…`, `src/qml/Settings/…`, `src/qml/RoleProfiles.qml` |

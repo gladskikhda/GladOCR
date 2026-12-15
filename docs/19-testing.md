@@ -26,13 +26,13 @@ inside an MSVC x64 prompt; Qt DLLs must be on `PATH` before `ctest`.
 `--disable-gpu --no-sandbox --single-process`; on some machines its GPU
 initialization aborts (environmental, not a regression).
 
-### The 86 targets, by domain
+### The 88 targets, by domain
 
 | Domain | Targets |
 | --- | --- |
 | Parsers | `test_det_parser` |
 | Config layer | `test_profile_storage`, `test_secret_store` |
-| App layer (pipeline, queue, availability) | `test_runtime_tab_external_qml`, `test_verification_prompts`, `test_remedy_legs`, `test_auto_pipeline`, `test_verification_queue`, `test_availability_presenter`, `test_block_box_map`, `test_editor_bridge` |
+| App layer (pipeline, queue, availability) | `test_runtime_tab_external_qml`, `test_verification_prompts`, `test_remedy_legs`, `test_auto_pipeline`, `test_verification_queue`, `test_availability_presenter`, `test_block_box_map`, `test_editor_bridge`, `test_page_preparer`, `test_layout_controller` |
 | Models (adapters, decision, fix/read) | `test_ocr_models`, `test_crop_scaling`, `test_pagemodel`, `test_page_edit_store`, `test_box_model`, `test_decision_model`, `test_fix_protocol`, `test_fix_diff_gate`, `test_external_runtime` |
 | Document, pages, layout, orientation | `test_page_status`, `test_layout`, `test_project_store`, `test_document_model`, `test_page_document`, `test_block_placement`, `test_page_rotation`, `test_page_orientation`, `test_djvu_document`* , `test_app_import` |
 | Editor (the WYSIWYG page, the pull, the wrapper) | `test_editor_page`, `test_editor_pull`, `test_editor_qml` |
@@ -57,7 +57,14 @@ initialization aborts (environmental, not a regression).
 | Core (client, transitions, diff, latex) | `test_llama_client`, `test_box_transitions`, `test_text_diff`, `test_latex_text`, `test_log_document_sync` |
 
 \* `test_djvu_document` (and the DjVu part of `test_app_import`) is built
-only when DjVuLibre was found at configure time — it is not among the 86.
+only when DjVuLibre was found at configure time — it is not among the 88.
+
+The preparation of the pages and the markup pass are covered by two new
+targets — `test_page_preparer` (the pages of a markup pass: the order, the
+verdicts, the stop, the replacement of a run) and `test_layout_controller`
+(the markup pass: the page goes out when its picture is there) — and by the
+existing ones: `test_page_orientation` (the detector) and `test_app_import`
+(the pass end to end).
 
 The per-task runtime (ADR 318) is covered by three new targets —
 `test_runtime_log` (the two sources of the log), `test_server_log_window_qml`

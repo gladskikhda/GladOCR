@@ -1067,6 +1067,16 @@ appendix at the end of this file.
   «sideways» label is fixed by alternation depth. The 180° hole is honest —
   no cheap 0/180 detector yet; direction remains a model guess (14/20). With
   the setting off, ADR 245's one-click hint works.
+- **365.** The markup pass consumes prepared pages: the orientation check is
+  no longer a stage before the markup but the preparation that feeds it. The
+  check runs ahead of the model on its own thread (`app/PagePreparer`), and
+  the page goes out as soon as its picture is ready (`app/LayoutController`).
+  The bar that made «Разметить» wait for the whole scope — and the model
+  load with it — is gone; the preparation of a document of four hundred pages
+  costs ~100 ms per page and hides behind the model. The detector is not
+  touched (ADR 243) and the model's input is the same picture as before
+  (ADR 150). The old `OrientationController` is replaced by the preparer; the
+  correction of the straightening composes with the page's own (ADR 244).
 - **312.** Gemma 4 26B-A4B ships as a non-default fix model
   (`gemma-4-26b-a4b`; the fix default stays `qwen3.5-4b` per ADR 169) — the
   family's first MoE (30 blocks, 128 experts × 8 active, encoder-free

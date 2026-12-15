@@ -2,7 +2,7 @@
 
 > How a page that arrives skewed, sideways or otherwise turned becomes a page
 > the OCR can read. The stages, the algorithms, the constants, the measured
-> behaviour and the open holes. ADR 218, 221, 242–246 are the decision
+> behaviour and the open holes. ADR 218, 221, 242–246, 365 are the decision
 > record; this page is the technical reference. Russian mirror:
 > `12-orientation-pipeline.ru.md`.
 
@@ -24,12 +24,13 @@ that cannot meet the floor degrades to a mark or a refusal.
 ## 2. The pipeline at a glance
 
 ```
-import ──► [pixel check: axis + skew]  ──► upright: recognition as usual
-                    │                        sideways: red mark, skew still applied
-                    │                            │
-                    │                            ▼
-                    │            [markup pass: layout model]
-                    │                            │
+import ──► [preparation: render → check (axis + skew) → straighten]
+                    │                                            │
+                    │   upright: the page goes to the markup
+                    │   sideways: red mark, the straightening is applied
+                    ▼
+            [markup pass: layout model]  ──► the request goes out as soon
+                    │                      as the page's picture is there
                     │                 tokens vote a direction
                     │                   │                  │
                     │        setting ON ▼                  ▼ setting OFF
@@ -38,19 +39,34 @@ import ──► [pixel check: axis + skew]  ──► upright: recognition as u
                     │                    │
                     │                    ▼
                     │            [second markup pass]  ──►  recognition
-                    └── skew ≥ 0.5°: page straightened before ANY of this runs
+                    └── the preparation runs ahead of the model (ADR 365)
 ```
 
-The pixel check runs before every recognition and every markup pass
-(`AppController::runAfterOrientationCheck`); pages the user turned by hand
-(`userOriented`) are skipped forever.
+The preparation renders the page, reads the axis, applies the straightening it
+measured and hands the page to the markup (`app/PagePreparer` →
+`app/LayoutController`); the pass sends the request for a page as soon as its
+picture is there, and the next page is prepared while the model reads this one
+(ADR 365). The preparation runs on its own thread, one page ahead of the
+markup: the room for one more page is opened by the release of the picture the
+markup took (`PagePreparer::pageReleased`).
+
+The cost of the preparation, measured against a real document:
+
+| Step | Per page | Measured on `D:\0001202611300036.pdf` (411 pages) |
+| --- | --- | --- |
+| the render at 300 DPI | 59.6 ms | 24.5 s |
+| the detector | 40.2 ms | 16.5 s |
+
+Over the whole scope that is about 41 s of silence — and the model waits for
+none of it: the preparation runs ahead of the model, which needs seconds per
+page. Pages the user turned by hand (`userOriented`) are not checked.
 
 ## 3. Stage 1 — the pixel check (`app/PageOrientation`)
 
 A pure function: `detectPageOrientation(const QImage &) → OrientationVerdict`
 with `{textLike, axisKnown, sideways, deskewDegrees, confidence}`. No model,
-no network, tens of milliseconds on the UI thread (the closing is run-based,
-the sweep runs on a strided half copy).
+no network, tens of milliseconds on the thread of the preparation (the closing
+is run-based, the sweep runs on a strided half copy).
 
 ### 3.1 Working copy and the global gates
 
@@ -147,20 +163,23 @@ out of the check as `confidence`.
 
 ## 4. Stage 2 — applying the verdict
 
-`OrientationController` runs the check per page and emits, in order:
-`skewed(index, degrees)` (skew ≥ **0.5°** — below that a resample is
-invisible and not worth it), `sideways(index)`, `unclear(index)`,
-`noText(index)`, `finished()`.
+`PagePreparer` prepares the pages of the pass one by one and reports, in
+order: `pageSkewed(index, degrees)` (skew ≥ **0.5°** — below that a resample
+is invisible and not worth it), one of `pageSideways(index)`,
+`pageUnclear(index)`, `pageWithoutText(index)`, then `pageReady(index, image)`
+— the page the markup pass takes — and `finished()`.
 
 ### 4.1 The skew is applied, not reported (ADR 244)
 
 `AppController::applyPageDeskew` adds the correction to the page's
 `skewDegrees` and the renderer straightens the page **after** the quarter
 turn (`PageRotation::deskewImage`: smooth resample, paper-white fill in the
-bares corners). The correction composes (the check measures the render as
-it stands) and is **self-stabilizing**: the next check of a straightened
-page measures below the threshold. A recognition the page carried is
-dropped — its blocks were read from the unstraightened pixels. The skew
+bares corners). The preparation renders the page a second time with the
+correction added to the straightening the page already carries, so the picture
+the markup takes is straight. The correction composes (the check measures the
+render as it stands) and is **self-stabilizing**: the next check of a
+straightened page measures below the threshold. A recognition the page carried
+is dropped — its blocks were read from the unstraightened pixels. The skew
 rides the `.gladocr` project next to the turn.
 
 ### 4.2 The sideways mark
@@ -265,8 +284,9 @@ read and zero wrong; `GLADOCR_CORPUS_RENDERS` points at the renders).
 | MinerU on 180° turns | `up` on all — no signal |
 | ToC page (user report) | upright after the variation tie-break (rows cv 1.84 vs cols 1.40) |
 
-Timing: the pixel check is tens of milliseconds per page (UI thread);
-closing 6–14 ms, sweep 40–150 ms depending on ink.
+Timing: the pixel check is tens of milliseconds per page (the thread of the
+preparation, not the UI thread); closing 6–14 ms, sweep 40–150 ms depending
+on ink. On the 411-page document of §2 the detector took 40.2 ms per page.
 
 ## 8. Constants (`app/PageOrientation` unless noted)
 
@@ -283,7 +303,7 @@ closing 6–14 ms, sweep 40–150 ms depending on ink.
 | `kMinLinePitch` / `kMaxLinePitch` | 12 / 60 px | autocorrelation lag window |
 | `kMinPeriodicity` | 0.15 | firmness floor (noise ≤ 0.13) |
 | `kLineProfileVariation` | 0.65 | alternation qualification; also the tie-break |
-| `kAutoDeskewDegrees` (`OrientationController`) | 0.5° | apply-straightening floor |
+| `kAutoDeskewDegrees` (`PagePreparer`) | 0.5° | apply-straightening floor |
 | `kDeskewEpsilon` (`PageRotation`) | 0.05° | render straightening floor |
 | vote bars (`DetTokenParserBase::orientationVote`) | 9/10 of non-up, 6/10 of all | consistency + backing |
 | `orientationVoteShare` floor (`AppController`) | 50 | controller-side re-check |
@@ -315,15 +335,18 @@ closing 6–14 ms, sweep 40–150 ms depending on ink.
 | File | Role |
 | --- | --- |
 | `src/app/PageOrientation.h/.cpp` | the two-stage detector |
-| `src/app/OrientationController.h/.cpp` | the pre-recognition gate, signals |
+| `src/app/PagePreparer.h/.cpp` | the preparation of the pages: the render, the check, the ready page |
+| `src/app/LayoutController.h/.cpp` | the markup pass: the request goes out as soon as the page's picture is there |
 | `src/app/PageRotation.h/.cpp` | quarter turns, `deskewImage`, sizes |
-| `src/app/AppController.cpp` | `applyPageDeskew`, `applyLayout` (vote, auto-turn, second pass), `runAfterOrientationCheck`, `turnPage` |
+| `src/app/AppController.cpp` | `startLayout` (the pass and the preparation together), `applyPageDeskew`, `applyLayout` (vote, auto-turn, second pass), `turnPage` |
 | `src/app/DocumentModel.h/.cpp` | `rotation`, `skewDegrees`, `suggestedTurn`, `displaySize`, `setSkew`, the render |
 | `src/parsers/DetTokenParserBase.h` | `orientationDegrees`, `orientationVote` |
 | `src/parsers/MinerULayoutParser.cpp` | token extraction and the zip (`archive/parsers/` keeps the retired TeleOcrLayoutParser) |
 | `src/core/OcrResult.h` | `BoundingBox::orientation`, `OcrPage::orientationVote(+Share)` |
 | `src/app/ProjectStore.*`, `ProjectController.cpp` | persistence |
 | `tests/test_page_orientation.cpp` | the detector: 13 slots incl. corpus + skew |
+| `tests/test_page_preparer.cpp` | the preparation: the order, the verdicts, the room, the stop |
+| `tests/test_layout_controller.cpp` | the markup pass: the page goes out when its picture is there |
 | `tests/test_page_rotation.cpp` | turns, straightening, render composition |
 | `tests/test_layout.cpp` | token extraction, the vote, its bars |
 | `tests/test_app_import.cpp` | end-to-end: mark, auto-turn + re-markup, suggestion mode |
@@ -341,3 +364,5 @@ closing 6–14 ms, sweep 40–150 ms depending on ink.
 * **ADR 246** — the vote moved off the zipped boxes, recalibrated bars, the
   automatic turn with the second pass, the variation tie-break for
   contents pages.
+* **ADR 365** — the check became the preparation of the markup pass: the
+  pages go to the model one by one, ahead of it (this §2).

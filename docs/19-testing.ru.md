@@ -28,13 +28,13 @@ Windows: дерево пресета `dev-win` (`build/win-msvc2022`, Ninja), с
 `--disable-gpu --no-sandbox --single-process`; на некоторых машинах его
 GPU-инициализация прерывается (особенность среды, не регрессия).
 
-### 86 целей, по доменам
+### 88 целей, по доменам
 
 | Домен | Цели |
 | --- | --- |
 | Парсеры | `test_det_parser` |
 | Слой config | `test_profile_storage`, `test_secret_store` |
-| Слой app (конвейер, очередь, доступность) | `test_runtime_tab_external_qml`, `test_verification_prompts`, `test_remedy_legs`, `test_auto_pipeline`, `test_verification_queue`, `test_availability_presenter`, `test_block_box_map`, `test_editor_bridge` |
+| Слой app (конвейер, очередь, доступность) | `test_runtime_tab_external_qml`, `test_verification_prompts`, `test_remedy_legs`, `test_auto_pipeline`, `test_verification_queue`, `test_availability_presenter`, `test_block_box_map`, `test_editor_bridge`, `test_page_preparer`, `test_layout_controller` |
 | Модели (адаптеры, decision, fix/read) | `test_ocr_models`, `test_crop_scaling`, `test_pagemodel`, `test_page_edit_store`, `test_box_model`, `test_decision_model`, `test_fix_protocol`, `test_fix_diff_gate`, `test_external_runtime` |
 | Документ, страницы, разметка, ориентация | `test_page_status`, `test_layout`, `test_project_store`, `test_document_model`, `test_page_document`, `test_block_placement`, `test_page_rotation`, `test_page_orientation`, `test_djvu_document`* , `test_app_import` |
 | Редактор (WYSIWYG-страница, pull, обёртка) | `test_editor_page`, `test_editor_pull`, `test_editor_qml` |
@@ -59,7 +59,14 @@ GPU-инициализация прерывается (особенность с
 | Core (клиент, переходы, diff, latex) | `test_llama_client`, `test_box_transitions`, `test_text_diff`, `test_latex_text`, `test_log_document_sync` |
 
 \* `test_djvu_document` (и DjVu-часть `test_app_import`) собирается только
-тогда, когда DjVuLibre найден на этапе конфигурации — среди 86 его нет.
+тогда, когда DjVuLibre найден на этапе конфигурации — среди 88 его нет.
+
+Подготовка страниц и проход разметки покрыты двумя новыми целями —
+`test_page_preparer` (страницы прохода разметки: порядок, вердикты,
+остановка, замена прогона) и `test_layout_controller` (проход разметки:
+страница уходит, как только её картинка на руках) — и существующими:
+`test_page_orientation` (детектор) и `test_app_import` (проход от начала до
+конца).
 
 Per-task рантайм (ADR 318) покрыт тремя новыми целями —
 `test_runtime_log` (два источника лога), `test_server_log_window_qml`

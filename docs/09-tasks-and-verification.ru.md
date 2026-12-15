@@ -23,6 +23,12 @@
 | `decision` | Проверка | Бинарный вердикт «текст соответствует изображению» — визуальный дифф |
 | `fix` | Исправление блока | Универсальная модель подтверждает / исправляет / отказывает кандидату |
 
+Задача `layout` берёт картинку страницы **подготовленной**: страницы объёма
+рендерятся и проверяются впереди модели (`app/PagePreparer`), и проход
+отправляет запрос страницы, как только её картинка на руках
+(`app/LayoutController`, ADR 365). Модель видит ту же картинку, что и раньше —
+измеренное проверкой выравнивание уже в ней.
+
 Каждая из четырёх задач называет **свой рантайм** (ADR 318): ключ
 `tasks/<role>/runtimeMode` говорит, работает задача на локальном
 llama-server (`managed`) или на своём внешнем эндпоинте (`external`).
@@ -430,6 +436,7 @@ ADR 339): шапка модуля несёт состояние, переклю�
 | Очереди ролей (decision / recheck / remedy) | `src/app/BlockQueue.{h,cpp}`, `src/app/BlockRunGate.{h,cpp}`, `src/app/DecisionQueue.{h,cpp}`, `src/app/RecheckQueue.{h,cpp}`, `src/app/RemedyQueue.{h,cpp}` (ADR 286) |
 | Сбор блоков | `src/app/BlockWorkList.{h,cpp}` |
 | Клиенты распознавания блока / разметки | `src/app/CheckController.{h,cpp}`, `src/models/BlockRecognitionModel.cpp`, `src/app/LayoutController.{h,cpp}` |
+| Подготовка страниц для разметки | `src/app/PagePreparer.{h,cpp}` (ADR 365) |
 | Доступность, фасад | `src/app/AvailabilityPresenter.{h,cpp}`, `src/app/AppController.{h,cpp}` |
 | Проект `.gladocr` | `src/app/ProjectStore.{h,cpp}` |
 | QML | `src/qml/MainWindow/…`, `src/qml/Settings/…`, `src/qml/RoleProfiles.qml` |

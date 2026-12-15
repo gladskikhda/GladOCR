@@ -724,13 +724,15 @@ and the QML bindings are unchanged — the split is invisible to the UI.
   collection lives in `BlockWorkList`, and the facade relays the signals and
   keeps the readout state.
 - **`LayoutController`** — the markup pass: it owns the layout role of the
-  active profile (the prompt and the parser).
+  active profile (the prompt and the parser); the picture of a page arrives
+  from the preparation (`app/PagePreparer`, ADR 365) and the request goes out
+  as soon as it is there.
 
 The document, the import, the parser choice and the status line stay in the
 facade — they are its own work. Every new class takes what it needs through
 a `Deps` struct (references and providers), the idiom of the layer.
 
-## 4.22 Page rotation & the orientation check (ADR 218, 242, 243)
+## 4.22 Page rotation & the orientation check (ADR 218, 242, 243, 365)
 - **`DocumentPage::rotation`** (0/90/180/270) — the turn the page carries; it
   is applied in the render (`DocumentModel::renderFull` / `renderDetached`), so
   the preview, the thumbnails, the model's picture, the block crops and the
@@ -768,13 +770,17 @@ a `Deps` struct (references and providers), the idiom of the layer.
   **ошиблось в 16 из них** (ADR 221, 242). 180° the projections cannot see
   at all: the picture alone never turns a page — it names the axis, and that
   is all it says.
-- **`app/OrientationController`** — the check that runs before the pages are
-  recognized (and before the markup pass). It reads the picture alone: no
-  model, no network, no waiting (ADR 242). The verdict has three outcomes:
-  the page **lies on its side** (the axis says so; the direction is not read,
-  so the page is left to the user), the **picture could not read the page**
-  (a table, a form — nothing to say about it), or the page lies straight and
-  there is nothing to report. The first two mark the page:
+- **`app/PagePreparer`** — the pages of a markup pass, prepared ahead of the
+  model: the page is rendered, the orientation is read from the picture, the
+  straightening the check measured is applied, and the ready page is handed to
+  the markup (`app/LayoutController`). It runs on its own thread and reports
+  the pages as they are ready (ADR 365).
+  It reads the picture alone: no model, no network, no waiting (ADR 242). The
+  verdict has three outcomes: the page **lies on its side** (the axis says so;
+  the direction is not read, so the page is left to the user), the **picture
+  could not read the page** (a table, a form — nothing to say about it), or the
+  page lies straight and there is nothing to report. The first two mark the
+  page:
   `DocumentPage::orientationProblem` (`PageOrientationProblem::Sideways` /
   `::Unclear`), the marker of the page in the list turns **red**, and the
   status line names the reason («страница лежит боком… поверните вручную» /
@@ -782,16 +788,18 @@ a `Deps` struct (references and providers), the idiom of the layer.
   the save and the reopen (`.gladocr`, §4.20) and goes away when the user turns
   the page by hand.
   A measured skew of half a degree or more is **applied** before the text is
-  read (ADR 244): the check emits `skewed(index, degrees)`, the page carries
-  `DocumentPage::skewDegrees`, and the renderer straightens it after the
-  quarter turn (`PageRotation::deskewImage`, smooth resample over paper). The
-  correction composes with the straightening the page already carries and is
-  self-stabilizing: the next check of a straightened page measures less than
-  the threshold and says nothing. A recognition the page carried is dropped —
-  the blocks were read from the unstraightened pixels — and the skew travels
-  with the page in the `.gladocr` project next to the turn. The quarter turn of
-  a sideways page still waits for the picture: the direction is not the
-  picture's to tell. What the picture lacks, the **layout models supply**
+  read (ADR 244): the preparation emits `pageSkewed(index, degrees)`, the page
+  carries `DocumentPage::skewDegrees`, and the renderer straightens it after
+  the quarter turn (`PageRotation::deskewImage`, smooth resample over paper);
+  the preparation renders the page a second time with the correction added, so
+  the picture the markup takes is straight. The correction composes with the
+  straightening the page already carries and is self-stabilizing: the next
+  check of a straightened page measures less than the threshold and says
+  nothing. A recognition the page carried is dropped — the blocks were read
+  from the unstraightened pixels — and the skew travels with the page in the
+  `.gladocr` project next to the turn. The quarter turn of a sideways page
+  still waits for the picture: the direction is not the picture's to tell.
+  What the picture lacks, the **layout models supply**
   (ADR 245): the markup pass keeps the rotation token every block carries
   (MinerU's `<|rotate_…|>`; the archive's TeleOCR carried a third
   `<orientation>` tag) on the box,
