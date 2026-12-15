@@ -1600,7 +1600,7 @@ Expected: `OK` — the build, the tests, clang-format and qmllint are clean. (cl
 
 Open `D:\0001202611300036.pdf` in the app and press «Разметить»:
 
-- the status line names the preparation («Подготовка 137 / 411») within a moment, and the page is marked up as the model answers;
+- the status line names the preparation («Подготовка 2 / 411» — the room is one page wide) within a moment, then names the model's first answer («Ожидание первой разметки») while the model loads, and the page is marked up as the model answers;
 - the first request leaves the app within a second — the runtime starts at once, not after the scope;
 - the window stays responsive while the pass runs (the page list scrolls, the preview opens);
 - «стоп» ends the pass at once.

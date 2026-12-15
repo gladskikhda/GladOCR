@@ -243,10 +243,16 @@ started at once), so the «Разметить» button turns into «стоп» i
 the footer shows a spinner.
 
 Two new properties, `layoutPreparedDone` and `layoutPreparedTotal`, carry the
-preparation's progress. The status line (`src/qml/TaskStatus.qml:44`) reads:
+preparation's progress, and a third one, `layoutRequestInFlight`, says that
+the model holds the request. The status line (`src/qml/TaskStatus.qml:44`)
+reads:
 
-* while no page has been marked up yet — «Подготовка 137 / 411» (the
-  preparation is what the user waits for at the start);
+* while the preparation is ahead of the model — «Подготовка 2 / 411» (the
+  preparation is what the user waits for at the start); the count moves only
+  as far as the room allows, and the room is one page wide;
+* while the model loads and answers the first page — «Ожидание первой
+  разметки»: the preparation stands still then, and a count that cannot move
+  is no progress;
 * afterwards — «Разметка 12 / 411», as today.
 
 ## 5. The flow, step by step
