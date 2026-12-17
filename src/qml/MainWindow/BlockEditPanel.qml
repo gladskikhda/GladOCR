@@ -82,6 +82,8 @@ Rectangle {
     function blockStatusWord(status) {
         if (root.userEdited)
             return qsTr("Edited")
+        if (status === 5)
+            return qsTr("Approved")
         if (root.readDamaged)
             return qsTr("Damaged")
         if (root.readConfirmed)
@@ -92,16 +94,18 @@ Rectangle {
             return qsTr("Damaged")
         if (status === 4)
             return qsTr("Errors")
-        if (status === 1 || status === 5)
+        if (status === 1)
             return qsTr("No errors")
         return qsTr("Recognized")
     }
     function blockStatusColor(status) {
         if (root.userEdited)
             return Theme.warning
+        if (status === 5)
+            return Theme.success
         if (root.readDamaged || status === 3 || status === 4 || status === 7)
             return Theme.error
-        if (root.readConfirmed || status === 1 || status === 5)
+        if (root.readConfirmed || status === 1)
             return Theme.success
         return Theme.nothing
     }

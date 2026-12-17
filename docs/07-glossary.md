@@ -2650,8 +2650,9 @@ appendix at the end of this file.
   nobody judged the block, but it carries a text), **Есть ошибки** (red — the
   decision model rejected the text), **Повреждён** (red — the block could not
   be read), **Неверный синтаксис** (red — the formula's LaTeX is broken),
-  **Нет ошибок** (green — the decision model confirmed the text or the user
-  approved it) and **Отредактирован** (yellow — the user wrote the text). A
+  **Нет ошибок** (green — the decision model confirmed the text), **Утверждён**
+  (green — the user confirmed the block by hand) and **Отредактирован** (yellow
+  — the user wrote the text). A
   block that carries no text at all (the markup alone) has no status: no dot
   and no word — the status appears with the recognition. The status is
   derived, not stored: the effective layer gives the verdict, the user layer

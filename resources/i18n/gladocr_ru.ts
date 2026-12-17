@@ -4,7 +4,7 @@
 <context>
     <name>AppController</name>
     <message>
-        <location filename="../../src/app/AppController.cpp" line="+1467"/>
+        <location filename="../../src/app/AppController.cpp" line="+1473"/>
         <source>Nothing to check:</source>
         <translation>Проверять нечего:</translation>
     </message>
@@ -71,12 +71,12 @@
         <translation type="vanished">Изменённый фрагмент больше не найден в тексте документа.</translation>
     </message>
     <message>
-        <location line="+1213"/>
+        <location line="+1208"/>
         <source>Page %1 turned %2° clockwise.</source>
         <translation>Страница %1 повёрнута на %2° по часовой стрелке.</translation>
     </message>
     <message>
-        <location line="-2108"/>
+        <location line="-2105"/>
         <source>Page %1: the orientation is not clear, the page was left as it is.</source>
         <translation>Страница %1: ориентация не определяется, страница оставлена как есть.</translation>
     </message>
@@ -95,12 +95,12 @@
         <translation type="vanished">Страница %1 выровнена на %2°.</translation>
     </message>
     <message>
-        <location line="+1688"/>
+        <location line="+1685"/>
         <source>Page %1 lies on its side — turned by %2°, the markup runs again.</source>
         <translation>Страница %1 лежала боком — повёрнута на %2°, разметка запускается снова.</translation>
     </message>
     <message>
-        <location line="-967"/>
+        <location line="-962"/>
         <source>Import stopped: %1 of %2 file(s) opened, %3 page(s).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -126,7 +126,7 @@
         <translation>Нечего исправлять: блоки в области не ожидают лечения</translation>
     </message>
     <message>
-        <location line="+280"/>
+        <location line="+271"/>
         <source>Page text copied to the clipboard.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -141,7 +141,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+68"/>
         <source>The model returned no layout blocks for page %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -181,7 +181,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1517"/>
+        <location line="-1512"/>
         <source>Page %1 could not be rendered and is shown blank — see the problem log.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -229,7 +229,7 @@
         <translation>Нет страниц для обработки</translation>
     </message>
     <message>
-        <location filename="../../src/app/AppController.cpp" line="+787"/>
+        <location filename="../../src/app/AppController.cpp" line="+778"/>
         <source>No model for the markup or the recognition task</source>
         <translation>Нет модели для разметки или распознавания</translation>
     </message>
@@ -305,12 +305,12 @@
 <context>
     <name>BlockEditPanel</name>
     <message>
-        <location filename="../../src/qml/MainWindow/BlockEditPanel.qml" line="+418"/>
+        <location filename="../../src/qml/MainWindow/BlockEditPanel.qml" line="+422"/>
         <source>Restore the block text</source>
         <translation>Вернуть текст блока</translation>
     </message>
     <message>
-        <location line="-332"/>
+        <location line="-334"/>
         <location line="+6"/>
         <source>Damaged</source>
         <translation>Повреждён</translation>
@@ -330,7 +330,7 @@
         <translation type="vanished">Прочитано с изображения</translation>
     </message>
     <message>
-        <location line="+104"/>
+        <location line="+106"/>
         <location line="+297"/>
         <source>VLM</source>
         <translation>VLM</translation>
@@ -398,12 +398,12 @@
         <translation>Игнорировать результат проверки</translation>
     </message>
     <message>
-        <location line="-406"/>
+        <location line="-408"/>
         <source>Recognized</source>
         <translation>Распознан</translation>
     </message>
     <message>
-        <location line="+384"/>
+        <location line="+386"/>
         <location line="+21"/>
         <source>Revoke</source>
         <translation>Отозвать</translation>
@@ -425,9 +425,14 @@
         <translation>Прочитано: текст совпадает с изображением</translation>
     </message>
     <message>
-        <location line="-62"/>
+        <location line="-66"/>
         <source>Edited</source>
         <translation>Отредактирован</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Approved</source>
+        <translation>Утверждён</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -436,7 +441,7 @@
         <translation>Нет ошибок</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+51"/>
         <source>Could not read the block</source>
         <translation>Не удалось прочитать блок</translation>
     </message>
@@ -872,7 +877,7 @@
         <translation>Нет рендерера кандидата: модели визуальной сверки кандидат нужен картинкой.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+24"/>
         <source>The candidate render failed: %1</source>
         <translation>Не удалось отрисовать кандидата: %1</translation>
     </message>
@@ -888,42 +893,52 @@
 <context>
     <name>DjVuDocument</name>
     <message>
+        <location filename="../../src/app/DjVuDocument.cpp" line="+63"/>
+        <location line="+81"/>
         <source>DjVu decoding timed out.</source>
-        <translation type="vanished">Превышено время ожидания декодирования DjVu.</translation>
+        <translation>Превышено время ожидания декодирования DjVu.</translation>
     </message>
     <message>
+        <location line="-73"/>
+        <location line="+10"/>
         <source>DjVu decoding failed.</source>
-        <translation type="vanished">Не удалось декодировать DjVu.</translation>
+        <translation>Не удалось декодировать DjVu.</translation>
     </message>
     <message>
+        <location line="+1"/>
         <source>Failed to open DjVu %1: %2</source>
-        <translation type="vanished">Не удалось открыть DjVu %1: %2</translation>
+        <translation>Не удалось открыть DjVu %1: %2</translation>
     </message>
     <message>
+        <location line="+0"/>
         <source>Failed to read DjVu %1, page %2: %3</source>
-        <translation type="vanished">Не удалось прочитать DjVu %1, страницу %2: %3</translation>
+        <translation>Не удалось прочитать DjVu %1, страницу %2: %3</translation>
     </message>
     <message>
+        <location line="+13"/>
         <source>File does not exist or is not readable.</source>
-        <translation type="vanished">Файл не существует или недоступен для чтения.</translation>
+        <translation>Файл не существует или недоступен для чтения.</translation>
     </message>
     <message>
+        <location line="+38"/>
         <source>Invalid DjVu page index.</source>
-        <translation type="vanished">Недопустимый номер страницы DjVu.</translation>
+        <translation>Недопустимый номер страницы DjVu.</translation>
     </message>
     <message>
+        <location line="+39"/>
         <source>Invalid DjVu page or render size.</source>
-        <translation type="vanished">Недопустимая страница DjVu или размер изображения.</translation>
+        <translation>Недопустимая страница DjVu или размер изображения.</translation>
     </message>
     <message>
+        <location line="+12"/>
         <source>Unable to allocate the DjVu image buffer.</source>
-        <translation type="vanished">Не удалось выделить память для изображения DjVu.</translation>
+        <translation>Не удалось выделить память для изображения DjVu.</translation>
     </message>
 </context>
 <context>
     <name>DocumentModel</name>
     <message>
-        <location filename="../../src/app/DocumentModel.cpp" line="+162"/>
+        <location filename="../../src/app/DocumentModel.cpp" line="+153"/>
         <source>Failed to read DjVu %1, page %2.</source>
         <translation>Не удалось прочитать DjVu %1, страницу %2.</translation>
     </message>
@@ -1133,7 +1148,7 @@
 <context>
     <name>FixDiffGate</name>
     <message>
-        <location filename="../../src/models/FixDiffGate.cpp" line="+166"/>
+        <location filename="../../src/models/FixDiffGate.cpp" line="+176"/>
         <source>The model declared no change instead of a verdict; the block needs a human look.</source>
         <translation>Модель не предложила правку, а просто констатировала отсутствие изменений — блок нужно посмотреть глазами.</translation>
     </message>
@@ -3044,7 +3059,7 @@
         <translation>%1 не найден: %2</translation>
     </message>
     <message>
-        <location filename="../../src/core/ModelProfiles.cpp" line="+52"/>
+        <location filename="../../src/core/ModelProfiles.cpp" line="+53"/>
         <source>Model profile %1 has a module without a file name</source>
         <translation>Профиль модели %1 содержит модуль без имени файла</translation>
     </message>
@@ -3085,7 +3100,7 @@
         <translation>Профиль модели имеет пустой id</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+63"/>
         <source>Model profile</source>
         <translation>Профиль модели</translation>
     </message>
@@ -3100,7 +3115,7 @@
         <translation>Профиль модели %1 содержит промпт без id или текста</translation>
     </message>
     <message>
-        <location line="-164"/>
+        <location line="-189"/>
         <source>Model profile %1 has a block prompt without a block type or text</source>
         <translation>Профиль модели %1 содержит блочный промпт без типа блока или текста</translation>
     </message>
@@ -3110,12 +3125,12 @@
         <translation>Профиль модели %1 содержит псевдоним блока без типа блока или цели</translation>
     </message>
     <message>
-        <location line="+189"/>
+        <location line="+214"/>
         <source>Model profile directory not found: %1</source>
         <translation>Каталог профилей моделей не найден: %1</translation>
     </message>
     <message>
-        <location line="-139"/>
+        <location line="-164"/>
         <source>A request profile has an empty id</source>
         <translation>Профиль запросов имеет пустой id</translation>
     </message>
@@ -3130,7 +3145,7 @@
         <translation>Профиль запросов %1 содержит псевдоним блока без типа блока или цели</translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+266"/>
         <source>Request profile directory not found: %1</source>
         <translation>Каталог профилей запросов не найден: %1</translation>
     </message>
@@ -3175,12 +3190,12 @@
         <translation>Дублирующийся id профиля модели: %1</translation>
     </message>
     <message>
-        <location filename="../../src/core/ModelProfiles.cpp" line="665"/>
+        <location line="+290"/>
         <source>converted by the project: %1 %2</source>
         <translation>конвертировано проектом: %1 %2</translation>
     </message>
     <message>
-        <location line="+292"/>
+        <location line="+18"/>
         <source>Maximum tokens the model may generate for one page.</source>
         <translation>Максимум токенов, которые модель может сгенерировать для одной страницы.</translation>
     </message>
@@ -3344,12 +3359,22 @@
 <context>
     <name>RequestTab</name>
     <message>
-        <location filename="../../src/qml/Settings/RequestTab.qml" line="+68"/>
+        <location filename="../../src/qml/Settings/RequestTab.qml" line="+70"/>
         <source>Match threshold (%)</source>
         <translation>Порог совпадения (%)</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+29"/>
+        <source>Your own threshold is in force for every kind of block; the model&apos;s per-type calibration is set aside.</source>
+        <translation>Действует ваш собственный порог для всех типов блоков; покалибровка модели отложена.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The model&apos;s own per-type thresholds are in force; they were measured on the corpus the model was calibrated on, and another corpus needs its own number — measure it with OCRtest/decision_models/thresholds.py.</source>
+        <translation>Действуют собственные пороги модели для каждого типа блоков; они измерены на корпусе, на котором модель калибровалась, — другому корпусу нужно своё число, измерьте его через OCRtest/decision_models/thresholds.py.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>The decision model answers with the probability that the text matches the image. A block counts as correct when the probability reaches this threshold; the rest are re-recognized when automatic re-recognition is on.</source>
         <translation>Модель decision отвечает вероятностью того, что текст соответствует изображению. Блок считается правильным, если вероятность достигла порога; остальные повторно распознаются, если включено автоматическое повторное распознавание.</translation>
     </message>
@@ -4581,7 +4606,7 @@
         <translation>RAM ≥ %1 · VRAM ≥ %2 (частично) / %3 (полностью)</translation>
     </message>
     <message>
-        <location line="+303"/>
+        <location line="+358"/>
         <source>Launch and request settings</source>
         <translation>Запуск и запрос</translation>
     </message>
@@ -4602,7 +4627,7 @@
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location line="-339"/>
+        <location line="-394"/>
         <source>Runtime</source>
         <translation>Рантайм</translation>
     </message>
@@ -4617,7 +4642,7 @@
         <translation>Внешний</translation>
     </message>
     <message>
-        <location line="+393"/>
+        <location line="+448"/>
         <source>Connection</source>
         <translation>Подключение</translation>
     </message>
@@ -4660,6 +4685,7 @@
     </message>
     <message>
         <location line="+11"/>
+        <location filename="../../tests/test_task_status_qml.cpp" line="+251"/>
         <source>Waiting for the first markup</source>
         <translation>Ожидание первой разметки</translation>
     </message>
@@ -4848,7 +4874,7 @@
         <translation>Перечитать</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+99"/>
         <source>Thinking during fix</source>
         <translation>Мышление при исправлении</translation>
     </message>
@@ -5027,28 +5053,28 @@
 <context>
     <name>gladocr::CandidateRenderer</name>
     <message>
-        <location filename="../../src/app/CandidateRenderer.cpp" line="+115"/>
+        <location filename="../../src/app/CandidateRenderer.cpp" line="+160"/>
         <source>The candidate render timed out.</source>
         <translation>Истекло время отрисовки кандидата.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+14"/>
         <source>The candidate renderer is busy.</source>
         <translation>Рендерер кандидата занят.</translation>
     </message>
     <message>
-        <location line="+23"/>
-        <location line="+28"/>
+        <location line="+24"/>
+        <location line="+48"/>
         <source>Cannot load the candidate render page.</source>
         <translation>Не удалось загрузить страницу отрисовки кандидата.</translation>
     </message>
     <message>
-        <location line="-23"/>
+        <location line="-43"/>
         <source>The candidate renderer process terminated.</source>
         <translation>Процесс отрисовки кандидата завершился аварийно.</translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+123"/>
         <source>The candidate render produced an empty page.</source>
         <translation>Отрисовка кандидата дала пустую страницу.</translation>
     </message>
@@ -5058,12 +5084,12 @@
         <translation>Не удалось создать временный файл для отрисовки кандидата.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+21"/>
         <source>PDF printing failed.</source>
         <translation>Не удалось напечатать PDF.</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <source>The candidate render did not fit on one page.</source>
         <translation type="unfinished"></translation>
     </message>

@@ -285,19 +285,20 @@ threshold of ADR 184 was measured on body text.
 
 ## 8. Block and page statuses
 
-**Block** — the state speaks with six words (ADR 338): **Распознан** (gray —
+**Block** — the state speaks with seven words (ADR 338): **Распознан** (gray —
 nobody judged the block, but it carries a text), **Есть ошибки** (red — the
 decision model rejected the text), **Повреждён** (red — the block could not be
 read), **Неверный синтаксис** (red — the formula's LaTeX is broken),
-**Нет ошибок** (green — the decision model confirmed the text or the user
-approved it) and **Отредактирован** (yellow — the user wrote the text). A
+**Нет ошибок** (green — the decision model confirmed the text), **Утверждён**
+(green — the user confirmed the block by hand) and **Отредактирован** (yellow —
+the user wrote the text). A
 block that carries no text at all (the markup alone) has no status: no dot
 and no word. The word stands in the header of the panel beside the name of
 the block type, the dot of that header carries the color (ADR 339), and the
 frame on the preview carries the state of the block as a color (ADR 238): no
 frame = markup only, gray = recognized, red = a problem (Mismatch, Review,
 invalid syntax), green = no problem (Ok, approved). The frame speaks about the
-verdict the model left on the block, the six words about its state — with one
+verdict the model left on the block, the seven words about its state — with one
 exception: a block the user wrote is yellow in the header, and its frame is
 yellow too (ADR 341): the frame says what the block is now.
 The frame follows the **effective** layer; the confidence number (option

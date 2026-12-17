@@ -607,9 +607,11 @@ void TestBlockPanelQml::theStatusWordsTheBlock()
     QTest::qWait(20);
     QCOMPARE(panel->property("statusWord").toString(), QStringLiteral("No errors"));
 
+    // The user's confirmation speaks its own word — it does not borrow the
+    // model's «No errors» (ADR 187).
     m_controller->setProperty("selectedBlockCheckStatus", 5);
     QTest::qWait(20);
-    QCOMPARE(panel->property("statusWord").toString(), QStringLiteral("No errors"));
+    QCOMPARE(panel->property("statusWord").toString(), QStringLiteral("Approved"));
 
     m_controller->setProperty("selectedBlockCheckStatus", 4);
     QTest::qWait(20);
@@ -679,6 +681,12 @@ void TestBlockPanelQml::theStatusFollowsTheVerdict()
     m_controller->setProperty("selectedBlockCheckStatus", 4);
     QTest::qWait(20);
     QCOMPARE(panel->property("stateColor").value<QColor>(), theme->property("error").value<QColor>());
+
+    // The user approves the rejected block: the green of the approval
+    // outweighs the red the model left (ADR 187).
+    m_controller->setProperty("selectedBlockCheckStatus", 5);
+    QTest::qWait(20);
+    QCOMPARE(panel->property("stateColor").value<QColor>(), theme->property("success").value<QColor>());
 
     m_controller->setProperty("selectedBlockCheckStatus", 0);
     QTest::qWait(20);
