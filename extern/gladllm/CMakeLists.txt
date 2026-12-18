@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
+option(GLADLLM_BUILD_TESTS "Build the unit tests of gladllm" ON)
+
 # Configured on its own (cmake -S extern/gladllm) the module is the project and
 # sets up Qt, zlib, the warnings and the C++ standard itself; added by a host
 # (add_subdirectory) it inherits all of that and must not repeat it.
@@ -7,8 +9,6 @@ cmake_minimum_required(VERSION 3.21)
 # project() of its own inherits the host's value, which is true.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(GladLLM LANGUAGES CXX)
-
-    option(GLADLLM_BUILD_TESTS "Build the unit tests of gladllm" ON)
 
     if(MSVC)
         add_compile_options(/utf-8)

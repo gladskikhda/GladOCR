@@ -605,14 +605,14 @@ private slots:
     }
 
     // Optional integration check against a real llama.cpp release archive:
-    // point GLADOCR_REAL_TAR_GZ at a downloaded `.tar.gz` to verify extraction
+    // point GLADLLM_REAL_TAR_GZ at a downloaded `.tar.gz` to verify extraction
     // produces a usable llama-server. Skipped when the variable is unset.
     void extractsRealLlamaArchive()
     {
 #ifdef Q_OS_UNIX
-        const char *env = ::getenv("GLADOCR_REAL_TAR_GZ");
+        const char *env = ::getenv("GLADLLM_REAL_TAR_GZ");
         if (!env || !*env)
-            QSKIP("GLADOCR_REAL_TAR_GZ not set");
+            QSKIP("GLADLLM_REAL_TAR_GZ not set");
         const QString archive = QString::fromUtf8(env);
         QTemporaryDir dir;
         const ExtractResult r = ArchiveExtractor::extractTarGz(archive, dir.path());

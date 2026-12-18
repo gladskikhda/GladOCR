@@ -1,7 +1,3 @@
-# The unit tests of gladllm. gladllm_add_test declares one: the executable,
-# its link to Qt6::Test and gladllm, its ctest entry. What belongs to a single
-# test (a compile definition, a resource) is a plain CMake command after the call.
-
 # A zlib that is a DLL has to sit beside every exe. The copy is skipped when
 # the lookup finds nothing: a static zlib needs none, and under the vcpkg
 # toolchain find_file is re-rooted, but vcpkg then copies the DLL itself.
@@ -41,7 +37,6 @@ gladllm_add_test(NAME test_archive_extractor
     LIBS ZLIB::ZLIB
 )
 
-# Publish-by-rename, the rule both install transactions rely on (ADR 112).
 gladllm_add_test(NAME test_staged_install
     SOURCES test_staged_install.cpp
 )
