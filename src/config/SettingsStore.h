@@ -9,7 +9,7 @@
 #include <QStringList>
 #include <QVariant>
 
-#include "runtime/ConnectionMode.h"
+#include "gladllm/ConnectionMode.h"
 
 namespace gladocr {
 
@@ -222,8 +222,8 @@ public:
 
     QString connectionMode() const;
     void setConnectionMode(const QString &mode);
-    ConnectionMode mode() const;
-    void setMode(ConnectionMode mode);
+    gladllm::ConnectionMode mode() const;
+    void setMode(gladllm::ConnectionMode mode);
     QString lastExternalBaseUrl() const;
     void setLastExternalBaseUrl(const QString &url);
 

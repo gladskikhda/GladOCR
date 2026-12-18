@@ -1,4 +1,4 @@
-#include "runtime/ZipWriter.h"
+#include "gladllm/ZipWriter.h"
 
 #include <QBuffer>
 #include <QByteArray>
@@ -7,7 +7,7 @@
 
 #include <zlib.h>
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -272,4 +272,4 @@ bool ZipWriter::finish(QString *error)
     return true;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

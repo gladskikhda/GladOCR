@@ -1,9 +1,9 @@
-#include "runtime/StagedInstall.h"
+#include "gladllm/StagedInstall.h"
 
 #include <QDir>
 #include <QFileInfo>
 
-namespace gladocr {
+namespace gladllm {
 
 StagedInstall::StagedInstall(const QString &stagingPath, const QString &finalDir) : m_stagingPath(stagingPath), m_finalPath(finalDir)
 {
@@ -63,4 +63,4 @@ void StagedInstall::discard()
         dir.removeRecursively();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

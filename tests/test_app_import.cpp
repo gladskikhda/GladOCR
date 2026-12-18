@@ -47,13 +47,15 @@
 #include "config/RequestProfileStore.h"
 #include "core/ModelProfiles.h"
 #include "core/StatusMessage.h"
+#include "gladllm/ZipWriter.h"
 #include "parsers/BlockRender.h"
 #include "runtime/LaunchProfileStore.h"
-#include "runtime/ZipWriter.h"
 #include "testsettings.h"
 #include "textpage.h"
 
 using namespace gladocr;
+using gladllm::ConnectionMode;
+using gladllm::ZipWriter;
 
 namespace {
 constexpr int kImportTimeoutMs = 10000;

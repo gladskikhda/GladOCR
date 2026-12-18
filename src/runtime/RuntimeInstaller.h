@@ -10,9 +10,9 @@
 #include <QVariant>
 
 #include "config/RuntimePaths.h"
+#include "gladllm/InstallLockGuard.h"
 #include "runtime/InstalledBuildsModel.h"
 #include "runtime/InstalledState.h"
-#include "runtime/InstallLockGuard.h"
 #include "runtime/InstallTransaction.h"
 #include "runtime/ReleaseCatalog.h"
 
@@ -218,7 +218,7 @@ private:
 
     DownloadManager *m_downloads = nullptr;
     DownloadGroup *m_group = nullptr;
-    InstallLockGuard m_installLock;
+    gladllm::InstallLockGuard m_installLock;
 };
 
 }  // namespace gladocr

@@ -67,12 +67,10 @@ qt_add_library(gladocr_core STATIC
     core/ValueParsing.h
     core/ModelProfiles.h
     core/ModelProfiles.cpp
-    core/ByteSize.h
-    core/ByteSize.cpp
     core/BlockRemedyAction.h
 )
 target_include_directories(gladocr_core PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(gladocr_core PUBLIC Qt6::Core Qt6::Network)
+target_link_libraries(gladocr_core PUBLIC gladllm Qt6::Core Qt6::Network)
 
 # ---- gladocr_config ------------------------------------------------------------
 # Settings and profile persistence, deliberately below gladocr_runtime: the runtime
@@ -173,7 +171,6 @@ target_link_libraries(gladocr_parsers PUBLIC gladocr_core Qt6::Core)
 
 # ---- gladocr_runtime -----------------------------------------------------------
 qt_add_library(gladocr_runtime STATIC
-    runtime/ConnectionMode.h
     runtime/HttpClient.h
     runtime/HttpClient.cpp
     runtime/InstalledReconcile.h
@@ -186,18 +183,12 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ModelQuantModel.cpp
     runtime/InstalledFilesModel.h
     runtime/InstalledFilesModel.cpp
-    runtime/StagedInstall.h
-    runtime/StagedInstall.cpp
-    runtime/InstallLockGuard.h
-    runtime/InstallLockGuard.cpp
     runtime/ResolvedConnection.h
     runtime/RuntimeState.h
     runtime/ServerCapabilities.h
     runtime/ServerCapabilities.cpp
     runtime/ServerLaunchConfig.h
     runtime/ServerLaunchConfig.cpp
-        runtime/FileDigest.h
-        runtime/FileDigest.cpp
     runtime/RuntimeLocator.h
     runtime/RuntimeLocator.cpp
     runtime/LlamaServerProcess.h
@@ -226,10 +217,6 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ReleaseCatalog.cpp
     runtime/RuntimeInstaller.h
     runtime/RuntimeInstaller.cpp
-    runtime/ArchiveExtractor.h
-    runtime/ArchiveExtractor.cpp
-    runtime/ZipWriter.h
-    runtime/ZipWriter.cpp
     runtime/InstallTransaction.h
     runtime/InstallTransaction.cpp
     runtime/ModelPreset.h

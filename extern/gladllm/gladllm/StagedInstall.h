@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace gladocr {
+namespace gladllm {
 
 class StagedInstall
 {
@@ -31,4 +31,4 @@ private:
     bool m_committed = false;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

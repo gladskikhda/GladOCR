@@ -3,12 +3,12 @@
 #include <QtTest>
 
 #include "config/SettingsStore.h"
+#include "gladllm/StagedInstall.h"
 #include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelInstallTransaction.h"
 #include "runtime/ModelPreset.h"
-#include "runtime/StagedInstall.h"
 #include "testsettings.h"
 
 using namespace gladocr;

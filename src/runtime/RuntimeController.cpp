@@ -17,9 +17,9 @@
 #include "config/RuntimePaths.h"
 #include "config/SecretStore.h"
 #include "config/SettingsStore.h"
-#include "core/ByteSize.h"
 #include "core/LaunchProfile.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ByteSize.h"
 #include "runtime/HardwareInfo.h"
 #include "runtime/HttpClient.h"
 #include "runtime/InstalledState.h"
@@ -34,6 +34,9 @@
 #include "runtime/ServerLaunchConfig.h"
 #include "runtime/ServerOwner.h"
 #include "runtime/SingleInstanceGuard.h"
+
+using gladllm::ConnectionMode;
+using gladllm::formatBytes;
 
 namespace gladocr {
 

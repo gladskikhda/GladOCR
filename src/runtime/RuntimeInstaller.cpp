@@ -11,13 +11,16 @@
 #include <QtConcurrent>
 
 #include "config/SettingsStore.h"
-#include "runtime/ArchiveExtractor.h"
+#include "gladllm/ArchiveExtractor.h"
 #include "runtime/DownloadGroup.h"
 #include "runtime/DownloadManager.h"
 #include "runtime/DownloadTask.h"
 #include "runtime/InstallTransaction.h"
 #include "runtime/ReleaseCatalog.h"
 #include "runtime/RuntimeInstaller.h"
+
+using gladllm::ArchiveExtractor;
+using gladllm::ExtractResult;
 
 namespace gladocr {
 

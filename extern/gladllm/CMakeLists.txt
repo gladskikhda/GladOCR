@@ -1,0 +1,62 @@
+cmake_minimum_required(VERSION 3.21)
+
+# Configured on its own (cmake -S extern/gladllm) the module is the project and
+# sets up Qt, zlib, the warnings and the C++ standard itself; added by a host
+# (add_subdirectory) it inherits all of that and must not repeat it.
+# PROJECT_IS_TOP_LEVEL cannot tell the two apart: a directory that calls no
+# project() of its own inherits the host's value, which is true.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(GladLLM LANGUAGES CXX)
+
+    option(GLADLLM_BUILD_TESTS "Build the unit tests of gladllm" ON)
+
+    if(MSVC)
+        add_compile_options(/utf-8)
+        # /W4 is MSVC's -Wall -Wextra; these four fire on every Qt header.
+        add_compile_options(/W4 /wd4100 /wd4127 /wd4702 /wd4996)
+    else()
+        add_compile_options(-Wall -Wextra)
+    endif()
+
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_CXX_EXTENSIONS OFF)
+
+    # Set before qt_standard_project_setup, which would default it elsewhere on Windows.
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+    set(GLADLLM_QT_COMPONENTS Core Gui Network Concurrent)
+    if(GLADLLM_BUILD_TESTS)
+        list(APPEND GLADLLM_QT_COMPONENTS Test)
+    endif()
+    find_package(Qt6 6.10 REQUIRED COMPONENTS ${GLADLLM_QT_COMPONENTS})
+    find_package(ZLIB REQUIRED)
+    # After find_package(Qt6): it reads the Qt version the find has set.
+    qt_standard_project_setup(REQUIRES 6.10)
+endif()
+
+qt_add_library(gladllm STATIC
+    gladllm/ArchiveExtractor.h
+    gladllm/ArchiveExtractor.cpp
+    gladllm/ByteSize.h
+    gladllm/ByteSize.cpp
+    gladllm/ConnectionMode.h
+    gladllm/FileDigest.h
+    gladllm/FileDigest.cpp
+    gladllm/InstallLockGuard.h
+    gladllm/InstallLockGuard.cpp
+    gladllm/StagedInstall.h
+    gladllm/StagedInstall.cpp
+    gladllm/ZipWriter.h
+    gladllm/ZipWriter.cpp
+)
+
+target_include_directories(gladllm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(gladllm PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent ZLIB::ZLIB)
+
+if(GLADLLM_BUILD_TESTS)
+    if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+        enable_testing()
+    endif()
+    add_subdirectory(tests)
+endif()

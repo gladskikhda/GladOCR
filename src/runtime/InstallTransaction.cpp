@@ -8,14 +8,19 @@
 
 #include <algorithm>
 
-#include "runtime/ArchiveExtractor.h"
-#include "runtime/FileDigest.h"
+#include "gladllm/ArchiveExtractor.h"
+#include "gladllm/FileDigest.h"
 #include "runtime/InstallTransaction.h"
 
+#include "gladllm/StagedInstall.h"
 #include "runtime/ReleaseCatalog.h"
 #include "runtime/RuntimeLocator.h"
 #include "runtime/ServerCapabilities.h"
-#include "runtime/StagedInstall.h"
+
+using gladllm::ArchiveExtractor;
+using gladllm::ExtractResult;
+using gladllm::sha256File;
+using gladllm::StagedInstall;
 
 namespace gladocr {
 

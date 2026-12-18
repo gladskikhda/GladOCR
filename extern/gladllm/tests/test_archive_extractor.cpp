@@ -10,9 +10,9 @@
 
 #include <zlib.h>
 
-#include "runtime/ArchiveExtractor.h"
+#include "gladllm/ArchiveExtractor.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 // --- little-endian byte writer --------------------------------------------
 class ZWriter

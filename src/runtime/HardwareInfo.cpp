@@ -2,8 +2,10 @@
 
 #include <algorithm>
 
-#include "core/ByteSize.h"
+#include "gladllm/ByteSize.h"
 #include "runtime/ModelMemoryEstimator.h"
+
+using gladllm::formatBytes;
 
 namespace gladocr {
 namespace {

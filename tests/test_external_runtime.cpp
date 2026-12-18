@@ -13,12 +13,13 @@
 #include "core/LlamaClient.h"
 #include "core/RequestJournal.h"
 #include "core/RequestProfile.h"
+#include "gladllm/ConnectionMode.h"
 #include "models/FixModel.h"
-#include "runtime/ConnectionMode.h"
 #include "runtime/RuntimeLog.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::ConnectionMode;
 
 namespace {
 

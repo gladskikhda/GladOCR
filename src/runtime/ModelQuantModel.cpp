@@ -7,9 +7,9 @@
 #include <algorithm>
 
 #include "config/SettingsStore.h"
-#include "core/ByteSize.h"
 #include "core/LaunchProfile.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ByteSize.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelInstaller.h"
@@ -110,12 +110,12 @@ QVariantMap quantMap(const ModelQuantModel::Quant &q)
     QVariantMap item;
     item.insert(QStringLiteral("id"), q.id);
     item.insert(QStringLiteral("size"), QVariant::fromValue(q.size));
-    item.insert(QStringLiteral("sizeLabel"), ::gladocr::formatBytes(q.size));
+    item.insert(QStringLiteral("sizeLabel"), ::gladllm::formatBytes(q.size));
     item.insert(QStringLiteral("vramBytes"), QVariant::fromValue(q.vramBytes));
-    item.insert(QStringLiteral("vramLabel"), ::gladocr::formatBytes(q.vramBytes));
+    item.insert(QStringLiteral("vramLabel"), ::gladllm::formatBytes(q.vramBytes));
     item.insert(QStringLiteral("cpuOffload"), q.cpuOffload);
-    item.insert(QStringLiteral("ramLabel"), q.cpuOffload && q.ramBytes > 0 ? ::gladocr::formatBytes(::gladocr::ramFloorLabelBytes(q.ramBytes)) : QString());
-    item.insert(QStringLiteral("vramFloorLabel"), q.cpuOffload && q.vramFloorBytes > 0 ? ::gladocr::formatBytes(q.vramFloorBytes) : QString());
+    item.insert(QStringLiteral("ramLabel"), q.cpuOffload && q.ramBytes > 0 ? ::gladllm::formatBytes(::gladocr::ramFloorLabelBytes(q.ramBytes)) : QString());
+    item.insert(QStringLiteral("vramFloorLabel"), q.cpuOffload && q.vramFloorBytes > 0 ? ::gladllm::formatBytes(q.vramFloorBytes) : QString());
     item.insert(QStringLiteral("installed"), q.entryIndex >= 0);
     item.insert(QStringLiteral("active"), q.active);
     item.insert(QStringLiteral("downloadable"), q.presetIndex >= 0);

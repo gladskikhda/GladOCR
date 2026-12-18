@@ -1,9 +1,9 @@
-#include "runtime/FileDigest.h"
+#include "gladllm/FileDigest.h"
 
 #include <QCryptographicHash>
 #include <QFile>
 
-namespace gladocr {
+namespace gladllm {
 
 QByteArray sha256File(const QString &path, bool *ok)
 {
@@ -28,4 +28,4 @@ QByteArray sha256File(const QString &path, bool *ok)
     return hash.result().toHex();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

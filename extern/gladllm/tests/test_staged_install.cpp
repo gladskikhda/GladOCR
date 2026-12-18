@@ -4,9 +4,9 @@
 #include <QFile>
 #include <QTemporaryDir>
 
-#include "runtime/StagedInstall.h"
+#include "gladllm/StagedInstall.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 // The publish-by-rename rule both install transactions rely on (ADR 112).
 class TestStagedInstall : public QObject

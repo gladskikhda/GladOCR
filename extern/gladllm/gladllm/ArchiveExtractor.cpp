@@ -10,9 +10,9 @@
 
 #include <zlib.h>
 
-#include "runtime/ArchiveExtractor.h"
+#include "gladllm/ArchiveExtractor.h"
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -670,4 +670,4 @@ ExtractResult ArchiveExtractor::extractTarGz(const QString &tarGzPath, const QSt
     return result;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

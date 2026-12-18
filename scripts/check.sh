@@ -109,7 +109,7 @@ if [ "$DO_FORMAT" -eq 1 ]; then
     say "Checking formatting"
     if command -v clang-format >/dev/null 2>&1; then
         # shellcheck disable=SC2046
-        find "$ROOT/src" "$ROOT/tests" -name '*.cpp' -o -name '*.h' \
+        find "$ROOT/src" "$ROOT/tests" "$ROOT/extern" -name '*.cpp' -o -name '*.h' \
             | xargs clang-format --dry-run --Werror
         echo "clang-format: clean"
     else

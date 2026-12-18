@@ -1,0 +1,3 @@
+# GladLLM
+
+**GladLLM** is the shared runtime layer under an application that talks to a local LLM server — a static C++/Qt 6 library (`gladllm`, namespace `gladllm`) that is being extracted from [GladOCR](https://github.com/gladskikhda/GladOCR), where it lives at `extern/gladllm` and is included as `gladllm/…`. The extraction goes task by task; until it is finished this page says only what is already true: the module builds on its own (`cmake -S extern/gladllm -B build/gladllm`, tests included) and inside GladOCR, and it depends on Qt Core, Gui, Network and Concurrent and zlib — never on Qt Qml, Qt Quick or on its host. The full README — what the module contains, the seams a host fills, how a host wires it up — is written when the last task of the extraction lands.

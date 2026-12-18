@@ -1145,27 +1145,6 @@ target_link_libraries(test_release_catalog PRIVATE
 )
 add_test(NAME test_release_catalog COMMAND test_release_catalog)
 
-# ---- Stage D: archive extractor -----------------------------------------
-qt_add_executable(test_archive_extractor test_archive_extractor.cpp)
-
-# The test builds ZIP fixtures with crc32 and includes <zlib.h> directly;
-# gladocr_runtime links ZLIB PRIVATE, so its headers do not propagate here.
-target_link_libraries(test_archive_extractor PRIVATE
-    Qt6::Test
-    gladocr_runtime
-    ZLIB::ZLIB
-)
-add_test(NAME test_archive_extractor COMMAND test_archive_extractor)
-
-# ---- Publish-by-rename shared by both install transactions (ADR 112) -------
-qt_add_executable(test_staged_install test_staged_install.cpp)
-
-target_link_libraries(test_staged_install PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_staged_install COMMAND test_staged_install)
-
 # ---- Stage D: install transaction ----------------------------------------
 qt_add_executable(test_install_transaction test_install_transaction.cpp)
 

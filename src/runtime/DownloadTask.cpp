@@ -22,9 +22,11 @@
 #include <unistd.h>
 #endif
 
+#include "gladllm/FileDigest.h"
 #include "runtime/DownloadTask.h"
-#include "runtime/FileDigest.h"
 #include "runtime/HttpClient.h"
+
+using gladllm::sha256File;
 
 namespace gladocr {
 

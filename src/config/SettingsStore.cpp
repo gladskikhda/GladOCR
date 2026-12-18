@@ -9,6 +9,8 @@
 #include <QMetaProperty>
 #include <QUrl>
 
+using gladllm::ConnectionMode;
+
 namespace gladocr {
 
 namespace {

@@ -8,13 +8,14 @@
 
 #include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
+#include "gladllm/InstallLockGuard.h"
 #include "runtime/InstalledBuildsModel.h"
 #include "runtime/InstalledState.h"
-#include "runtime/InstallLockGuard.h"
 #include "runtime/RuntimeInstaller.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::InstallLockGuard;
 
 // §H.6 — separate install lock, plus the installed-builds scan/activation
 // (settings-reset recovery: previously downloaded llama.cpp builds can be

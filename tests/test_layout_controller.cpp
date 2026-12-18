@@ -12,6 +12,7 @@
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::ConnectionMode;
 
 // The markup pass: the page goes out when its picture is there. The pass must
 // not wait for the scope and must not send a page whose picture never came.

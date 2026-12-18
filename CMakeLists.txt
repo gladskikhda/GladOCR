@@ -117,6 +117,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(GLADOCR_BUILD_TESTS "Build unit tests" ON)
 
+# The shared runtime module (extern/gladllm) builds its tests with ours.
+set(GLADLLM_BUILD_TESTS "${GLADOCR_BUILD_TESTS}")
+
 # --- Dependencies ------------------------------------------------------------
 
 # Qt6 modules used across the project.
@@ -444,10 +447,17 @@ endif()
 
 # --- Subdirectories ----------------------------------------------------------
 
+# gladllm before src/: the layer targets link it, and its tests register with
+# ctest, so testing has to be enabled before it is added.
+if(GLADOCR_BUILD_TESTS)
+    enable_testing()
+endif()
+
+add_subdirectory(extern/gladllm)
+
 add_subdirectory(src)
 
 if(GLADOCR_BUILD_TESTS)
-    enable_testing()
     add_subdirectory(tests)
 endif()
 

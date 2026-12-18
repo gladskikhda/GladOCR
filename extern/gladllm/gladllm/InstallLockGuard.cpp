@@ -1,8 +1,8 @@
-#include "runtime/InstallLockGuard.h"
+#include "gladllm/InstallLockGuard.h"
 
 #include <QLockFile>
 
-namespace gladocr {
+namespace gladllm {
 
 InstallLockGuard::~InstallLockGuard()
 {
@@ -41,4 +41,4 @@ void InstallLockGuard::release()
     m_lockedFile.clear();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

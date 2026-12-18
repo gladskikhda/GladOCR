@@ -2,11 +2,13 @@
 
 #include <QFileInfo>
 
-#include "core/ByteSize.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ByteSize.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelQuantModel.h"
+
+using gladllm::formatBytes;
 
 namespace gladocr {
 

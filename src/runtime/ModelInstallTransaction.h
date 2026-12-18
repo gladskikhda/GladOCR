@@ -7,11 +7,11 @@
 
 #include <memory>
 
-#include "runtime/InstallLockGuard.h"
+#include "gladllm/InstallLockGuard.h"
+#include "gladllm/StagedInstall.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelPreset.h"
 #include "runtime/ModelRegistry.h"
-#include "runtime/StagedInstall.h"
 
 class QJsonObject;
 
@@ -21,7 +21,6 @@ class InstalledState;
 
 class DownloadGroup;
 class DownloadManager;
-class InstallLockGuard;
 class SettingsStore;
 
 class ModelInstallTransaction : public QObject
@@ -109,8 +108,8 @@ private:
 
     InstallPlan m_pending;
     QString m_installDir;
-    std::unique_ptr<StagedInstall> m_staging;
-    std::unique_ptr<InstallLockGuard> m_lock;
+    std::unique_ptr<gladllm::StagedInstall> m_staging;
+    std::unique_ptr<gladllm::InstallLockGuard> m_lock;
     QString m_pendingRole = QStringLiteral("blockRecognition");  // install auto-activates this task
     int m_prepareGeneration = 0;
     QList<ModelEntry> m_installed;

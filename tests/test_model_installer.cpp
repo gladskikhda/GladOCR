@@ -7,7 +7,7 @@
 #include <memory>
 
 #include "config/SettingsStore.h"
-#include "core/ByteSize.h"
+#include "gladllm/ByteSize.h"
 #include "runtime/InstalledFilesModel.h"
 #include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
@@ -18,6 +18,7 @@
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::formatBytes;
 
 namespace {
 

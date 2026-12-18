@@ -14,7 +14,7 @@
 
 #include "config/RuntimePaths.h"
 #include "core/ConnectionRole.h"
-#include "runtime/ConnectionMode.h"
+#include "gladllm/ConnectionMode.h"
 #include "runtime/ResolvedConnection.h"
 #include "runtime/RuntimeLocator.h"
 #include "runtime/ServerLaunchConfig.h"
@@ -125,9 +125,9 @@ public:
 
     void retranslate();
 
-    static ConnectionMode modeFromSettings(const SettingsStore &settings);
+    static gladllm::ConnectionMode modeFromSettings(const SettingsStore &settings);
     // The mode of one task: managed or external.
-    static ConnectionMode modeForRole(const SettingsStore &settings, ConnectionRole role);
+    static gladllm::ConnectionMode modeForRole(const SettingsStore &settings, ConnectionRole role);
 
 private:
     struct PendingResolve;
@@ -150,7 +150,7 @@ private slots:
 private:
     QString roleModelPath(ConnectionRole role) const;
     QString roleMmprojPath(ConnectionRole role) const;
-    ConnectionMode modeForRole(ConnectionRole role) const;
+    gladllm::ConnectionMode modeForRole(ConnectionRole role) const;
     bool managedModelPathValid() const;
     bool taskModelAvailable(ConnectionRole role) const;
     bool serverRunsRole(ConnectionRole role) const;
