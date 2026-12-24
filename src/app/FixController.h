@@ -27,7 +27,7 @@ class FixController : public ModelRequestController
     Q_OBJECT
 
 public:
-    explicit FixController(RequestProfileStore &requestProfiles, SettingsStore &settings, RuntimeController &runtime, QObject *parent = nullptr);
+    explicit FixController(RequestProfileStore &requestProfiles, SettingsStore &settings, gladllm::RuntimeController &runtime, QObject *parent = nullptr);
 
     void fixBlock(const QImage &image,
                   const QString &recognizedText,

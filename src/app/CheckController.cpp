@@ -4,6 +4,9 @@
 
 namespace gladocr {
 
+using gladllm::ResolvedConnection;
+using gladllm::RuntimeController;
+
 CheckController::CheckController(RequestProfileStore &requestProfiles, RuntimeController &runtime, QObject *parent)
     : ModelRequestController(runtime, "CheckController", parent), m_requestProfiles(requestProfiles), m_model(std::make_unique<BlockRecognitionModel>())
 {

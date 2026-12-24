@@ -7,7 +7,7 @@
 #include "app/DocumentModel.h"
 #include "app/PageListModel.h"
 #include "app/VerificationPromptStore.h"
-#include "runtime/RuntimeController.h"
+#include "gladllm/RuntimeController.h"
 
 namespace gladocr {
 
@@ -26,7 +26,7 @@ public:
         DocumentModel &document;
         PageListModel &pageModel;
         BlockWorkList &workList;
-        RuntimeController &runtime;
+        gladllm::RuntimeController &runtime;
         VerificationPromptStore &verification;
         // The live inputs: the page the user reads and what runs right now.
         std::function<int()> currentPage;

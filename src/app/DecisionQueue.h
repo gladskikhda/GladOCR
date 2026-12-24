@@ -9,9 +9,12 @@
 #include "app/DecisionController.h"
 #include "core/ModelProfiles.h"
 
+namespace gladllm {
+class RuntimeController;
+}  // namespace gladllm
+
 namespace gladocr {
 
-class RuntimeController;
 class SettingsStore;
 
 // The decision role's queue (docs/09): every task goes to the visual-diff
@@ -34,7 +37,7 @@ public:
         DocumentModel &document;
         BlockRunGate &gate;
         std::function<QImage(int pageIndex, int boxIndex)> cropProvider;
-        RuntimeController &runtime;
+        gladllm::RuntimeController &runtime;
         SettingsStore &settings;
         // The text of a block as the page shows it: a formula as display math,
         // a table as a grid. The visual-diff decision paints its candidate

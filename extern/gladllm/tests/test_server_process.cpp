@@ -4,17 +4,18 @@
 #include <QtTest>
 
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/LlamaServerProcess.h"
+#include "gladllm/RuntimeState.h"
 #include "gladllm/ServerOwner.h"
-#include "runtime/LlamaServerProcess.h"
-#include "runtime/RuntimeState.h"
 
-using namespace gladocr;
 using gladllm::LaunchProfile;
+using gladllm::LlamaServerProcess;
+using gladllm::RuntimeState;
 using gladllm::ServerOwner;
 using gladllm::ServerOwnerRecord;
 
-#ifndef GLADOCR_MOCK_SERVER
-#define GLADOCR_MOCK_SERVER "mock_llama_server"
+#ifndef GLADLLM_MOCK_SERVER
+#define GLADLLM_MOCK_SERVER "mock_llama_server"
 #endif
 
 class TestServerProcess : public QObject
@@ -44,7 +45,7 @@ private slots:
 static LlamaServerProcess *makeServer(const QStringList &extraArgs, int timeoutMs, bool autoRestart, QTemporaryDir &dir, QString &logFile, const QString &ownerJsonPath = QString())
 {
     LlamaServerProcess::Options opts;
-    opts.program = QString::fromUtf8(GLADOCR_MOCK_SERVER);
+    opts.program = QString::fromUtf8(GLADLLM_MOCK_SERVER);
     QStringList argv = {QStringLiteral("--hello"), QStringLiteral("5")};
     argv.append(extraArgs);
     opts.arguments = argv;

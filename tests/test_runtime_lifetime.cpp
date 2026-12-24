@@ -8,13 +8,17 @@
 #include "config/SettingsStore.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
-#include "runtime/RuntimeController.h"
+#include "gladllm/RuntimeController.h"
+#include "gladllm/TaskRegistry.h"
+#include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
 using gladllm::KnownModels;
 using gladllm::LaunchProfileStore;
+using gladllm::RuntimeController;
+using gladllm::TaskRegistry;
 
 namespace {
 
@@ -57,8 +61,10 @@ private slots:
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath("models"));
         RuntimeSettingsAdapter runtimeSettings(settings);
         KnownModels models;
+        TaskRegistry tasks;
+        registerTasks(tasks);
         LaunchProfileStore launchProfiles(runtimeSettings, models, writeEmptyLaunchCatalog(dir));
-        RuntimeController runtime(settings, launchProfiles);
+        RuntimeController runtime(runtimeSettings, launchProfiles, tasks, models);
 
         QQmlEngine engine;
         qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", &runtime);

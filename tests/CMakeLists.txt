@@ -1032,19 +1032,6 @@ qt_add_resources(decision_pair_dump "decision_pair_dump_preview_res"
 )
 gladocr_add_profile_resources(decision_pair_dump)
 
-# ---- Stage B: server process ----------------------------------------------
-qt_add_executable(test_server_process test_server_process.cpp)
-
-target_compile_definitions(test_server_process PRIVATE
-    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
-)
-
-target_link_libraries(test_server_process PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_server_process COMMAND test_server_process)
-
 # ---- Stage G-core: connection readiness ----------------------------------
 qt_add_executable(test_ensure_connection test_ensure_connection.cpp)
 
@@ -1247,6 +1234,14 @@ target_link_libraries(test_model_descriptors PRIVATE
 )
 gladocr_add_profile_resources(test_model_descriptors)
 add_test(NAME test_model_descriptors COMMAND test_model_descriptors)
+
+qt_add_executable(test_runtime_messages test_runtime_messages.cpp)
+
+target_link_libraries(test_runtime_messages PRIVATE
+    Qt6::Test
+    gladocr_runtime
+)
+add_test(NAME test_runtime_messages COMMAND test_runtime_messages)
 
 get_property(_gladocr_all_tests DIRECTORY PROPERTY TESTS)
 foreach(_gladocr_test IN LISTS _gladocr_all_tests)

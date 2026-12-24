@@ -13,12 +13,12 @@
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelRegistry.h"
+#include "gladllm/RuntimeController.h"
 #include "gladllm/TaskRegistry.h"
 #include "runtime/InstalledFilesModel.h"
 #include "runtime/ModelDescriptors.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelQuantModel.h"
-#include "runtime/RuntimeController.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
@@ -31,6 +31,7 @@ using gladllm::LaunchProfileStore;
 using gladllm::ModelEntry;
 using gladllm::ModelOrigin;
 using gladllm::ModelRegistry;
+using gladllm::RuntimeController;
 using gladllm::TaskRegistry;
 
 namespace {
@@ -105,7 +106,7 @@ private:
         s.runtimeSettings.reset(new RuntimeSettingsAdapter(s.settings));
         s.launchProfiles.reset(new LaunchProfileStore(*s.runtimeSettings, testModels(), presetsPath));
         s.installed.reset(new InstalledState(*s.runtimeSettings));
-        s.runtime.reset(new RuntimeController(s.settings, *s.launchProfiles, s.installed.data()));
+        s.runtime.reset(new RuntimeController(*s.runtimeSettings, *s.launchProfiles, testTasks(), testModels(), s.installed.data()));
     }
 
     static void pointAtTempDir(SettingsStore &settings, const QString &root)
@@ -348,7 +349,7 @@ private slots:
         }
         RuntimeSettingsAdapter runtimeSettings(settings);
         LaunchProfileStore launchProfiles(runtimeSettings, testModels(), presetsPath);
-        RuntimeController runtime(settings, launchProfiles);
+        RuntimeController runtime(runtimeSettings, launchProfiles, testTasks(), testModels());
         InstalledState installed(runtimeSettings);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         const int idx = registryIndexOfQuant(installer, q4.quantization);
@@ -414,7 +415,7 @@ private slots:
         }
         RuntimeSettingsAdapter runtimeSettings(settings);
         LaunchProfileStore launchProfiles(runtimeSettings, testModels(), presetsPath);
-        RuntimeController runtime(settings, launchProfiles);
+        RuntimeController runtime(runtimeSettings, launchProfiles, testTasks(), testModels());
         InstalledState installed(runtimeSettings);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
 
@@ -1003,7 +1004,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
-        RuntimeController runtime(settings, launchProfiles);
+        RuntimeController runtime(runtimeSettings, launchProfiles, testTasks(), testModels());
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
 
         auto *models = qobject_cast<ModelQuantModel *>(installer.allModels());
@@ -1138,7 +1139,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
-        RuntimeController runtime(settings, launchProfiles);
+        RuntimeController runtime(runtimeSettings, launchProfiles, testTasks(), testModels());
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         QVERIFY2(!installer.statusMessage().contains(QStringLiteral("no longer")), qPrintable(installer.statusMessage()));
 
@@ -1190,7 +1191,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
-        RuntimeController runtime(settings, launchProfiles);
+        RuntimeController runtime(runtimeSettings, launchProfiles, testTasks(), testModels());
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
 
         QVERIFY(installer.setActiveModel(0, QStringLiteral("fix")).isEmpty());
@@ -1245,7 +1246,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
-        RuntimeController runtime(settings, launchProfiles, &installed);
+        RuntimeController runtime(runtimeSettings, launchProfiles, testTasks(), testModels(), &installed);
 
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         QCOMPARE(settings.modelRecipeId(), QStringLiteral("glm-ocr"));
@@ -1285,7 +1286,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
-        RuntimeController runtime(settings, launchProfiles, &installed);
+        RuntimeController runtime(runtimeSettings, launchProfiles, testTasks(), testModels(), &installed);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         // The launch-path repair answers the block recognition task: the
         // recipe id follows the file.

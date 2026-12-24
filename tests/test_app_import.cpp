@@ -49,8 +49,11 @@
 #include "core/StatusMessage.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
+#include "gladllm/RuntimeController.h"
+#include "gladllm/TaskRegistry.h"
 #include "gladllm/ZipWriter.h"
 #include "parsers/BlockRender.h"
+#include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 #include "textpage.h"
@@ -59,6 +62,8 @@ using namespace gladocr;
 using gladllm::ConnectionMode;
 using gladllm::KnownModels;
 using gladllm::LaunchProfileStore;
+using gladllm::RuntimeController;
+using gladllm::TaskRegistry;
 using gladllm::ZipWriter;
 
 namespace {
@@ -643,6 +648,7 @@ private:
     std::unique_ptr<SettingsStore> m_settings;
     std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
     KnownModels m_models;
+    TaskRegistry m_tasks;
     std::unique_ptr<LaunchProfileStore> m_launchProfiles;
     std::unique_ptr<RequestProfileStore> m_checkRequestProfiles;
     std::unique_ptr<RequestProfileStore> m_layoutRequestProfiles;
@@ -674,12 +680,16 @@ private slots:
         m_settings->setModelName(QStringLiteral("import-guard-test"));
         m_settings->setBaseUrl(QUrl::fromLocalFile(m_dir.filePath(QStringLiteral("no-server"))).toString());
         m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+        m_tasks = TaskRegistry();
+        registerTasks(m_tasks);
         m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_runtimeSettings, m_models);
         m_checkRequestProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::BlockRecognition);
         m_layoutRequestProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::Layout);
         m_fixRequestProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::Fix);
         m_verification = std::make_unique<VerificationPromptStore>(*m_settings);
-        m_runtime = std::make_unique<RuntimeController>(*m_settings, *m_launchProfiles);
+        m_runtime = std::make_unique<RuntimeController>(*m_runtimeSettings, *m_launchProfiles, m_tasks, m_models);
+        m_runtime->setSecretProvider(secretProvider());
+        m_runtime->setTaskMessageHandler(taskMessage);
         m_problems = std::make_unique<ProblemLog>();
         m_controller = std::make_unique<AppController>(*m_settings, *m_runtime, *m_checkRequestProfiles, *m_layoutRequestProfiles, *m_fixRequestProfiles, *m_verification);
         m_controller->setProblemLog(m_problems.get());

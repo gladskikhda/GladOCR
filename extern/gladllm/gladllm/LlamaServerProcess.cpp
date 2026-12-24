@@ -19,12 +19,10 @@
 #include <windows.h>
 #endif
 
+#include "gladllm/LlamaServerProcess.h"
 #include "gladllm/ProcessGuard.h"
-#include "runtime/LlamaServerProcess.h"
 
-using gladllm::ProcessGuard;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 constexpr qint64 kLogRotateSizeBytes = 5 * 1024 * 1024;  // rotate at 5 MB
@@ -642,4 +640,4 @@ void LlamaServerProcess::markFailed(const QString &reason)
     appendLine(reason);    // ring + log + emit
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

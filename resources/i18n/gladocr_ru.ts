@@ -5364,16 +5364,6 @@
         <translation type="vanished">Файл модели не найден: %1 — выберите модель заново в Settings → Models</translation>
     </message>
     <message>
-        <location line="+234"/>
-        <source>Layout model is not selected — pick a model in Settings → Layout model</source>
-        <translation>Модель разметки не выбрана — выберите модель в Настройки → Модель разметки</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Layout model file not found: %1 — re-select the model in Settings → Layout model</source>
-        <translation>Файл модели разметки не найден: %1 — выберите модель заново в Настройки → Модель разметки</translation>
-    </message>
-    <message>
         <location line="+50"/>
         <source>%1 needs llama.cpp %2 or newer (this build is %3) — update the runtime in Settings → Runtime</source>
         <translation>%1 требует llama.cpp %2 или новее (эта сборка — %3) — обновите рантайм в Настройки → Рантайм</translation>
@@ -5389,18 +5379,8 @@
         <translation>Сервер остановлен</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Switching to the layout model…</source>
-        <translation>Переключение на модель разметки…</translation>
-    </message>
-    <message>
         <source>Switching to the raw OCR model…</source>
         <translation type="vanished">Переключение на модель raw OCR…</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Switching to the fix model…</source>
-        <translation>Переключение на модель исправления…</translation>
     </message>
     <message>
         <source>Raw OCR model is not selected — pick a model in Settings → Models</source>
@@ -5409,16 +5389,6 @@
     <message>
         <source>Raw OCR model file not found: %1 — re-select the model in Settings → Models</source>
         <translation type="vanished">Файл модели raw OCR не найден: %1 — выберите модель заново в Settings → Models</translation>
-    </message>
-    <message>
-        <location line="-340"/>
-        <source>Fix model is not selected — pick a model in Settings → Models</source>
-        <translation>Модель исправления не выбрана — выберите модель в Settings → Models</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Fix model file not found: %1 — re-select the model in Settings → Models</source>
-        <translation>Файл модели исправления не найден: %1 — выберите модель заново в Settings → Models</translation>
     </message>
     <message>
         <location line="+118"/>
@@ -5531,36 +5501,57 @@
         <translation>Остановлен</translation>
     </message>
     <message>
-        <location line="-457"/>
+        <source>Switching to the OCR model…</source>
+        <translation type="vanished">Переключение на OCR-модель…</translation>
+    </message>
+</context>
+<context>
+    <name>gladocr::RuntimeHost</name>
+    <message>
+        <source>Layout model is not selected — pick a model in Settings → Layout model</source>
+        <translation>Модель разметки не выбрана — выберите модель в Настройки → Модель разметки</translation>
+    </message>
+    <message>
+        <source>Layout model file not found: %1 — re-select the model in Settings → Layout model</source>
+        <translation>Файл модели разметки не найден: %1 — выберите модель заново в Настройки → Модель разметки</translation>
+    </message>
+    <message>
+        <source>Switching to the layout model…</source>
+        <translation>Переключение на модель разметки…</translation>
+    </message>
+    <message>
+        <source>Switching to the fix model…</source>
+        <translation>Переключение на модель исправления…</translation>
+    </message>
+    <message>
+        <source>Fix model is not selected — pick a model in Settings → Models</source>
+        <translation>Модель исправления не выбрана — выберите модель в Settings → Models</translation>
+    </message>
+    <message>
+        <source>Fix model file not found: %1 — re-select the model in Settings → Models</source>
+        <translation>Файл модели исправления не найден: %1 — выберите модель заново в Settings → Models</translation>
+    </message>
+    <message>
         <source>Switching to the block OCR model…</source>
         <translation>Переключение на модель OCR блока…</translation>
     </message>
     <message>
-        <location line="-3"/>
         <source>Switching to the decision model…</source>
         <translation>Переключение на модель decision…</translation>
     </message>
     <message>
-        <source>Switching to the OCR model…</source>
-        <translation type="vanished">Переключение на OCR-модель…</translation>
-    </message>
-    <message>
-        <location line="-324"/>
         <source>Block OCR model is not selected — pick a model in Settings → Block OCR model</source>
         <translation>Модель OCR блока не выбрана — выберите её в Settings → Модель OCR блока</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Block OCR model file not found: %1 — re-select the model in Settings → Block OCR model</source>
         <translation>Файл модели OCR блока не найден: %1 — выберите модель заново в Settings → Модель OCR блока</translation>
     </message>
     <message>
-        <location line="-42"/>
         <source>Decision model is not selected — pick a model in Settings → Decision model</source>
         <translation>Модель decision не выбрана — выберите её в Settings → Модель decision</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Decision model file not found: %1 — re-select the model in Settings → Decision model</source>
         <translation>Файл модели decision не найден: %1 — выберите модель заново в Settings → Модель decision</translation>
     </message>

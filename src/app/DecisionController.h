@@ -21,7 +21,7 @@ class DecisionController : public ModelRequestController
     Q_OBJECT
 
 public:
-    explicit DecisionController(RuntimeController &runtime, QObject *parent = nullptr);
+    explicit DecisionController(gladllm::RuntimeController &runtime, QObject *parent = nullptr);
 
     // The visual-diff decision (docs/17): the crop and the candidate rendered
     // back into an image travel together, the text rides as the bare state.

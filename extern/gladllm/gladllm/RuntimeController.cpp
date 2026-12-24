@@ -4,7 +4,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
-#include <QMetaMethod>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -12,52 +11,31 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <algorithm>
 #include <utility>
 
-#include "config/SecretStore.h"
-#include "config/SettingsStore.h"
-#include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
 #include "gladllm/HardwareInfo.h"
+#include "gladllm/HostInfo.h"
 #include "gladllm/HttpClient.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfile.h"
 #include "gladllm/LaunchProfileStore.h"
+#include "gladllm/LlamaServerProcess.h"
 #include "gladllm/ModelMemoryEstimator.h"
 #include "gladllm/ProcessGuard.h"
+#include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimeLocator.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/RuntimeSettings.h"
 #include "gladllm/ServerCapabilities.h"
 #include "gladllm/ServerLaunchConfig.h"
 #include "gladllm/ServerOwner.h"
 #include "gladllm/SingleInstanceGuard.h"
-#include "runtime/LlamaServerProcess.h"
-#include "runtime/ModelDescriptors.h"
-#include "runtime/RuntimeController.h"
-#include "runtime/RuntimeLog.h"
+#include "gladllm/TaskRegistry.h"
 
-using gladllm::ConnectionMode;
-using gladllm::formatBytes;
-using gladllm::HardwareInfo;
-using gladllm::HardwareReport;
-using gladllm::HttpClient;
-using gladllm::InstalledState;
-using gladllm::LaunchParameter;
-using gladllm::LaunchProfile;
-using gladllm::LaunchProfileStore;
-using gladllm::LaunchValueKind;
-using gladllm::ProbeResult;
-using gladllm::ProcessGuard;
-using gladllm::RuntimeLocator;
-using gladllm::RuntimePaths;
-using gladllm::ServerCapabilities;
-using gladllm::ServerLaunchConfig;
-using gladllm::ServerOwner;
-using gladllm::ServerOwnerRecord;
-using gladllm::SingleInstanceGuard;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 constexpr int kModelsRequestTimeoutMs = 10000;   // /v1/models query
@@ -113,8 +91,8 @@ QHash<QString, int> externalContextSizes(const QString &baseUrl, const QString &
     return sizes;
 }
 
-// What the worker reads for an external role: the key from the OS secret
-// store and the server's context windows for its models.
+// What the worker reads for an external task: the key from the secret
+// provider and the server's context windows for its models.
 struct ExternalRoleSecrets {
     QString apiKey;
     QHash<QString, int> contextSizes;  // model → window; empty when it was not fetched
@@ -122,63 +100,58 @@ struct ExternalRoleSecrets {
     // item belongs to another build of the app — is not the same as a store
     // that has no key at all, and the user has to be told which one it is.
     QString keyError;
-    SecretStore::Status keyStatus = SecretStore::Status::Ok;
+    SecretStatus keyStatus = SecretStatus::Ok;
 };
 
-void connectEveryChangeSignal(QObject *source, QObject *receiver, const char *slot)
+bool isSecretBlocked(SecretStatus status)
 {
-    const QString slotName = QString::fromLatin1(slot);
-    const QMetaObject *receiverMeta = receiver->metaObject();
-    QMetaMethod target;
-    for (int i = 0; i < receiverMeta->methodCount(); ++i) {
-        const QMetaMethod candidate = receiverMeta->method(i);
-        if (candidate.methodType() == QMetaMethod::Slot && slotName == QLatin1String(candidate.name())) {
-            target = candidate;
-            break;
-        }
-    }
-    if (!target.isValid()) {
-        qWarning("connectEveryChangeSignal: %s has no slot %s", qUtf8Printable(QString::fromLatin1(source->metaObject()->className())), slot);
-        return;
-    }
-
-    const QMetaObject *meta = source->metaObject();
-    for (int i = 0; i < meta->methodCount(); ++i) {
-        const QMetaMethod method = meta->method(i);
-        if (method.methodType() != QMetaMethod::Signal)
-            continue;
-        if (method.parameterCount() != 0)
-            continue;
-        if (!QLatin1String(method.name()).endsWith(QLatin1String("Changed")))
-            continue;
-        QObject::connect(source, method, receiver, target);
-    }
+    return status == SecretStatus::Refused || status == SecretStatus::Unavailable || status == SecretStatus::Failed;
 }
 }  // namespace
 
-RuntimeController::RuntimeController(SettingsStore &settings, LaunchProfileStore &launchProfiles, InstalledState *state, QObject *parent)
-    : QObject(parent), m_settings(settings), m_runtimeSettings(settings), m_installedState(state), m_launchProfiles(launchProfiles)
+RuntimeController::RuntimeController(RuntimeSettings &settings, LaunchProfileStore &launchProfiles, const TaskRegistry &tasks, const KnownModels &models, InstalledState *state, QObject *parent)
+    : QObject(parent), m_settings(settings), m_launchProfiles(launchProfiles), m_tasks(tasks), m_models(models), m_installedState(state), m_lastRuntimeRootDir(settings.runtimeRootDir()),
+      m_lastRuntimeModelsDir(settings.runtimeModelsDir()), m_resolveRole(tasks.defaultTask()), m_startedRole(tasks.defaultTask())
 {
     recomputeConfigValid();
     recomputeLaunchConfigDirty();
     recomputeTaskModels();
-    connectEveryChangeSignal(&m_settings, this, "recomputeConfigValid");
-    connectEveryChangeSignal(&m_settings, this, "recomputeLaunchConfigDirty");
-    connectEveryChangeSignal(&m_settings, this, "invalidateResolvedCache");
-    connectEveryChangeSignal(&m_settings, this, "recomputeTaskModels");
-    connect(&m_settings, &SettingsStore::runtimeRootDirChanged, this, &RuntimeController::scanForOrphanedServer);
-    connect(&m_settings, &SettingsStore::runtimeModelsDirChanged, this, &RuntimeController::scanForOrphanedServer);
+    connect(&m_settings, &RuntimeSettings::changed, this, &RuntimeController::recomputeConfigValid);
+    connect(&m_settings, &RuntimeSettings::changed, this, &RuntimeController::recomputeLaunchConfigDirty);
+    connect(&m_settings, &RuntimeSettings::changed, this, &RuntimeController::invalidateResolvedCache);
+    connect(&m_settings, &RuntimeSettings::changed, this, &RuntimeController::recomputeTaskModels);
+    connect(&m_settings, &RuntimeSettings::changed, this, [this]() {
+        const QString rootDir = m_settings.runtimeRootDir();
+        const QString modelsDir = m_settings.runtimeModelsDir();
+        if (rootDir != m_lastRuntimeRootDir || modelsDir != m_lastRuntimeModelsDir) {
+            m_lastRuntimeRootDir = rootDir;
+            m_lastRuntimeModelsDir = modelsDir;
+            scanForOrphanedServer();
+        }
+    });
     // A saved launch profile is a launch-setting change like any other.
     connect(&m_launchProfiles, &LaunchProfileStore::profileChanged, this, &RuntimeController::recomputeLaunchConfigDirty);
     scanForOrphanedServer();
+}
+
+void RuntimeController::setSecretProvider(const SecretProvider &provider)
+{
+    m_secretProvider = provider;
+    invalidateResolvedCache();
+}
+
+void RuntimeController::setTaskMessageHandler(const TaskMessageHandler &handler)
+{
+    m_taskMessageHandler = handler;
 }
 
 QString RuntimeController::orphanInfo() const
 {
     if (!m_orphan.isValid())
         return {};
-    return tr("A llama-server from a previous GladOCR run is still running "
-              "(pid %1, port %2).")
+    return tr("A llama-server from a previous %1 run is still running "
+              "(pid %2, port %3).")
+        .arg(applicationName())
         .arg(m_orphan.pid)
         .arg(m_orphan.port);
 }
@@ -225,8 +198,9 @@ void RuntimeController::setSingleInstanceHeld(bool held)
         return;
     m_lockedOut = held;
     if (held)
-        setStatusMessage(tr("Another GladOCR instance is already running; "
-                            "local server operations are disabled."));
+        setStatusMessage(tr("Another %1 instance is already running; "
+                            "local server operations are disabled.")
+                             .arg(applicationName()));
     emit lockedOutChanged();
 }
 
@@ -242,11 +216,6 @@ void RuntimeController::refreshSingleInstanceLock()
     QString error;
     const bool soleInstance = m_instanceGuard->tryAcquire(error);
     setSingleInstanceHeld(!soleInstance);
-}
-
-void RuntimeController::setLogTarget(RuntimeLog *log)
-{
-    m_logTarget = log;
 }
 
 void RuntimeController::setState(RuntimeState next)
@@ -313,7 +282,8 @@ void RuntimeController::recomputeConfigValid()
 
 void RuntimeController::recomputeLaunchConfigDirty()
 {
-    ServerLaunchConfig current = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, connectionRoleName(m_startedRole));
+    const QString role = m_startedRole.isEmpty() ? m_tasks.defaultTask() : m_startedRole;
+    ServerLaunchConfig current = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, role);
     current.program = m_settings.serverPath().trimmed();
     const bool dirty = m_hasStartedConfig && current != m_startedConfig;
     if (dirty == m_launchConfigDirty)
@@ -328,29 +298,29 @@ void RuntimeController::invalidateResolvedCache()
     m_externalContextSizes.clear();
 }
 
-ConnectionMode RuntimeController::modeFromSettings(const SettingsStore &settings)
+ConnectionMode RuntimeController::modeFromSettings(const RuntimeSettings &settings)
 {
-    return settings.mode();
+    return settings.managedTasks().isEmpty() ? ConnectionMode::External : ConnectionMode::Managed;
 }
 
-ConnectionMode RuntimeController::modeForRole(const SettingsStore &settings, ConnectionRole role)
+ConnectionMode RuntimeController::modeForRole(const RuntimeSettings &settings, const QString &task)
 {
-    return settings.isManagedRole(connectionRoleName(role)) ? ConnectionMode::Managed : ConnectionMode::External;
+    return settings.isManagedTask(task) ? ConnectionMode::Managed : ConnectionMode::External;
 }
 
-ConnectionMode RuntimeController::modeForRole(ConnectionRole role) const
+ConnectionMode RuntimeController::modeForRole(const QString &task) const
 {
-    return modeForRole(m_settings, role);
+    return modeForRole(m_settings, task);
 }
 
 bool RuntimeController::hasManagedTasks() const
 {
-    return !m_settings.managedRoles().isEmpty();
+    return !m_settings.managedTasks().isEmpty();
 }
 
 QString RuntimeController::firstManagedRole() const
 {
-    const QStringList roles = m_settings.managedRoles();
+    const QStringList roles = m_settings.managedTasks();
     return roles.isEmpty() ? QString() : roles.first();
 }
 
@@ -358,10 +328,9 @@ QString RuntimeController::selfTestRole() const
 {
     if (!hasManagedTasks())
         return QString();
-    // The self-test's own request is a recognition request, so the
-    // recognition task is the one to probe whenever it is managed.
-    if (modeForRole(ConnectionRole::BlockRecognition) == ConnectionMode::Managed)
-        return connectionRoleName(ConnectionRole::BlockRecognition);
+    const QString defaultTask = m_tasks.defaultTask();
+    if (!defaultTask.isEmpty() && modeForRole(defaultTask) == ConnectionMode::Managed)
+        return defaultTask;
     return firstManagedRole();
 }
 
@@ -371,10 +340,10 @@ QString RuntimeController::selfTestRole() const
 bool RuntimeController::managedModelPathValid() const
 {
     bool anyModel = false;
-    for (const ConnectionRole role : connectionRoles) {
-        if (modeForRole(role) != ConnectionMode::Managed)
+    for (const QString &task : m_tasks.taskIds()) {
+        if (modeForRole(task) != ConnectionMode::Managed)
             continue;
-        const QString model = m_settings.launchModelPathForRole(connectionRoleName(role)).trimmed();
+        const QString model = m_settings.modelPathForTask(task).trimmed();
         if (model.isEmpty())
             continue;
         if (!QFileInfo(model).isFile())
@@ -384,41 +353,60 @@ bool RuntimeController::managedModelPathValid() const
     return anyModel;
 }
 
-QString RuntimeController::roleModelPath(ConnectionRole role) const
+QString RuntimeController::roleModelPath(const QString &task) const
 {
-    return m_settings.launchModelPathForRole(connectionRoleName(role)).trimmed();
+    return m_settings.modelPathForTask(task).trimmed();
 }
 
-QString RuntimeController::roleMmprojPath(ConnectionRole role) const
+QString RuntimeController::roleMmprojPath(const QString &task) const
 {
-    return m_settings.launchMmprojPathForRole(connectionRoleName(role)).trimmed();
+    return m_settings.projectorPathForTask(task).trimmed();
 }
 
-bool RuntimeController::serverRunsRole(ConnectionRole role) const
+bool RuntimeController::serverRunsRole(const QString &task) const
 {
-    const QString want = roleModelPath(role);
+    const QString want = roleModelPath(task);
     if (want.isEmpty())
         return true;
-    if (m_startedConfig.modelPath.trimmed() != want || m_startedConfig.mmprojPath.trimmed() != roleMmprojPath(role))
+    if (m_startedConfig.modelPath.trimmed() != want || m_startedConfig.mmprojPath.trimmed() != roleMmprojPath(task))
         return false;
-    if (role == m_startedRole)
-        return true;  // the running server is this role's own; changed launch settings are the restart banner's business
+    if (task == m_startedRole)
+        return true;  // the running server is this task's own; changed launch settings are the restart banner's business
 
     // One model for both roles: the same weights are already loaded, and the
     // request parameters travel in the request body, so only the startup flags
     // can force a reload. Comparing them is what keeps the same model from being
-    // loaded again between recognition and verification — and what makes a role
-    // whose own layer differs (a wider context, a different KV type, a vision
-    // budget) get the server it asked for instead of the other role's.
+    // loaded again between tasks — and what makes a task whose own layer differs
+    // (a wider context, a different KV type, a vision budget) get the server it
+    // asked for instead of the other task's.
     // The alias is a label and stays out: the running one is what
     // buildManagedConnection() reports and the request names.
-    ServerLaunchConfig forRole = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, connectionRoleName(role));
+    ServerLaunchConfig forRole = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, task);
     forRole.program = m_startedConfig.program;
     forRole.modelAlias = m_startedConfig.modelAlias;
     return forRole == m_startedConfig;
 }
 
-QString RuntimeController::roleConfigError(ConnectionRole role, CheckFailure *failure) const
+QString RuntimeController::formatTaskMessage(TaskMessage kind, const QString &task, const QString &detail) const
+{
+    if (m_taskMessageHandler) {
+        const QString custom = m_taskMessageHandler(kind, task, detail);
+        if (!custom.isEmpty())
+            return custom;
+    }
+    const QString label = m_tasks.displayName(task).isEmpty() ? task : m_tasks.displayName(task);
+    switch (kind) {
+    case TaskMessage::ModelNotSelected:
+        return tr("%1 model is not selected").arg(label);
+    case TaskMessage::ModelFileNotFound:
+        return tr("%1 model file not found: %2").arg(label, detail);
+    case TaskMessage::SwitchingToModel:
+        return tr("Switching to the %1 model…").arg(label);
+    }
+    return QString();
+}
+
+QString RuntimeController::roleConfigError(const QString &task, CheckFailure *failure) const
 {
     const auto note = [failure](CheckFailure kind) {
         if (failure)
@@ -427,7 +415,7 @@ QString RuntimeController::roleConfigError(ConnectionRole role, CheckFailure *fa
 
     // An external task has no local server to look for: the check of the
     // server path below is the managed task's business alone.
-    if (modeForRole(role) != ConnectionMode::Managed)
+    if (modeForRole(task) != ConnectionMode::Managed)
         return QString();
 
     const QString program = m_settings.serverPath().trimmed();
@@ -440,69 +428,26 @@ QString RuntimeController::roleConfigError(ConnectionRole role, CheckFailure *fa
         return tr("File not found: %1").arg(program);
     }
 
-    const QString model = roleModelPath(role);
-    if (const QString buildError = modelBuildError(role); !buildError.isEmpty())
+    const QString model = roleModelPath(task);
+    if (const QString buildError = modelBuildError(task); !buildError.isEmpty())
         return buildError;
-    switch (role) {
-    case ConnectionRole::Decision:
-        if (model.isEmpty()) {
-            note(CheckFailure::ModelMissing);
-            return tr("Decision model is not selected — pick a model in Settings → Decision model");
-        }
-        if (!QFileInfo(model).isFile()) {
-            note(CheckFailure::ModelMissing);
-            return tr("Decision model file not found: %1 — re-select the model in "
-                      "Settings → Decision model")
-                .arg(model);
-        }
-        return QString();
-    case ConnectionRole::Layout:
-        if (model.isEmpty()) {
-            note(CheckFailure::ModelMissing);
-            return tr("Layout model is not selected — pick a model in Settings → Layout model");
-        }
-        if (!QFileInfo(model).isFile()) {
-            note(CheckFailure::ModelMissing);
-            return tr("Layout model file not found: %1 — re-select the model in "
-                      "Settings → Layout model")
-                .arg(model);
-        }
-        return QString();
-    case ConnectionRole::Fix:
-        if (model.isEmpty()) {
-            note(CheckFailure::ModelMissing);
-            return tr("Fix model is not selected — pick a model in Settings → Models");
-        }
-        if (!QFileInfo(model).isFile()) {
-            note(CheckFailure::ModelMissing);
-            return tr("Fix model file not found: %1 — re-select the model in "
-                      "Settings → Models")
-                .arg(model);
-        }
-        return QString();
-    case ConnectionRole::BlockRecognition:
-        break;
-    }
     if (model.isEmpty()) {
         note(CheckFailure::ModelMissing);
-        return tr("Block OCR model is not selected — pick a model in Settings → Block OCR model");
+        return formatTaskMessage(TaskMessage::ModelNotSelected, task);
     }
     if (!QFileInfo(model).isFile()) {
         note(CheckFailure::ModelMissing);
-        return tr("Block OCR model file not found: %1 — re-select the model in "
-                  "Settings → Block OCR model")
-            .arg(model);
+        return formatTaskMessage(TaskMessage::ModelFileNotFound, task, model);
     }
     return QString();
 }
 
-QString RuntimeController::modelBuildError(ConnectionRole role) const
+QString RuntimeController::modelBuildError(const QString &task) const
 {
-    const QString roleName = connectionRoleName(role);
-    const QString modelId = m_settings.requestProfileIdForRole(roleName);
-    const ModelProfiles::Role *modelRole = ModelProfiles::roleFor(modelId, roleName);
-    const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn(modelId);
-    const QString minBuild = profile ? profile->minBuild : QString();
+    const QString modelId = m_settings.modelIdForTask(task);
+    const ModelTaskBinding *binding = m_models.binding(modelId, task);
+    const ModelDescriptor *descriptor = m_models.find(modelId);
+    const QString minBuild = descriptor ? descriptor->minBuild : QString();
     if (minBuild.isEmpty())
         return QString();
 
@@ -513,138 +458,141 @@ QString RuntimeController::modelBuildError(ConnectionRole role) const
     if (ServerCapabilities::buildAtLeast(probe.capabilities.build, minBuild))
         return QString();
 
+    const QString label = (binding && !binding->alias.isEmpty()) ? binding->alias : modelId;
     return tr("%1 needs llama.cpp %2 or newer (this build is %3) — update the "
               "runtime in Settings → Runtime")
-        .arg(modelRole ? modelRole->alias : modelId, minBuild, probe.capabilities.build);
-}
-
-bool RuntimeController::canRecognize(bool documentLoaded) const
-{
-    if (!documentLoaded)
-        return false;
-    if (!hasManagedTasks())
-        return true;
-    if (m_state == RuntimeState::Ready)
-        return true;
-    return m_state == RuntimeState::Stopped && m_configValid && (m_settings.autoStart() || m_settings.startOnDemand());
+        .arg(label, minBuild, probe.capabilities.build);
 }
 
 bool RuntimeController::taskModelAvailable(const QString &task) const
 {
-    return taskModelAvailable(connectionRoleFromName(task));
-}
-
-bool RuntimeController::taskModelAvailable(ConnectionRole role) const
-{
-    if (modeForRole(role) == ConnectionMode::Managed)
-        return QFileInfo::exists(m_settings.launchModelPathForRole(connectionRoleName(role)));
-    return !m_settings.modelNameForRole(connectionRoleName(role)).trimmed().isEmpty();
+    const QString resolved = m_tasks.canonical(task);
+    if (resolved.isEmpty())
+        return false;
+    if (modeForRole(resolved) == ConnectionMode::Managed)
+        return QFileInfo::exists(m_settings.modelPathForTask(resolved));
+    return !m_settings.modelNameForTask(resolved).trimmed().isEmpty();
 }
 
 void RuntimeController::recomputeTaskModels()
 {
-    std::array<bool, connectionRoleCount> fresh = {};
-    for (const ConnectionRole role : connectionRoles)
-        fresh[static_cast<std::size_t>(role)] = taskModelAvailable(role);
+    QHash<QString, bool> fresh;
+    for (const QString &task : m_tasks.taskIds())
+        fresh.insert(task, taskModelAvailable(task));
     if (fresh == m_taskModels)
         return;
-    m_taskModels = fresh;
+    m_taskModels = std::move(fresh);
     emit taskModelsChanged();
 }
 
-ResolvedConnection RuntimeController::resolveExternal(ConnectionRole role) const
+ResolvedConnection RuntimeController::resolveExternal(const QString &task) const
 {
     ResolvedConnection conn;
-    const QString roleName = connectionRoleName(role);
-    conn.baseUrl = m_settings.effectiveBaseUrlForRole(roleName);
-    conn.modelId = m_settings.modelNameForRole(roleName);
+    conn.baseUrl = m_settings.baseUrlForTask(task);
+    conn.modelId = m_settings.modelNameForTask(task);
     conn.connectionTimeoutMs = m_settings.connectionTimeoutMs();
     conn.responseTimeoutMs = m_settings.responseTimeoutMs();
     return conn;
 }
 
-void RuntimeController::resolveExternalReady(QObject *context, ConnectionRole role, const std::function<void(const ResolvedConnection &)> &onResolved)
+void RuntimeController::resolveExternalReady(QObject *context, const QString &task, const std::function<void(const ResolvedConnection &)> &onResolved)
 {
-    const auto cached = m_resolvedCache.find(role);
-    if (cached != m_resolvedCache.end()) {
-        onResolved(cached->second);
+    const auto cached = m_resolvedCache.constFind(task);
+    if (cached != m_resolvedCache.constEnd()) {
+        onResolved(cached.value());
         return;
     }
 
     // The key lives in the OS secret store, and reading it can block: a
     // locked keychain asks the user. The read happens in a worker, the
     // answer comes back to the GUI thread.
-    ResolvedConnection conn = resolveExternal(role);
-    const QStringList secretIds = m_settings.secretIdsForRole(connectionRoleName(role));
+    ResolvedConnection conn = resolveExternal(task);
+    const SecretProvider provider = m_secretProvider;
     const bool sizesKnown = m_externalContextSizes.contains(conn.baseUrl);
     const QHash<QString, int> knownSizes = m_externalContextSizes.value(conn.baseUrl);
     QPointer<RuntimeController> self(this);
     QPointer<QObject> guard(context);
 
     auto *watcher = new QFutureWatcher<ExternalRoleSecrets>();
-    connect(watcher, &QFutureWatcher<ExternalRoleSecrets>::finished, watcher, [self, watcher, conn, onResolved, role, guard, context]() mutable {
+    connect(watcher, &QFutureWatcher<ExternalRoleSecrets>::finished, watcher, [self, watcher, conn, onResolved, task, guard, context]() mutable {
         watcher->deleteLater();
         if (self.isNull())
             return;
         const ExternalRoleSecrets secrets = watcher->result();
         conn.apiKey = secrets.apiKey;
         conn.contextSize = secrets.contextSizes.value(conn.modelId, 0);
-        if (conn.apiKey.isEmpty() && secrets.keyStatus == SecretStore::Status::Refused) {
+        if (conn.apiKey.isEmpty() && isSecretBlocked(secrets.keyStatus)) {
             // The key is in the store, and the store would not give it. The
             // request would go out without it and the server would answer
             // "API key required" — so the reason is named here instead.
             conn.error = tr("The API key is in the system secret store, but the store did not give it: %1").arg(secrets.keyError);
             conn.failure = CheckFailure::RequestRejected;
+        } else {
+            self->m_externalContextSizes.insert(conn.baseUrl, secrets.contextSizes);
         }
-        self->m_externalContextSizes.insert(conn.baseUrl, secrets.contextSizes);
         if (conn.error.isEmpty())
-            self->m_resolvedCache[role] = conn;
+            self->m_resolvedCache.insert(task, conn);
         if (context && guard.isNull())
             return;  // the caller is gone
         onResolved(conn);
     });
-    watcher->setFuture(QtConcurrent::run([secretIds, conn, sizesKnown, knownSizes]() {
+    watcher->setFuture(QtConcurrent::run([provider, task, conn, sizesKnown, knownSizes]() {
         ExternalRoleSecrets secrets;
-        SecretStore::readFirst(secretIds, &secrets.apiKey, &secrets.keyError);
-        secrets.keyStatus = SecretStore::lastStatus();
+        if (provider) {
+            const SecretValue secret = provider(SecretKind::EndpointKey, task);
+            secrets.apiKey = secret.value;
+            secrets.keyError = secret.error;
+            secrets.keyStatus = secret.status;
+        }
+        const bool keyBlocked = secrets.apiKey.isEmpty() && isSecretBlocked(secrets.keyStatus);
         // The window of every model comes with one request per server: the
-        // four tasks usually share the server, and the list is the same for all.
-        secrets.contextSizes = sizesKnown ? knownSizes : externalContextSizes(conn.baseUrl, secrets.apiKey);
+        // tasks usually share the server, and the list is the same for all.
+        secrets.contextSizes = (sizesKnown || keyBlocked) ? knownSizes : externalContextSizes(conn.baseUrl, secrets.apiKey);
         return secrets;
     }));
 }
 
 void RuntimeController::ensureConnectionReady(const std::function<void(const ResolvedConnection &)> &onResolved)
 {
-    ensureConnectionReady(nullptr, ConnectionRole::BlockRecognition, onResolved);
+    ensureConnectionReady(nullptr, m_tasks.defaultTask(), onResolved);
 }
 
 void RuntimeController::ensureConnectionReady(QObject *context, const std::function<void(const ResolvedConnection &)> &onResolved)
 {
-    ensureConnectionReady(context, ConnectionRole::BlockRecognition, onResolved);
+    ensureConnectionReady(context, m_tasks.defaultTask(), onResolved);
 }
 
-void RuntimeController::ensureConnectionReady(ConnectionRole role, const std::function<void(const ResolvedConnection &)> &onResolved)
+void RuntimeController::ensureConnectionReady(const QString &task, const std::function<void(const ResolvedConnection &)> &onResolved)
 {
-    ensureConnectionReady(nullptr, role, onResolved);
+    ensureConnectionReady(nullptr, task, onResolved);
 }
 
-void RuntimeController::ensureConnectionReady(QObject *context, ConnectionRole role, const std::function<void(const ResolvedConnection &)> &onResolved)
+void RuntimeController::ensureConnectionReady(QObject *context, const QString &task, const std::function<void(const ResolvedConnection &)> &onResolved)
 {
-    if (modeForRole(role) == ConnectionMode::External) {
-        resolveExternalReady(context, role, onResolved);
+    const QString resolvedTask = m_tasks.canonical(task);
+    if (resolvedTask.isEmpty()) {
+        ResolvedConnection fail;
+        fail.error = tr("Unknown task: %1").arg(task);
+        fail.failure = CheckFailure::Unknown;
+        if (!context || !QPointer<QObject>(context).isNull())
+            onResolved(fail);
         return;
     }
 
-    // Steady state: the server is Ready on this role and nothing that feeds
+    if (modeForRole(resolvedTask) == ConnectionMode::External) {
+        resolveExternalReady(context, resolvedTask, onResolved);
+        return;
+    }
+
+    // Steady state: the server is Ready on this task and nothing that feeds
     // the connection has changed since the last resolve. Answering the
-    // per-block verification calls from the cache keeps them off the
-    // /v1/models round-trip; every state transition or settings change
-    // clears it, and an in-flight resolve follows the queue below.
-    if (!m_resolveInProgress && !m_switching && m_state == RuntimeState::Ready && !m_lockedOut && serverRunsRole(role)) {
-        const auto cached = m_resolvedCache.find(role);
-        if (cached != m_resolvedCache.end()) {
-            onResolved(cached->second);
+    // per-block calls from the cache keeps them off the /v1/models round-trip;
+    // every state transition or settings change clears it, and an in-flight
+    // resolve follows the queue below.
+    if (!m_resolveInProgress && !m_switching && m_state == RuntimeState::Ready && !m_lockedOut && serverRunsRole(resolvedTask)) {
+        const auto cached = m_resolvedCache.constFind(resolvedTask);
+        if (cached != m_resolvedCache.constEnd()) {
+            onResolved(cached.value());
             return;
         }
     }
@@ -652,35 +600,35 @@ void RuntimeController::ensureConnectionReady(QObject *context, ConnectionRole r
     PendingResolve pending;
     pending.context = context;
     pending.guarded = context != nullptr;
-    pending.role = role;
+    pending.role = resolvedTask;
     pending.onResolved = onResolved;
 
     if (m_resolveInProgress) {
-        auto &queue = role == m_resolveRole ? m_resolveCallbacks : m_deferredResolves;
+        auto &queue = resolvedTask == m_resolveRole ? m_resolveCallbacks : m_deferredResolves;
         queue.push_back(std::move(pending));
         return;
     }
 
     m_resolveCallbacks.push_back(std::move(pending));
-    startResolveForRole(role);
+    startResolveForRole(resolvedTask);
 }
 
-void RuntimeController::startResolveForRole(ConnectionRole role)
+void RuntimeController::startResolveForRole(const QString &task)
 {
     m_resolveInProgress = true;
-    m_resolveRole = role;
+    m_resolveRole = task;
 
     if (m_lockedOut) {
-        failResolve(tr("Another GladOCR instance is already running"), CheckFailure::InstanceRunning);
+        failResolve(tr("Another %1 instance is already running").arg(applicationName()), CheckFailure::InstanceRunning);
         return;
     }
 
     const bool serverLive = m_state == RuntimeState::Ready || m_state == RuntimeState::Starting;
-    const bool switchNeeded = serverLive && !serverRunsRole(role);
+    const bool switchNeeded = serverLive && !serverRunsRole(task);
 
     if (!serverLive || switchNeeded) {
         CheckFailure configFailure = CheckFailure::Unknown;
-        const QString roleError = roleConfigError(role, &configFailure);
+        const QString roleError = roleConfigError(task, &configFailure);
         if (!roleError.isEmpty()) {
             failResolve(roleError, configFailure);
             return;
@@ -747,7 +695,7 @@ void RuntimeController::completeResolve(ResolvedConnection conn)
         return;
     m_resolveInProgress = false;
     if (conn.error.isEmpty() && !conn.baseUrl.isEmpty())
-        m_resolvedCache[m_resolveRole] = conn;
+        m_resolvedCache.insert(m_resolveRole, conn);
     const auto callbacks = std::move(m_resolveCallbacks);
     m_resolveCallbacks.clear();
     deliverCallbacks(callbacks, conn);
@@ -755,7 +703,7 @@ void RuntimeController::completeResolve(ResolvedConnection conn)
     if (m_resolveInProgress || m_deferredResolves.empty())
         return;
 
-    const ConnectionRole nextRole = m_deferredResolves.front().role;
+    const QString nextRole = m_deferredResolves.front().role;
     for (const auto &cb : std::as_const(m_deferredResolves)) {
         if (cb.role == nextRole)
             m_resolveCallbacks.push_back(cb);
@@ -809,10 +757,7 @@ void RuntimeController::beginRoleSwitch()
     m_switching = true;
     setBusyState(AppBusyState::StartingRuntime);
     setLoadProgressPercent(-1);
-    setStatusMessage(m_resolveRole == ConnectionRole::Decision ? tr("Switching to the decision model…")
-                     : m_resolveRole == ConnectionRole::Layout ? tr("Switching to the layout model…")
-                     : m_resolveRole == ConnectionRole::Fix    ? tr("Switching to the fix model…")
-                                                               : tr("Switching to the block OCR model…"));
+    setStatusMessage(formatTaskMessage(TaskMessage::SwitchingToModel, m_resolveRole));
     if (!m_server) {
         m_switching = false;
         beginManagedResolve();
@@ -842,10 +787,10 @@ ResolvedConnection RuntimeController::buildManagedConnection() const
     }
     if (!m_startedConfig.modelAlias.isEmpty())
         conn.modelId = m_startedConfig.modelAlias;
-    else if (const ModelProfiles::Role *role = ModelProfiles::roleFor(m_settings.requestProfileIdForRole(connectionRoleName(m_startedRole)), connectionRoleName(m_startedRole)))
-        conn.modelId = role->alias;
+    else if (const ModelTaskBinding *binding = m_models.binding(m_settings.modelIdForTask(m_startedRole), m_startedRole))
+        conn.modelId = binding->alias;
     if (conn.modelId.isEmpty())
-        conn.modelId = QStringLiteral("gladocr-local");
+        conn.modelId = managedAlias();
     conn.connectionTimeoutMs = m_settings.connectionTimeoutMs();
     conn.responseTimeoutMs = m_settings.responseTimeoutMs();
     return conn;
@@ -974,10 +919,10 @@ QString RuntimeController::startServer()
     const QString role = firstManagedRole();
     if (role.isEmpty())
         return tr("No task uses the managed runtime");
-    return startServer(connectionRoleFromName(role));
+    return startServer(role);
 }
 
-QString RuntimeController::startServer(ConnectionRole role)
+QString RuntimeController::startServer(const QString &task)
 {
     auto refuse = [this](const QString &message, CheckFailure failure) {
         setStatusMessage(message);
@@ -1006,9 +951,9 @@ QString RuntimeController::startServer(ConnectionRole role)
                           .arg(launchHost),
                       CheckFailure::Unknown);
 
-    if (modeForRole(role) == ConnectionMode::Managed) {
+    if (modeForRole(task) == ConnectionMode::Managed) {
         CheckFailure configFailure = CheckFailure::Unknown;
-        const QString roleError = roleConfigError(role, &configFailure);
+        const QString roleError = roleConfigError(task, &configFailure);
         if (!roleError.isEmpty()) {
             setStatusMessage(roleError);
             m_startFailure = configFailure;
@@ -1023,18 +968,18 @@ QString RuntimeController::startServer(ConnectionRole role)
     setStatusMessage(tr("Probing %1…").arg(fi.fileName()));
 
     auto *watcher = new QFutureWatcher<ProbeResult>(this);
-    connect(watcher, &QFutureWatcher<ProbeResult>::finished, this, [this, watcher, role, program, generation]() {
+    connect(watcher, &QFutureWatcher<ProbeResult>::finished, this, [this, watcher, task, program, generation]() {
         const ProbeResult probe = watcher->result();
         watcher->deleteLater();
         if (generation != m_startGeneration)
             return;  // cancelled or superseded by a newer start
-        finishStartServer(role, program, probe);
+        finishStartServer(task, program, probe);
     });
     watcher->setFuture(QtConcurrent::run([program, cacheDir]() { return RuntimeLocator::probeCached(program, cacheDir, kProbeTimeoutMs); }));
     return QString();
 }
 
-void RuntimeController::finishStartServer(ConnectionRole role, const QString &program, const ProbeResult &probe)
+void RuntimeController::finishStartServer(const QString &task, const QString &program, const ProbeResult &probe)
 {
     if (!probe.ok) {
         setStatusMessage(probe.error);
@@ -1049,7 +994,7 @@ void RuntimeController::finishStartServer(ConnectionRole role, const QString &pr
     RuntimePaths paths = m_installedState ? m_installedState->paths() : currentPaths();
     paths.ensureDirectories();
 
-    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, connectionRoleName(role));
+    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, task);
     cfg.program = program;
     QStringList args = cfg.toArguments(probe.capabilities);
 
@@ -1073,12 +1018,10 @@ void RuntimeController::finishStartServer(ConnectionRole role, const QString &pr
         });
         connect(m_server, &LlamaServerProcess::statusMessageChanged, this, [this]() { setStatusMessage(m_server->statusMessage()); });
         connect(m_server, &LlamaServerProcess::loadProgressChanged, this, [this]() { setLoadProgressPercent(m_server->loadProgressPercent()); });
+        emit serverChanged();
     } else {
         m_server->setOptions(opts);
     }
-
-    if (m_logTarget)
-        m_logTarget->setServer(m_server);
 
     setBusyState(AppBusyState::StartingRuntime);
     setLoadProgressPercent(-1);
@@ -1102,7 +1045,7 @@ void RuntimeController::finishStartServer(ConnectionRole role, const QString &pr
     setState(RuntimeState::Starting);
     m_startedConfig = cfg;
     m_startedConfig.program = program;
-    m_startedRole = role;
+    m_startedRole = task;
     m_hasStartedConfig = true;
     recomputeLaunchConfigDirty();
     setStatusMessage(tr("Starting server…"));
@@ -1134,7 +1077,7 @@ void RuntimeController::restartServer()
     // here would silently move a decision server onto the OCR model.
     if (!m_hasStartedConfig && !hasManagedTasks())
         return;
-    const ConnectionRole role = m_hasStartedConfig ? m_startedRole : connectionRoleFromName(firstManagedRole());
+    const QString role = m_hasStartedConfig ? m_startedRole : firstManagedRole();
     if (m_server && m_server->state() != RuntimeState::Stopped) {
         setBusyState(AppBusyState::StoppingRuntime);
         setStatusMessage(tr("Stopping…"));
@@ -1166,7 +1109,7 @@ QString RuntimeController::launchCommandPreview()
     const RuntimePaths paths = m_installedState ? m_installedState->paths() : currentPaths();
     ProbeResult probe;
     RuntimeLocator::cachedProbe(program, paths.cacheDir(), probe);
-    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, firstManagedRole());
+    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, firstManagedRole());
     cfg.program = program;
     return cfg.toDisplayCommand(probe.ok ? probe.capabilities : ServerCapabilities{});
 }
@@ -1174,30 +1117,30 @@ QString RuntimeController::launchCommandPreview()
 QVariantMap RuntimeController::estimateModelMemory(const QString &modelPath, const QString &role)
 {
     QVariantMap out;
-    const QString modelId = m_settings.requestProfileIdForRole(role);
-    const LaunchProfile launch = m_launchProfiles.activeProfile(modelId, role);
-    const QString mmprojPath = m_settings.launchMmprojPathForRole(role).trimmed();
+    const QString resolved = m_tasks.canonical(role);
+    const QString task = role.isEmpty() ? m_tasks.defaultTask() : (resolved.isEmpty() ? role : resolved);
+    const QString modelId = m_settings.modelIdForTask(task);
+    const LaunchProfile launch = m_launchProfiles.activeProfile(modelId, task);
+    const QString mmprojPath = m_settings.projectorPathForTask(task).trimmed();
 
     // A model of the catalog carries the numbers measured against llama.cpp
     // (ADR 191); anything else is read from its own header.
-    gladllm::KnownModels knownModels;
-    knownModels.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
-    const gladllm::ModelDescriptor *descriptor = knownModels.find(modelId);
-    gladllm::ModelMemoryShape shape;
+    const ModelDescriptor *descriptor = m_models.find(modelId);
+    ModelMemoryShape shape;
     bool valid = false;
     QString error;
     if (descriptor && descriptor->memory.valid) {
-        shape = gladllm::shapeFromCard(descriptor->memory);
+        shape = shapeFromCard(descriptor->memory);
         valid = true;
     } else {
-        shape = gladllm::shapeFromFile(modelPath, &valid, &error);
+        shape = shapeFromFile(modelPath, &valid, &error);
     }
     shape.weightsBytes = QFileInfo(modelPath).size();
     shape.projectorBytes = mmprojPath.isEmpty() ? 0 : QFileInfo(mmprojPath).size();
 
-    const int visionTokens = descriptor ? knownModels.visionTokensFor(*descriptor, role) : 0;
-    const gladllm::ModelMemoryBudget budget = gladllm::budgetFromLaunch(launch, visionTokens);
-    const gladllm::ModelMemoryEstimate e = gladllm::estimateMemory(shape, budget);
+    const int visionTokens = descriptor ? m_models.visionTokensFor(*descriptor, task) : 0;
+    const ModelMemoryBudget budget = budgetFromLaunch(launch, visionTokens);
+    const ModelMemoryEstimate e = estimateMemory(shape, budget);
 
     out.insert(QStringLiteral("modelBytes"), e.modelBytes);
     out.insert(QStringLiteral("mmprojBytes"), e.mmprojBytes);
@@ -1236,11 +1179,11 @@ QVariantMap RuntimeController::estimateModelMemory(const QString &modelPath, con
     const bool cpuOffload = descriptor && descriptor->memory.valid && descriptor->memory.cpuOffload;
     out.insert(QStringLiteral("cpuOffload"), cpuOffload);
     const qint64 vramBudget = hardware.primaryGpuMemoryBytes() > 0 ? hardware.memoryBudgetBytes() : 0;
-    const gladllm::MemorySplit s = gladllm::splitForVramBudget(e, vramBudget);
+    const MemorySplit s = splitForVramBudget(e, vramBudget);
     out.insert(QStringLiteral("splitInVramLabel"), cpuOffload ? (s.weightsInVramBytes > 0 ? formatBytes(s.weightsInVramBytes) : QStringLiteral("0 B")) : QString());
     out.insert(QStringLiteral("splitInRamLabel"), cpuOffload ? formatBytes(s.weightsInRamBytes) : QString());
     out.insert(QStringLiteral("vramFloorLabel"), cpuOffload ? formatBytes(e.vramFloorBytes) : QString());
-    out.insert(QStringLiteral("requiredRamLabel"), cpuOffload ? formatBytes(gladllm::ramFloorLabelBytes(e.requiredRamBytes)) : QString());
+    out.insert(QStringLiteral("requiredRamLabel"), cpuOffload ? formatBytes(ramFloorLabelBytes(e.requiredRamBytes)) : QString());
     out.insert(QStringLiteral("ramLabel"), formatBytes(e.systemRamBytes));
     out.insert(QStringLiteral("overRamBudget"), cpuOffload && valid && e.systemRamBytes > 0 && e.requiredRamBytes > e.systemRamBytes);
     return out;
@@ -1287,4 +1230,4 @@ void RuntimeController::retranslate()
         m_server->retranslate();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

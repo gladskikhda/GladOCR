@@ -6,6 +6,9 @@
 
 namespace gladocr {
 
+using gladllm::ResolvedConnection;
+using gladllm::RuntimeController;
+
 namespace {
 
 // TeleOCR's and MinerU's layout passes are calibrated on square 1036x1036

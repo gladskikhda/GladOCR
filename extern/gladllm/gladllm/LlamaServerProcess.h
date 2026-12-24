@@ -9,12 +9,12 @@
 #include <QTextStream>
 #include <QTimer>
 
-#include "runtime/RuntimeState.h"
+#include "gladllm/RuntimeState.h"
 
 class QNetworkAccessManager;
 class QNetworkReply;
 
-namespace gladocr {
+namespace gladllm {
 
 class LlamaServerProcess : public QObject
 {
@@ -132,4 +132,4 @@ private:
     RuntimeState m_state = RuntimeState::Stopped;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

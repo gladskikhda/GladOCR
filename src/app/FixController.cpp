@@ -9,6 +9,8 @@
 
 using gladllm::LaunchParameter;
 using gladllm::LaunchValueKind;
+using gladllm::ResolvedConnection;
+using gladllm::RuntimeController;
 
 namespace gladocr {
 

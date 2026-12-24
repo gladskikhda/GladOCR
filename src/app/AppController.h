@@ -42,10 +42,10 @@
 #include "core/CheckResult.h"
 #include "core/OcrResult.h"
 #include "core/StatusMessage.h"
+#include "gladllm/RuntimeController.h"
 #include "models/OcrModel.h"
 #include "parsers/IOutputParser.h"
 #include "parsers/ParserOptions.h"
-#include "runtime/RuntimeController.h"
 
 namespace gladocr {
 
@@ -219,7 +219,7 @@ public:
     Q_ENUM(RerunMode)
 
     explicit AppController(SettingsStore &settings,
-                           RuntimeController &runtime,
+                           gladllm::RuntimeController &runtime,
                            RequestProfileStore &checkRequestProfiles,
                            RequestProfileStore &layoutRequestProfiles,
                            RequestProfileStore &fixRequestProfiles,
@@ -618,7 +618,7 @@ private:
 
 private:
     SettingsStore &m_settings;
-    RuntimeController &m_runtime;
+    gladllm::RuntimeController &m_runtime;
     VerificationPromptStore &m_verification;
     RequestProfileStore &m_checkRequestProfiles;
     RequestProfileStore &m_layoutRequestProfiles;

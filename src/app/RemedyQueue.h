@@ -6,9 +6,12 @@
 #include "app/FixController.h"
 #include "app/RemedyLegs.h"
 
+namespace gladllm {
+class RuntimeController;
+}  // namespace gladllm
+
 namespace gladocr {
 
-class RuntimeController;
 class SettingsStore;
 
 // The remedy queue (ADR 163, ADR 259): the fix and the read are the same
@@ -30,7 +33,7 @@ public:
         DocumentModel &document;
         BlockRunGate &gate;
         std::function<QImage(int pageIndex, int boxIndex)> cropProvider;
-        RuntimeController &runtime;
+        gladllm::RuntimeController &runtime;
         SettingsStore &settings;
         RequestProfileStore &fixRequestProfiles;
     };

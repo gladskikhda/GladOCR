@@ -44,6 +44,7 @@ qt_add_library(gladllm STATIC
     gladllm/ByteSize.h
     gladllm/ByteSize.cpp
     gladllm/ChatExchange.h
+    gladllm/CheckFailure.h
     gladllm/ConnectionConfig.h
     gladllm/ConnectionMode.h
     gladllm/ConnectionProbe.h
@@ -82,6 +83,8 @@ qt_add_library(gladllm STATIC
     gladllm/LaunchProfileStore.cpp
     gladllm/LlamaClient.h
     gladllm/LlamaClient.cpp
+    gladllm/LlamaServerProcess.h
+    gladllm/LlamaServerProcess.cpp
     gladllm/ModelCatalog.h
     gladllm/ModelCatalog.cpp
     gladllm/ModelDescriptor.h
@@ -104,6 +107,9 @@ qt_add_library(gladllm STATIC
     gladllm/ReleaseCatalog.cpp
     gladllm/RequestJournal.h
     gladllm/RequestJournal.cpp
+    gladllm/ResolvedConnection.h
+    gladllm/RuntimeController.h
+    gladllm/RuntimeController.cpp
     gladllm/RuntimeInstaller.h
     gladllm/RuntimeInstaller.cpp
     gladllm/RuntimeLocator.h
@@ -111,6 +117,7 @@ qt_add_library(gladllm STATIC
     gladllm/RuntimePaths.h
     gladllm/RuntimePaths.cpp
     gladllm/RuntimeSettings.h
+    gladllm/RuntimeState.h
     gladllm/SecretProvider.h
     gladllm/ServerCapabilities.h
     gladllm/ServerCapabilities.cpp

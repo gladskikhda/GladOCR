@@ -2,6 +2,9 @@
 
 namespace gladocr {
 
+using gladllm::ResolvedConnection;
+using gladllm::RuntimeController;
+
 DecisionController::DecisionController(RuntimeController &runtime, QObject *parent) : ModelRequestController(runtime, "DecisionController", parent), m_model(std::make_unique<DecisionModel>())
 {
     connect(&m_watcher, &QFutureWatcher<DecisionResult>::finished, this, [this]() {

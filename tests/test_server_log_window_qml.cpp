@@ -16,12 +16,13 @@
 #include <QtTest>
 
 #include "config/SettingsStore.h"
+#include "gladllm/LlamaServerProcess.h"
 #include "gladllm/RequestJournal.h"
-#include "runtime/LlamaServerProcess.h"
 #include "runtime/RuntimeLog.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::LlamaServerProcess;
 using gladllm::RequestJournal;
 
 namespace {

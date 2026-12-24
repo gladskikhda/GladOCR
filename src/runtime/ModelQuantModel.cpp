@@ -13,9 +13,9 @@
 #include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelCatalog.h"
 #include "gladllm/ModelMemoryEstimator.h"
+#include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimeSettings.h"
 #include "runtime/ModelInstaller.h"
-#include "runtime/RuntimeController.h"
 
 using gladllm::budgetFromLaunch;
 using gladllm::estimateMemory;

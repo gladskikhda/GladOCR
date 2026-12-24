@@ -1,10 +1,10 @@
 #pragma once
 
-#include "runtime/RuntimeController.h"
+#include "gladllm/RuntimeController.h"
 
-namespace gladocr {
+namespace gladllm {
 
 using RuntimeState = RuntimeController::RuntimeState;
 using AppBusyState = RuntimeController::AppBusyState;
 
-}  // namespace gladocr
+}  // namespace gladllm

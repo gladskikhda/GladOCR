@@ -3,9 +3,11 @@
 #include "app/BlockQueue.h"
 #include "app/CheckController.h"
 
-namespace gladocr {
-
+namespace gladllm {
 class RuntimeController;
+}  // namespace gladllm
+
+namespace gladocr {
 
 // The block-recognition role's queue (ADR 146): every task re-transcribes its
 // block from the crop alone. The transcription wording lives entirely in the
@@ -21,7 +23,7 @@ public:
         DocumentModel &document;
         BlockRunGate &gate;
         std::function<QImage(int pageIndex, int boxIndex)> cropProvider;
-        RuntimeController &runtime;
+        gladllm::RuntimeController &runtime;
         RequestProfileStore &checkRequestProfiles;
     };
 

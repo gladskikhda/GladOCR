@@ -141,7 +141,6 @@ public:
     enum BusyState {
         Idle,
         StartingRuntime,
-        Recognizing,
         StoppingRuntime,
         Downloading,
         Installing,

@@ -9,18 +9,17 @@
 #include <algorithm>
 #include <functional>
 
-#include "runtime/RuntimeState.h"
-
 #include "core/ConnectionRole.h"
 #include "gladllm/HardwareInfo.h"
 #include "gladllm/InstalledReconcile.h"
 #include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelInstallTransaction.h"
 #include "gladllm/ModelPresetCatalog.h"
+#include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/RuntimeState.h"
 #include "runtime/InstalledFilesModel.h"
 #include "runtime/ModelInstaller.h"
-#include "runtime/RuntimeController.h"
 
 using gladllm::HardwareInfo;
 using gladllm::InstalledState;
@@ -34,8 +33,10 @@ using gladllm::ModelQuantization;
 using gladllm::ModelRegistry;
 using gladllm::ReconcileResult;
 using gladllm::ReconcileSelections;
+using gladllm::RuntimeController;
 using gladllm::RuntimePaths;
 using gladllm::RuntimeSettings;
+using gladllm::RuntimeState;
 using gladllm::SecretProvider;
 using gladllm::TaskRegistry;
 

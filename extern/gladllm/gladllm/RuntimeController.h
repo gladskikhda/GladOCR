@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <QHash>
 #include <QObject>
 #include <QPointer>
@@ -9,31 +8,36 @@
 #include <QVariant>
 
 #include <functional>
-#include <map>
 #include <vector>
 
-#include "core/ConnectionRole.h"
 #include "gladllm/ConnectionMode.h"
+#include "gladllm/ResolvedConnection.h"
 #include "gladllm/RuntimeLocator.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/SecretProvider.h"
 #include "gladllm/ServerLaunchConfig.h"
 #include "gladllm/ServerOwner.h"
-#include "runtime/ResolvedConnection.h"
-#include "runtime/RuntimeSettingsAdapter.h"
 
 class QNetworkAccessManager;
 class QNetworkReply;
 
 namespace gladllm {
+
 class InstalledState;
+class KnownModels;
 class LaunchProfileStore;
+class LlamaServerProcess;
+class RuntimeSettings;
 class SingleInstanceGuard;
-}  // namespace gladllm
+class TaskRegistry;
 
-namespace gladocr {
+enum class TaskMessage {
+    ModelNotSelected,
+    ModelFileNotFound,
+    SwitchingToModel,
+};
 
-class SettingsStore;
-class RuntimeLog;
+using TaskMessageHandler = std::function<QString(TaskMessage kind, const QString &task, const QString &detail)>;
 
 class RuntimeController : public QObject
 {
@@ -52,12 +56,12 @@ class RuntimeController : public QObject
     Q_PROPERTY(QString orphanInfo READ orphanInfo NOTIFY orphanChanged)
 
 public:
-    explicit RuntimeController(SettingsStore &settings, gladllm::LaunchProfileStore &launchProfiles, gladllm::InstalledState *state = nullptr, QObject *parent = nullptr);
+    explicit RuntimeController(
+        RuntimeSettings &settings, LaunchProfileStore &launchProfiles, const TaskRegistry &tasks, const KnownModels &models, InstalledState *state = nullptr, QObject *parent = nullptr);
 
     enum class AppBusyState {
         Idle,
         StartingRuntime,  // server is starting / loading the model
-        Recognizing,
         StoppingRuntime,
         Downloading,  // model or runtime download in progress
         Installing,   // archive extraction / verification
@@ -86,18 +90,18 @@ public:
     // The launch configuration the running server was started with — the
     // context window and the image's token floor among its parameters. Empty
     // when no managed server runs (an external server's window is the user's).
-    const gladllm::ServerLaunchConfig &startedConfig() const { return m_startedConfig; }
+    const ServerLaunchConfig &startedConfig() const { return m_startedConfig; }
+    LlamaServerProcess *server() const { return m_server; }
 
     bool orphanDetected() const { return m_orphan.isValid(); }
     QString orphanInfo() const;
     Q_INVOKABLE QString terminateOrphan();
 
-    Q_INVOKABLE QVariantMap estimateModelMemory(const QString &modelPath, const QString &role = QStringLiteral("blockRecognition"));
+    Q_INVOKABLE QVariantMap estimateModelMemory(const QString &modelPath, const QString &role = QString());
     // The launch profile the machine runs with, composed with the model's own
     // rows: the estimate reads the context, the ubatch and the cache types
     // from it.
-    gladllm::LaunchProfileStore &launchProfiles() { return m_launchProfiles; }
-    Q_INVOKABLE bool canRecognize(bool documentLoaded) const;
+    LaunchProfileStore &launchProfiles() { return m_launchProfiles; }
     // Whether the task's model is picked at all: managed — the model file
     // exists on disk, external — a model name is set (the rework plan's §7
     // availability). The verdicts ride taskModelsChanged; the actions bind
@@ -111,15 +115,16 @@ public:
     // local runtime instead of an external endpoint. Empty when no task is
     // managed.
     Q_INVOKABLE QString selfTestRole() const;
+    void setSecretProvider(const SecretProvider &provider);
+    void setTaskMessageHandler(const TaskMessageHandler &handler);
     void ensureConnectionReady(const std::function<void(const ResolvedConnection &)> &onResolved);
     void ensureConnectionReady(QObject *context, const std::function<void(const ResolvedConnection &)> &onResolved);
-    void ensureConnectionReady(ConnectionRole role, const std::function<void(const ResolvedConnection &)> &onResolved);
-    void ensureConnectionReady(QObject *context, ConnectionRole role, const std::function<void(const ResolvedConnection &)> &onResolved);
+    void ensureConnectionReady(const QString &task, const std::function<void(const ResolvedConnection &)> &onResolved);
+    void ensureConnectionReady(QObject *context, const QString &task, const std::function<void(const ResolvedConnection &)> &onResolved);
     void cancelPendingStart();
     void setSingleInstanceHeld(bool held);
-    void bindSingleInstanceGuard(gladllm::SingleInstanceGuard *guard);
+    void bindSingleInstanceGuard(SingleInstanceGuard *guard);
     Q_INVOKABLE void refreshSingleInstanceLock();
-    void setLogTarget(RuntimeLog *log);
     void scanForOrphanedServer();
     Q_INVOKABLE QString startServer();
     Q_INVOKABLE void stopServer();
@@ -129,9 +134,9 @@ public:
 
     void retranslate();
 
-    static gladllm::ConnectionMode modeFromSettings(const SettingsStore &settings);
+    static ConnectionMode modeFromSettings(const RuntimeSettings &settings);
     // The mode of one task: managed or external.
-    static gladllm::ConnectionMode modeForRole(const SettingsStore &settings, ConnectionRole role);
+    static ConnectionMode modeForRole(const RuntimeSettings &settings, const QString &task);
 
 private:
     struct PendingResolve;
@@ -139,7 +144,7 @@ private:
     int stateInt() const { return static_cast<int>(m_state); }
     int busyStateInt() const { return static_cast<int>(m_busyState); }
 
-    gladllm::RuntimePaths currentPaths() const;
+    RuntimePaths currentPaths() const;
     void setState(RuntimeState next);
     void setBusyState(AppBusyState next);
     void setStatusMessage(const QString &msg);
@@ -152,22 +157,22 @@ private slots:
     void invalidateResolvedCache();
 
 private:
-    QString roleModelPath(ConnectionRole role) const;
-    QString roleMmprojPath(ConnectionRole role) const;
-    gladllm::ConnectionMode modeForRole(ConnectionRole role) const;
+    QString roleModelPath(const QString &task) const;
+    QString roleMmprojPath(const QString &task) const;
+    ConnectionMode modeForRole(const QString &task) const;
     bool managedModelPathValid() const;
-    bool taskModelAvailable(ConnectionRole role) const;
-    bool serverRunsRole(ConnectionRole role) const;
-    QString roleConfigError(ConnectionRole role, CheckFailure *failure = nullptr) const;
-    QString modelBuildError(ConnectionRole role) const;
+    bool serverRunsRole(const QString &task) const;
+    QString formatTaskMessage(TaskMessage kind, const QString &task, const QString &detail = QString()) const;
+    QString roleConfigError(const QString &task, CheckFailure *failure = nullptr) const;
+    QString modelBuildError(const QString &task) const;
     void beginRoleSwitch();
 
-    ResolvedConnection resolveExternal(ConnectionRole role = ConnectionRole::BlockRecognition) const;
-    void resolveExternalReady(QObject *context, ConnectionRole role, const std::function<void(const ResolvedConnection &)> &onResolved);
+    ResolvedConnection resolveExternal(const QString &task) const;
+    void resolveExternalReady(QObject *context, const QString &task, const std::function<void(const ResolvedConnection &)> &onResolved);
     ResolvedConnection buildManagedConnection() const;
 
     void beginManagedResolve();
-    void startResolveForRole(ConnectionRole role);
+    void startResolveForRole(const QString &task);
     void completeResolve(ResolvedConnection conn);
     void failResolve(const QString &message, CheckFailure failure = CheckFailure::Unknown);
     void deliverCallbacks(const std::vector<PendingResolve> &callbacks, const ResolvedConnection &conn);
@@ -177,8 +182,8 @@ private:
     void fetchManagedModels();
     void onModelsReply(QNetworkReply *reply);
 
-    QString startServer(ConnectionRole role);
-    void finishStartServer(ConnectionRole role, const QString &program, const gladllm::ProbeResult &probe);
+    QString startServer(const QString &task);
+    void finishStartServer(const QString &task, const QString &program, const ProbeResult &probe);
     QString describeServerFailure() const;
     CheckFailure serverFailureKind() const;
     static QString translateServerLine(const QString &line);
@@ -194,29 +199,34 @@ signals:
     void lockedOutChanged();
     void orphanChanged();
     void taskModelsChanged();
+    void serverChanged();
 
 private:
-    class LlamaServerProcess *m_server = nullptr;
+    LlamaServerProcess *m_server = nullptr;
     QMetaObject::Connection m_restartConn;
-    RuntimeLog *m_logTarget = nullptr;
-    gladllm::SingleInstanceGuard *m_instanceGuard = nullptr;
-    SettingsStore &m_settings;
-    RuntimeSettingsAdapter m_runtimeSettings;
-    gladllm::InstalledState *m_installedState = nullptr;
-    gladllm::LaunchProfileStore &m_launchProfiles;
+    SingleInstanceGuard *m_instanceGuard = nullptr;
+    RuntimeSettings &m_settings;
+    LaunchProfileStore &m_launchProfiles;
+    const TaskRegistry &m_tasks;
+    const KnownModels &m_models;
+    InstalledState *m_installedState = nullptr;
+    SecretProvider m_secretProvider;
+    TaskMessageHandler m_taskMessageHandler;
+    QString m_lastRuntimeRootDir;
+    QString m_lastRuntimeModelsDir;
     struct PendingResolve {
         QPointer<QObject> context;
         bool guarded = false;
-        ConnectionRole role = ConnectionRole::BlockRecognition;
+        QString role;
         std::function<void(const ResolvedConnection &)> onResolved;
     };
     std::vector<PendingResolve> m_resolveCallbacks;
     std::vector<PendingResolve> m_deferredResolves;
-    ConnectionRole m_resolveRole = ConnectionRole::BlockRecognition;
+    QString m_resolveRole;
     // Per-role resolved connections of a Ready server that runs the role;
     // served without the /v1/models round-trip until a state transition or
     // any settings change clears them.
-    std::map<ConnectionRole, ResolvedConnection> m_resolvedCache;
+    QHash<QString, ResolvedConnection> m_resolvedCache;
     // The context window of the external server's models, keyed by the server:
     // the app needs it to keep a request inside the window (ADR 193), and the
     // server publishes it in /v1/models.
@@ -225,8 +235,8 @@ private:
     bool m_resolveInProgress = false;
     QNetworkAccessManager *m_modelsNet = nullptr;
     QString m_modelsBaseUrl;
-    gladllm::ServerLaunchConfig m_startedConfig;
-    ConnectionRole m_startedRole = ConnectionRole::BlockRecognition;
+    ServerLaunchConfig m_startedConfig;
+    QString m_startedRole;
     bool m_hasStartedConfig = false;
     RuntimeState m_state = RuntimeState::NotConfigured;
     AppBusyState m_busyState = AppBusyState::Idle;
@@ -237,10 +247,8 @@ private:
     bool m_modelPathValid = false;
     bool m_launchConfigDirty = false;
     bool m_lockedOut = false;
-    // The per-task availability, indexed by the role: the list of roles is
-    // the single source (ADR 215), so a new task needs no edit here.
-    std::array<bool, connectionRoleCount> m_taskModels = {};
-    gladllm::ServerOwnerRecord m_orphan;
+    QHash<QString, bool> m_taskModels;
+    ServerOwnerRecord m_orphan;
     QString m_orphanJsonPath;
     quint64 m_startGeneration = 0;
     // What the last refused start was about: the message explains it for the
@@ -248,4 +256,4 @@ private:
     CheckFailure m_startFailure = CheckFailure::Unknown;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -2,6 +2,9 @@
 
 namespace gladocr {
 
+using gladllm::ResolvedConnection;
+using gladllm::RuntimeController;
+
 ModelRequestController::ModelRequestController(RuntimeController &runtime, const char *trContext, QObject *parent) : QObject(parent), m_runtime(runtime), m_trContext(trContext) {}
 
 void ModelRequestController::stop()
@@ -19,7 +22,7 @@ void ModelRequestController::beginRequest(ConnectionRole role,
                                           const std::function<void(const StatusMessage &)> &fail)
 {
     m_stopRequested = false;
-    m_runtime.ensureConnectionReady(this, role, [this, stoppedWhileResolving, start, fail](const ResolvedConnection &conn) {
+    m_runtime.ensureConnectionReady(this, connectionRoleName(role), [this, stoppedWhileResolving, start, fail](const ResolvedConnection &conn) {
         if (!m_busy)
             return;  // stopped while resolving
         if (m_stopRequested) {

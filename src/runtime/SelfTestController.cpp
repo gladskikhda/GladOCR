@@ -5,12 +5,16 @@
 
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
-#include "core/ConnectionRole.h"
 #include "core/OcrResult.h"
 #include "gladllm/ConnectionConfig.h"
+#include "gladllm/RuntimeController.h"
 #include "models/OcrModel.h"
-#include "runtime/RuntimeController.h"
 #include "runtime/SelfTestController.h"
+
+using gladllm::CheckFailure;
+using gladllm::checkFailureKey;
+using gladllm::ResolvedConnection;
+using gladllm::RuntimeController;
 
 namespace gladocr {
 
@@ -33,7 +37,7 @@ QFuture<SelfTestResult> SelfTestController::runSelfTest()
         return promise->future();
     }
 
-    m_runtime.ensureConnectionReady(this, connectionRoleFromName(roleName), [this, promise](const ResolvedConnection &conn) {
+    m_runtime.ensureConnectionReady(this, roleName, [this, promise](const ResolvedConnection &conn) {
         if (conn.baseUrl.isEmpty()) {
             SelfTestResult r;
             r.error = conn.error.isEmpty() ? tr("Server not available") : conn.error;

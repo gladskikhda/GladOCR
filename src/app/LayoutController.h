@@ -27,7 +27,7 @@ class LayoutController : public ModelRequestController
     Q_OBJECT
 
 public:
-    explicit LayoutController(RequestProfileStore &requestProfiles, RuntimeController &runtime, QObject *parent = nullptr);
+    explicit LayoutController(RequestProfileStore &requestProfiles, gladllm::RuntimeController &runtime, QObject *parent = nullptr);
 
     // The pages of the scope. The picture of a page arrives separately: the
     // preparation of the pages runs ahead of the pass, and the page goes out

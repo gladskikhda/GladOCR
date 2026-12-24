@@ -20,13 +20,13 @@
 
 namespace gladllm {
 class ModelInstallTransaction;
+class RuntimeController;
 struct ReconcileResult;
 }  // namespace gladllm
 
 namespace gladocr {
 
 class InstalledFilesModel;
-class RuntimeController;
 
 class ModelInstaller : public QObject
 {
@@ -67,7 +67,7 @@ public:
     Q_ENUM(State)
 
     explicit ModelInstaller(gladllm::RuntimeSettings &settings,
-                            RuntimeController &runtime,
+                            gladllm::RuntimeController &runtime,
                             gladllm::InstalledState &state,
                             const gladllm::TaskRegistry &tasks,
                             const gladllm::KnownModels &models,
@@ -95,7 +95,7 @@ public:
     const QList<gladllm::ModelPreset> &presetsForRole(const QString &task) const;
     const QList<gladllm::ModelEntry> &installedEntries() const { return m_installed; }
     const gladllm::KnownModels &models() const { return m_models; }
-    RuntimeController &runtime() { return m_runtime; }
+    gladllm::RuntimeController &runtime() { return m_runtime; }
 
     // A task that runs externally has its model on the other server: the
     // local file is not its. The draft of the window wins over the saved
@@ -189,7 +189,7 @@ private:
     gladllm::InstalledState &m_installState;
     const gladllm::TaskRegistry &m_tasks;
     const gladllm::KnownModels &m_models;
-    RuntimeController &m_runtime;
+    gladllm::RuntimeController &m_runtime;
     gladllm::ModelInstallTransaction *m_transaction = nullptr;
 
     State m_state = State::Idle;

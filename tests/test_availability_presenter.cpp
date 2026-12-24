@@ -12,13 +12,17 @@
 #include "config/SettingsStore.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
-#include "runtime/RuntimeController.h"
+#include "gladllm/RuntimeController.h"
+#include "gladllm/TaskRegistry.h"
+#include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
 using gladllm::KnownModels;
 using gladllm::LaunchProfileStore;
+using gladllm::RuntimeController;
+using gladllm::TaskRegistry;
 
 namespace {
 
@@ -41,9 +45,10 @@ public:
         m_settings->setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         m_settings->setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
         m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+        registerTasks(m_tasks);
         m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_runtimeSettings, m_models);
         m_checkProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::BlockRecognition);
-        m_runtime = std::make_unique<RuntimeController>(*m_settings, *m_launchProfiles);
+        m_runtime = std::make_unique<RuntimeController>(*m_runtimeSettings, *m_launchProfiles, m_tasks, m_models);
         m_verification = std::make_unique<VerificationPromptStore>(*m_settings);
         m_document = std::make_unique<DocumentModel>();
         m_pageModel = std::make_unique<PageListModel>();
@@ -71,6 +76,7 @@ private:
     std::unique_ptr<SettingsStore> m_settings;
     std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
     KnownModels m_models;
+    TaskRegistry m_tasks;
     std::unique_ptr<LaunchProfileStore> m_launchProfiles;
     std::unique_ptr<RequestProfileStore> m_checkProfiles;
     std::unique_ptr<RuntimeController> m_runtime;

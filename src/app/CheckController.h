@@ -19,7 +19,7 @@ class CheckController : public ModelRequestController
     Q_OBJECT
 
 public:
-    explicit CheckController(RequestProfileStore &requestProfiles, RuntimeController &runtime, QObject *parent = nullptr);
+    explicit CheckController(RequestProfileStore &requestProfiles, gladllm::RuntimeController &runtime, QObject *parent = nullptr);
 
     void checkBlock(const QImage &image, const QString &systemPrompt, const QString &typePrompt);
 

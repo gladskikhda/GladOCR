@@ -7,13 +7,14 @@
 #include <QUrl>
 
 #include "config/SettingsStore.h"
+#include "gladllm/LlamaServerProcess.h"
 #include "gladllm/RequestJournal.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/LlamaServerProcess.h"
 #include "runtime/RuntimeLog.h"
 
 namespace gladocr {
 
+using gladllm::LlamaServerProcess;
 using gladllm::RequestJournal;
 using gladllm::RuntimePaths;
 

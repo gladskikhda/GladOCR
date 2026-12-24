@@ -45,6 +45,8 @@ constexpr int kPageTextCoalesceWindowMs = 300;
 
 namespace gladocr {
 
+using gladllm::RuntimeController;
+
 AppController::AppController(SettingsStore &settings,
                              RuntimeController &runtime,
                              RequestProfileStore &checkRequestProfiles,

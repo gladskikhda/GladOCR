@@ -511,11 +511,6 @@ public:
         Q_UNUSED(role)
         return {};
     }
-    Q_INVOKABLE bool canRecognize(bool documentLoaded) const
-    {
-        Q_UNUSED(documentLoaded)
-        return false;
-    }
     Q_INVOKABLE bool taskModelAvailable(const QString &task) const
     {
         Q_UNUSED(task)

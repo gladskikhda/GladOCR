@@ -6,9 +6,10 @@
 #include <QObject>
 #include <QString>
 
+#include "core/ConnectionRole.h"
 #include "core/StatusMessage.h"
-#include "runtime/ResolvedConnection.h"
-#include "runtime/RuntimeController.h"
+#include "gladllm/ResolvedConnection.h"
+#include "gladllm/RuntimeController.h"
 
 namespace gladocr {
 
@@ -30,19 +31,21 @@ signals:
     void statusRequested(const StatusMessage &message);
 
 protected:
-    ModelRequestController(RuntimeController &runtime, const char *trContext, QObject *parent = nullptr);
+    ModelRequestController(gladllm::RuntimeController &runtime, const char *trContext, QObject *parent = nullptr);
 
     bool stopRequested() const { return m_stopRequested; }
     const char *trContext() const { return m_trContext; }
-    RuntimeController &runtime() { return m_runtime; }
+    gladllm::RuntimeController &runtime() { return m_runtime; }
 
     // Runs `start` with the connection resolved for the role; the
     // stopped-while-resolving case is reported and ends the run. The
     // not-configured case is reported through statusRequested and handed to
     // `fail`, which decides what the request resolves to — ending the run is
     // the subclass's call there (the layout queue keeps going).
-    void
-    beginRequest(ConnectionRole role, const StatusMessage &stoppedWhileResolving, const std::function<void(const ResolvedConnection &)> &start, const std::function<void(const StatusMessage &)> &fail);
+    void beginRequest(ConnectionRole role,
+                      const StatusMessage &stoppedWhileResolving,
+                      const std::function<void(const gladllm::ResolvedConnection &)> &start,
+                      const std::function<void(const StatusMessage &)> &fail);
 
     // Result of a watcher whose request was aborted before it produced one.
     template <typename Result> Result watcherResult(const QFutureWatcher<Result> &watcher) const
@@ -57,7 +60,7 @@ protected:
     virtual void resetRun() {}
 
 private:
-    RuntimeController &m_runtime;
+    gladllm::RuntimeController &m_runtime;
     const char *m_trContext;
     bool m_busy = false;
     bool m_stopRequested = false;

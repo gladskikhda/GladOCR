@@ -16,15 +16,20 @@
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
+#include "gladllm/CheckFailure.h"
+#include "gladllm/HostInfo.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
+#include "gladllm/ResolvedConnection.h"
+#include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/RuntimeState.h"
 #include "gladllm/ServerCapabilities.h"
+#include "gladllm/TaskRegistry.h"
 #include "runtime/ModelDescriptors.h"
-#include "runtime/RuntimeController.h"
+#include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
-#include "runtime/RuntimeState.h"
 #include "runtime/SelfTestController.h"
 #include "testsettings.h"
 
@@ -32,16 +37,21 @@
 #include <functional>
 
 using namespace gladocr;
+using gladllm::CheckFailure;
 using gladllm::InstalledState;
 using gladllm::KnownModels;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfileStore;
 using gladllm::LaunchValueKind;
+using gladllm::ResolvedConnection;
+using gladllm::RuntimeController;
 using gladllm::RuntimePaths;
+using gladllm::RuntimeState;
 using gladllm::ServerCapabilities;
 using gladllm::ServerOwner;
 using gladllm::ServerOwnerRecord;
 using gladllm::SingleInstanceGuard;
+using gladllm::TaskRegistry;
 
 #ifndef GLADOCR_MOCK_SERVER
 #define GLADOCR_MOCK_SERVER "mock_llama_server"
@@ -52,12 +62,21 @@ namespace {
 struct TestLaunchProfiles {
     RuntimeSettingsAdapter runtimeSettings;
     KnownModels models;
+    TaskRegistry tasks;
     LaunchProfileStore store;
 
-    TestLaunchProfiles(SettingsStore &settings, const QString &presetsPath) : runtimeSettings(settings), store(runtimeSettings, models, presetsPath) {}
+    TestLaunchProfiles(SettingsStore &settings, const QString &presetsPath) : runtimeSettings(settings), store(runtimeSettings, models, presetsPath) { registerTasks(tasks); }
 
     void setModelProfiles(const QList<ModelProfiles::Profile> &profiles) { models.set(modelDescriptorsFromProfiles(profiles)); }
     operator LaunchProfileStore &() { return store; }
+};
+
+struct TestRuntime : RuntimeController {
+    TestRuntime(SettingsStore &, TestLaunchProfiles &lp, InstalledState *state = nullptr) : RuntimeController(lp.runtimeSettings, lp.store, lp.tasks, lp.models, state)
+    {
+        setSecretProvider(secretProvider());
+        setTaskMessageHandler(taskMessage);
+    }
 };
 
 // Launch-profile catalog for tests (test binaries embed no resources): one
@@ -113,6 +132,8 @@ private slots:
     {
         QCoreApplication::setOrganizationName(QStringLiteral("gladocr_test"));
         QCoreApplication::setApplicationName(QStringLiteral("test_ensure_connection"));
+        gladllm::setApplicationName(QStringLiteral("GladOCR"));
+        gladllm::setManagedAlias(QStringLiteral("gladocr-local"));
     }
 
     void cleanup()
@@ -144,7 +165,7 @@ private slots:
         settings.setConnectionTimeoutMs(5000);
         settings.setResponseTimeoutMs(15000);
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         ResolvedConnection conn;
         bool called = false;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) {
@@ -203,7 +224,7 @@ private slots:
         QVERIFY2(port > 0, "the mock server did not report its port");
         settings.setBaseUrl(QStringLiteral("http://127.0.0.1:%1").arg(port));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         ResolvedConnection conn;
         bool called = false;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) {
@@ -232,14 +253,14 @@ private slots:
         settings.setApiKeyForRole(QStringLiteral("decision"), QStringLiteral("decision-key"));
         settings.setModelNameForRole(QStringLiteral("decision"), QStringLiteral("decision-model"));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         ResolvedConnection block, decision;
         bool blockCalled = false, decisionCalled = false;
-        runtime.ensureConnectionReady(ConnectionRole::BlockRecognition, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::BlockRecognition), [&](const ResolvedConnection &c) {
             block = c;
             blockCalled = true;
         });
-        runtime.ensureConnectionReady(ConnectionRole::Decision, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Decision), [&](const ResolvedConnection &c) {
             decision = c;
             decisionCalled = true;
         });
@@ -262,14 +283,14 @@ private slots:
         settings.setModelName(QStringLiteral("ocr-model"));
         settings.setDecisionModelName(QStringLiteral("decision-model"));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         ResolvedConnection check, decision;
         bool checkCalled = false, decisionCalled = false;
-        runtime.ensureConnectionReady(ConnectionRole::BlockRecognition, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::BlockRecognition), [&](const ResolvedConnection &c) {
             check = c;
             checkCalled = true;
         });
-        runtime.ensureConnectionReady(ConnectionRole::Decision, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Decision), [&](const ResolvedConnection &c) {
             decision = c;
             decisionCalled = true;
         });
@@ -288,7 +309,7 @@ private slots:
         settings.setModelName(QString());
         ResolvedConnection empty;
         bool emptyCalled = false;
-        runtime.ensureConnectionReady(ConnectionRole::BlockRecognition, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::BlockRecognition), [&](const ResolvedConnection &c) {
             empty = c;
             emptyCalled = true;
         });
@@ -306,7 +327,7 @@ private slots:
         settings.setConnectionMode(QStringLiteral("external"));
         settings.setModelName(QStringLiteral("page-model"));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         QSignalSpy changedSpy(&runtime, &RuntimeController::taskModelsChanged);
         QVERIFY(runtime.taskModelAvailable(QStringLiteral("blockRecognition")));
         QVERIFY(!runtime.taskModelAvailable(QStringLiteral("decision")));
@@ -355,7 +376,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int first = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &) { ++first; });
@@ -367,7 +388,7 @@ private slots:
 
         int done = 0;
         ResolvedConnection resolved;
-        runtime.ensureConnectionReady(ConnectionRole::Decision, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Decision), [&](const ResolvedConnection &c) {
             resolved = c;
             ++done;
         });
@@ -419,7 +440,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int first = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &) { ++first; });
@@ -431,7 +452,7 @@ private slots:
 
         int done = 0;
         ResolvedConnection resolved;
-        runtime.ensureConnectionReady(ConnectionRole::Fix, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Fix), [&](const ResolvedConnection &c) {
             resolved = c;
             ++done;
         });
@@ -507,7 +528,7 @@ private slots:
         // Same launch layer in both roles — the shape a model used for both
         // tasks is expected to ship (mineru).
         launchProfiles.setModelProfiles({twoRoleProfile(QStringLiteral("shared"), 16384, 16384)});
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int first = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &) { ++first; });
@@ -519,7 +540,7 @@ private slots:
 
         int done = 0;
         ResolvedConnection resolved;
-        runtime.ensureConnectionReady(ConnectionRole::Layout, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Layout), [&](const ResolvedConnection &c) {
             resolved = c;
             ++done;
         });
@@ -561,7 +582,7 @@ private slots:
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         // One model, two roles, two different context windows.
         launchProfiles.setModelProfiles({twoRoleProfile(QStringLiteral("shared"), 32768, 16384)});
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int first = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &) { ++first; });
@@ -573,7 +594,7 @@ private slots:
 
         int done = 0;
         ResolvedConnection resolved;
-        runtime.ensureConnectionReady(ConnectionRole::Layout, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Layout), [&](const ResolvedConnection &c) {
             resolved = c;
             ++done;
         });
@@ -643,7 +664,7 @@ private slots:
         QVERIFY(launchProfiles.store.activeProfile(QStringLiteral("a"), QStringLiteral("blockRecognition")).find(QStringLiteral("image-min-tokens")) != nullptr);
         QVERIFY(launchProfiles.store.activeProfile(QStringLiteral("b"), QStringLiteral("blockRecognition")).find(QStringLiteral("image-min-tokens")) == nullptr);
 
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         int finished = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &) { ++finished; });
         QTRY_VERIFY_WITH_TIMEOUT(finished == 1, 15000);
@@ -688,10 +709,10 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int started = 0;
-        runtime.ensureConnectionReady(ConnectionRole::BlockRecognition, [&](const ResolvedConnection &) { ++started; });
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::BlockRecognition), [&](const ResolvedConnection &) { ++started; });
         QTRY_VERIFY_WITH_TIMEOUT(started == 1, 15000);
         QCOMPARE(runtime.state(), RuntimeState::Ready);
 
@@ -728,7 +749,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         QStringList events;
         connect(&runtime, &RuntimeController::stateChanged, &runtime, [&]() {
@@ -743,7 +764,7 @@ private slots:
             events.append(QStringLiteral("ocr"));
         });
         // Issued while the first resolve is still in flight.
-        runtime.ensureConnectionReady(ConnectionRole::Decision, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Decision), [&](const ResolvedConnection &c) {
             decisionConn = c;
             events.append(QStringLiteral("decision"));
         });
@@ -780,10 +801,10 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         ResolvedConnection resolved;
-        runtime.ensureConnectionReady(ConnectionRole::BlockRecognition, [&](const ResolvedConnection &c) { resolved = c; });
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::BlockRecognition), [&](const ResolvedConnection &c) { resolved = c; });
         QVERIFY2(resolved.error.contains(QStringLiteral("Block OCR model"), Qt::CaseInsensitive), qPrintable(resolved.error));
         QVERIFY(resolved.baseUrl.isEmpty());
         QVERIFY(runtime.state() != RuntimeState::Starting);
@@ -792,17 +813,17 @@ private slots:
         // A stale check-model path is named in the error.
         store.setCheckLaunchModelPath(dir.filePath(QStringLiteral("gone.gguf")));
         ResolvedConnection resolved2;
-        runtime.ensureConnectionReady(ConnectionRole::BlockRecognition, [&](const ResolvedConnection &c) { resolved2 = c; });
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::BlockRecognition), [&](const ResolvedConnection &c) { resolved2 = c; });
         QVERIFY2(resolved2.error.contains(QStringLiteral("gone.gguf")), qPrintable(resolved2.error));
 
         // The decision role refuses the same way, naming its own window.
         ResolvedConnection resolved3;
-        runtime.ensureConnectionReady(ConnectionRole::Decision, [&](const ResolvedConnection &c) { resolved3 = c; });
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Decision), [&](const ResolvedConnection &c) { resolved3 = c; });
         QVERIFY2(resolved3.error.contains(QStringLiteral("Decision model"), Qt::CaseInsensitive), qPrintable(resolved3.error));
 
         // The layout role refuses the same way, naming its own window.
         ResolvedConnection resolved4;
-        runtime.ensureConnectionReady(ConnectionRole::Layout, [&](const ResolvedConnection &c) { resolved4 = c; });
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Layout), [&](const ResolvedConnection &c) { resolved4 = c; });
         QVERIFY2(resolved4.error.contains(QStringLiteral("Layout model"), Qt::CaseInsensitive), qPrintable(resolved4.error));
         QVERIFY(resolved4.baseUrl.isEmpty());
     }
@@ -833,7 +854,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int first = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &) { ++first; });
@@ -845,7 +866,7 @@ private slots:
 
         int done = 0;
         ResolvedConnection resolved;
-        runtime.ensureConnectionReady(ConnectionRole::Layout, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::Layout), [&](const ResolvedConnection &c) {
             resolved = c;
             ++done;
         });
@@ -898,18 +919,18 @@ private slots:
         const QString mock = QFileInfo(QString::fromUtf8(GLADOCR_MOCK_SERVER)).absoluteFilePath();
 
         // No record at all: nothing to report.
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         QVERIFY(!runtime.orphanDetected());
         QVERIFY(runtime.orphanInfo().isEmpty());
 
         // A record for a dead pid, and one naming ourselves: neither is an
         // orphan. Each check is a fresh controller, i.e. the next app start.
         QVERIFY(writeRecord(999999, 999998, 18080, mock));
-        RuntimeController deadRecord(store, launchProfiles);
+        TestRuntime deadRecord(store, launchProfiles);
         QVERIFY2(!deadRecord.orphanDetected(), "a dead pid is not an orphan");
 
         QVERIFY(writeRecord(QCoreApplication::applicationPid(), 1, 18081, mock));
-        RuntimeController ownRecord(store, launchProfiles);
+        TestRuntime ownRecord(store, launchProfiles);
         QVERIFY2(!ownRecord.orphanDetected(), "our own server is not an orphan");
 
         // A live foreign process whose image matches the record: an orphan.
@@ -918,7 +939,7 @@ private slots:
         QVERIFY(server.waitForStarted(10000));
         QVERIFY(writeRecord(server.processId(), 999998, 18082, QFileInfo(server.program()).absoluteFilePath()));
 
-        RuntimeController runtime2(store, launchProfiles);
+        TestRuntime runtime2(store, launchProfiles);
         QVERIFY2(runtime2.orphanDetected(), "a live llama-server from a previous run must be reported");
         QVERIFY(runtime2.orphanInfo().contains(QString::number(server.processId())));
 
@@ -983,7 +1004,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         // Make the probe deterministically slow (the mock delays its --version
         // answer), so a probe running on the GUI thread would freeze the loop
@@ -1065,7 +1086,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         QVERIFY(runtime.configValid());
 
         int finished = 0;
@@ -1106,7 +1127,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         ::qputenv("GLADLLM_MOCK_REQUIRE_BEARER", "argv");
         int done = 0;
@@ -1145,7 +1166,7 @@ private slots:
         store.setStartupTimeoutMs(1200);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         ::qputenv("GLADLLM_MOCK_REQUIRE_BEARER", "not-the-app-token");
         int done = 0;
@@ -1183,7 +1204,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int done = 0;
         ResolvedConnection first;
@@ -1227,7 +1248,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int done = 0;
         runtime.ensureConnectionReady([&done](const ResolvedConnection &) { ++done; });
@@ -1264,7 +1285,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         // Two "concurrent" callers issued before the first one completes. Only a
         // single start may happen; both must end up with the same connection.
@@ -1308,7 +1329,7 @@ private slots:
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"delay-start\", \"value\": 4000 } ]")));
         store.setStartupTimeoutMs(30000);
 
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int done = 0;
         ResolvedConnection resolved;
@@ -1356,7 +1377,7 @@ private slots:
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"delay-start\", \"value\": 2000 } ]")));
         store.setStartupTimeoutMs(30000);
 
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         RequestProfileStore checkProfiles(store);
         CheckController check(checkProfiles, runtime);
         QSignalSpy finishedSpy(&check, &CheckController::checkFinished);
@@ -1402,7 +1423,7 @@ private slots:
         // platform rows of the test preset.
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"never-healthy\" }, { \"order\": 2, \"name\": \"no-models\" } ]")));
 
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         ResolvedConnection resolved;
         int done = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) {
@@ -1435,7 +1456,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         // The recognition task is managed, so the self-test probes it.
         QCOMPARE(runtime.selfTestRole(), QStringLiteral("blockRecognition"));
 
@@ -1490,7 +1511,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         int first = 0;
         runtime.ensureConnectionReady([&](const ResolvedConnection &) { ++first; });
@@ -1535,7 +1556,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         QVERIFY(!runtime.configValid());
 
         const QString err = runtime.startServer();
@@ -1571,7 +1592,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         QVERIFY(!runtime.configValid());
 
         const QString err = runtime.startServer();
@@ -1605,7 +1626,7 @@ private slots:
         QVERIFY(!store.allowNonLoopback());
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         QVERIFY(runtime.configValid());
 
         const QString err = runtime.startServer();
@@ -1638,7 +1659,7 @@ private slots:
         store.setAllowNonLoopback(true);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         const QString err = runtime.startServer();
         QVERIFY2(!err.contains(QStringLiteral("allowNonLoopback")), qPrintable(err));
@@ -1663,7 +1684,7 @@ private slots:
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         for (const QString &host : {QStringLiteral("LocalHost"), QStringLiteral("[::1]"), QStringLiteral("127.0.0.1:8080")}) {
             store.setLaunchHost(host);
-            RuntimeController runtime(store, launchProfiles);
+            TestRuntime runtime(store, launchProfiles);
             const QString err = runtime.startServer();
             QVERIFY2(!err.contains(QStringLiteral("allowNonLoopback")), qPrintable(err));
             QVERIFY2(err.contains(QStringLiteral("model"), Qt::CaseInsensitive), qPrintable(err));
@@ -1712,7 +1733,7 @@ private slots:
         store.setModelRecipeId(QStringLiteral("unlimited-ocr"));
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         ResolvedConnection resolved;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) { resolved = c; });
@@ -1741,7 +1762,7 @@ private slots:
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         QVERIFY(runtime.serverPathValid());
         QVERIFY(runtime.modelPathValid());
         QVERIFY(runtime.configValid());
@@ -1786,7 +1807,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalogWithParameter(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         // Nothing is running, so there is nothing to restart.
         QVERIFY(!runtime.launchConfigDirty());
 
@@ -1838,7 +1859,7 @@ private slots:
         settings.setModelNameForRole(QStringLiteral("blockRecognition"), QStringLiteral("ocr-model"));
         settings.setDecisionModelName(QStringLiteral("decision-model"));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         QCOMPARE(runtime.taskModelAvailable(QStringLiteral("blockRecognition")), true);
         QCOMPARE(runtime.taskModelAvailable(QStringLiteral("decision")), false);
     }
@@ -1853,7 +1874,7 @@ private slots:
         // No server path at all: a managed task would be refused here.
         settings.setServerPath(QString());
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         QCOMPARE(runtime.taskModelAvailable(QStringLiteral("blockRecognition")), true);
         QCOMPARE(runtime.configValid(), true);
     }
@@ -1866,7 +1887,7 @@ private slots:
         for (const QString &role : connectionRoleIds())
             settings.setRuntimeModeForRole(role, QStringLiteral("external"));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         QCOMPARE(runtime.hasManagedTasks(), false);
         QCOMPARE(runtime.firstManagedRole(), QString());
         QVERIFY(runtime.launchCommandPreview().isEmpty());
@@ -1884,7 +1905,7 @@ private slots:
         settings.setRuntimeModeForRole(QStringLiteral("layout"), QStringLiteral("external"));
         settings.setRuntimeModeForRole(QStringLiteral("fix"), QStringLiteral("external"));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         QCOMPARE(runtime.hasManagedTasks(), true);
         QCOMPARE(runtime.firstManagedRole(), QStringLiteral("blockRecognition"));
     }
@@ -1898,7 +1919,7 @@ private slots:
         settings.setBaseUrl(QStringLiteral("http://shared:8080"));
         settings.setModelNameForRole(QStringLiteral("blockRecognition"), QStringLiteral("ocr-model"));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         QSignalSpy changedSpy(&settings, &SettingsStore::taskRuntimeModesChanged);
         settings.setRuntimeModeForRole(QStringLiteral("blockRecognition"), QStringLiteral("managed"));
         QVERIFY(!changedSpy.isEmpty());
@@ -1926,7 +1947,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         // The endpoint is set before the resolve: a later change of it would
         // drop the cache on its own, and the mode switch would prove nothing.
@@ -1940,7 +1961,7 @@ private slots:
 
         ResolvedConnection conn;
         bool called = false;
-        runtime.ensureConnectionReady(ConnectionRole::BlockRecognition, [&](const ResolvedConnection &c) {
+        runtime.ensureConnectionReady(connectionRoleName(ConnectionRole::BlockRecognition), [&](const ResolvedConnection &c) {
             conn = c;
             called = true;
         });
@@ -1977,7 +1998,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         // The recognition task is external, so the self-test probes the first
         // managed task instead.
         QCOMPARE(runtime.selfTestRole(), QStringLiteral("layout"));
@@ -2035,7 +2056,7 @@ private slots:
         settings.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         settings.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
 
-        RuntimeController runtime(settings, launchProfiles);
+        TestRuntime runtime(settings, launchProfiles);
         const QString preview = runtime.launchCommandPreview();
         QVERIFY2(preview.contains(QStringLiteral("layout-Q4_K_M.gguf")), qPrintable(preview));
         QVERIFY2(!preview.contains(QStringLiteral("check-Q4_K_M.gguf")), qPrintable(preview));
@@ -2057,7 +2078,7 @@ private slots:
         store.setStartupTimeoutMs(10000);
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
 
         runtime.restartServer();
         // The layout task has no model: the refusal names it, and that is how
@@ -2087,7 +2108,7 @@ private slots:
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
 
         TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
-        RuntimeController runtime(store, launchProfiles);
+        TestRuntime runtime(store, launchProfiles);
         QVERIFY(runtime.hasManagedTasks());
         QVERIFY(!runtime.serverPathValid());
         QVERIFY(!runtime.configValid());

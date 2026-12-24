@@ -11,9 +11,12 @@
 
 class QQuickTextDocument;
 
+namespace gladllm {
+class LlamaServerProcess;
+}  // namespace gladllm
+
 namespace gladocr {
 
-class LlamaServerProcess;
 class SettingsStore;
 
 class RuntimeLog : public QObject
@@ -48,7 +51,7 @@ public:
     // rebuild. The ring buffer and the log file run regardless.
     Q_INVOKABLE void setLogViewVisible(bool visible);
 
-    void setServer(LlamaServerProcess *server);
+    void setServer(gladllm::LlamaServerProcess *server);
 
 signals:
     void serverLogChanged();
@@ -60,7 +63,7 @@ private:
     void flushJournalToView();
 
     SettingsStore &m_settings;
-    LlamaServerProcess *m_server = nullptr;
+    gladllm::LlamaServerProcess *m_server = nullptr;
     QTimer m_flushTimer;
     QStringList m_lines;
     int m_pendingDropped = 0;

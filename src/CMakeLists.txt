@@ -48,7 +48,6 @@ qt_add_library(gladocr_core STATIC
     core/DecisionRequest.h
     core/DecisionResult.h
     core/ConnectionRole.h
-    core/CheckFailure.h
     core/ServiceMarkers.h
     core/ServiceLabels.h
     core/RequestProfile.h
@@ -162,16 +161,10 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ModelQuantModel.cpp
     runtime/InstalledFilesModel.h
     runtime/InstalledFilesModel.cpp
-    runtime/ResolvedConnection.h
     runtime/RuntimeHost.h
     runtime/RuntimeHost.cpp
     runtime/RuntimeSettingsAdapter.h
     runtime/RuntimeSettingsAdapter.cpp
-    runtime/RuntimeState.h
-    runtime/LlamaServerProcess.h
-    runtime/LlamaServerProcess.cpp
-    runtime/RuntimeController.h
-    runtime/RuntimeController.cpp
     runtime/RuntimeLog.h
     runtime/RuntimeLog.cpp
     runtime/SelfTestController.h

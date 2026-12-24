@@ -9,14 +9,25 @@
 
 #include <memory>
 
+#include "gladllm/CheckFailure.h"
+#include "gladllm/ResolvedConnection.h"
 #include "models/OcrModel.h"
-#include "runtime/ResolvedConnection.h"
+
+namespace gladllm {
+class RuntimeController;
+}  // namespace gladllm
 
 namespace gladocr {
 
-class RuntimeController;
 class SettingsStore;
 class RequestProfileStore;
+
+struct SelfTestResult {
+    bool ok = false;
+    QString text;
+    QString error;
+    gladllm::CheckFailure failure = gladllm::CheckFailure::None;
+};
 
 class SelfTestController : public QObject
 {
@@ -33,7 +44,7 @@ class SelfTestController : public QObject
     Q_PROPERTY(QString selftestFailure READ selftestFailure NOTIFY selftestFinished)
 
 public:
-    explicit SelfTestController(SettingsStore &settings, RuntimeController &runtime, RequestProfileStore &requestProfiles, QObject *parent = nullptr);
+    explicit SelfTestController(SettingsStore &settings, gladllm::RuntimeController &runtime, RequestProfileStore &requestProfiles, QObject *parent = nullptr);
 
     QFuture<SelfTestResult> runSelfTest();
     Q_INVOKABLE void runSelfTestQml();
@@ -53,12 +64,12 @@ signals:
     void selftestFinished();
 
 private:
-    void runSelfTestRequest(const ResolvedConnection &conn, std::shared_ptr<QFutureInterface<SelfTestResult>> promise);
+    void runSelfTestRequest(const gladllm::ResolvedConnection &conn, std::shared_ptr<QFutureInterface<SelfTestResult>> promise);
     static QImage makeTestImage();
 
 private:
     SettingsStore &m_settings;
-    RuntimeController &m_runtime;
+    gladllm::RuntimeController &m_runtime;
     RequestProfileStore &m_requestProfiles;
     std::unique_ptr<OcrModel> m_selftestModel;
 
