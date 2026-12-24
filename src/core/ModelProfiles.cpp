@@ -14,8 +14,11 @@
 
 #include <algorithm>
 
-#include "core/LaunchProfile.h"
 #include "core/RequestProfile.h"
+#include "gladllm/LaunchProfile.h"
+
+using gladllm::LaunchParameter;
+using gladllm::LaunchProfile;
 
 namespace gladocr {
 

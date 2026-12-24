@@ -21,6 +21,10 @@
 
 #include "runtime/ModelMemoryEstimator.h"
 
+using gladllm::LaunchParameter;
+using gladllm::LaunchProfile;
+using gladllm::LaunchValueKind;
+
 namespace gladocr {
 
 namespace {

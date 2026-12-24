@@ -1040,28 +1040,6 @@ qt_add_resources(decision_pair_dump "decision_pair_dump_preview_res"
 )
 gladocr_add_profile_resources(decision_pair_dump)
 
-# ---- Stage B: capabilities -------------------------------------------------
-qt_add_executable(test_capabilities test_capabilities.cpp)
-
-target_link_libraries(test_capabilities PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_capabilities COMMAND test_capabilities)
-
-# ---- Stage B: runtime locator ---------------------------------------------
-qt_add_executable(test_runtime_locator test_runtime_locator.cpp)
-
-target_compile_definitions(test_runtime_locator PRIVATE
-    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
-)
-
-target_link_libraries(test_runtime_locator PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_runtime_locator COMMAND test_runtime_locator)
-
 # ---- Stage B: server process ----------------------------------------------
 qt_add_executable(test_server_process test_server_process.cpp)
 

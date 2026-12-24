@@ -5759,11 +5759,11 @@
     </message>
 </context>
 <context>
-    <name>gladocr::SingleInstanceGuard</name>
+    <name>gladllm::SingleInstanceGuard</name>
     <message>
-        <location filename="../../src/runtime/SingleInstanceGuard.cpp" line="+18"/>
-        <source>Another GladOCR instance is already running; local server operations are disabled.</source>
-        <translation>Другой экземпляр GladOCR уже запущен; операции с локальным сервером отключены.</translation>
+        <location filename="../../extern/gladllm/gladllm/SingleInstanceGuard.cpp" line="+18"/>
+        <source>Another %1 instance is already running; local server operations are disabled.</source>
+        <translation>Другой экземпляр %1 уже запущен; операции с локальным сервером отключены.</translation>
     </message>
 </context>
 </TS>

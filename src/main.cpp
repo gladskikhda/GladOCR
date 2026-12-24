@@ -18,6 +18,8 @@
 #include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/HostInfo.h"
+#include "gladllm/SingleInstanceGuard.h"
 #include "runtime/ConnectionProbe.h"
 #include "runtime/HardwareInfo.h"
 #include "runtime/InstalledState.h"
@@ -28,7 +30,6 @@
 #include "runtime/RuntimeInstaller.h"
 #include "runtime/RuntimeLog.h"
 #include "runtime/SelfTestController.h"
-#include "runtime/SingleInstanceGuard.h"
 
 namespace {
 
@@ -36,6 +37,7 @@ void setApplicationIdentity()
 {
     QCoreApplication::setOrganizationName(QStringLiteral("gladocr"));
     QCoreApplication::setApplicationName(QStringLiteral("GladOCR"));
+    gladllm::setApplicationName(QStringLiteral("GladOCR"));
 }
 
 QIcon makeWindowIcon()
@@ -80,12 +82,12 @@ void prepareRuntimeDirectories(const gladocr::RuntimePaths &paths)
 }
 
 void connectShutdownHandlers(QGuiApplication &app,
-                             gladocr::SingleInstanceGuard &instanceGuard,
+                             gladllm::SingleInstanceGuard &instanceGuard,
                              gladocr::RuntimeController &runtimeController,
                              gladocr::RuntimeInstaller &runtimeInstaller,
                              gladocr::ModelInstaller &modelInstaller)
 {
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &instanceGuard, &gladocr::SingleInstanceGuard::release);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &instanceGuard, &gladllm::SingleInstanceGuard::release);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeController, &gladocr::RuntimeController::shutdownSync);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeInstaller, &gladocr::RuntimeInstaller::shutdown);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &gladocr::ModelInstaller::shutdown);
@@ -177,7 +179,7 @@ int main(int argc, char *argv[])
     gladocr::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
     prepareRuntimeDirectories(runtimePaths);
 
-    gladocr::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());
+    gladllm::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());
     QString guardError;
     const bool soleInstance = instanceGuard.tryAcquire(guardError);
     runtimeController.setSingleInstanceHeld(!soleInstance);

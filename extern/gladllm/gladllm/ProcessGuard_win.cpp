@@ -4,9 +4,9 @@
 #include <QDebug>
 #include <QProcess>
 
-#include "runtime/ProcessGuard.h"
+#include "gladllm/ProcessGuard.h"
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 HANDLE jobHandle = nullptr;
@@ -91,4 +91,4 @@ bool ProcessGuard::terminateProcess(qint64 pid)
     return ok;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

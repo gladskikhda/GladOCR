@@ -7,14 +7,16 @@
 #include <algorithm>
 
 #include "config/SettingsStore.h"
-#include "core/LaunchProfile.h"
 #include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
+#include "gladllm/LaunchProfile.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelMemoryEstimator.h"
 #include "runtime/RuntimeController.h"
+
+using gladllm::LaunchProfile;
 
 namespace gladocr {
 

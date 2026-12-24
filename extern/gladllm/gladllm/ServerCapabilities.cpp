@@ -3,9 +3,9 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 
-#include "runtime/ServerCapabilities.h"
+#include "gladllm/ServerCapabilities.h"
 
-namespace gladocr {
+namespace gladllm {
 
 int ServerCapabilities::extractBuildNumber(const QString &versionOutput)
 {
@@ -110,4 +110,4 @@ QString ServerCapabilities::cacheFileName(const QString &cacheDir, const QString
     return QDir(cacheDir).filePath(QStringLiteral("capabilities-%1.json").arg(QString::fromLatin1(hash)));
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

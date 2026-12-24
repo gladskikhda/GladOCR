@@ -19,8 +19,10 @@
 #include <windows.h>
 #endif
 
+#include "gladllm/ProcessGuard.h"
 #include "runtime/LlamaServerProcess.h"
-#include "runtime/ProcessGuard.h"
+
+using gladllm::ProcessGuard;
 
 namespace gladocr {
 

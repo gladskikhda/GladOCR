@@ -5,9 +5,9 @@
 #include <QFileInfo>
 #include <QProcess>
 
-#include "runtime/ProcessGuard.h"
+#include "gladllm/ProcessGuard.h"
 
-namespace gladocr {
+namespace gladllm {
 
 void ProcessGuard::install(QProcess &proc)
 {
@@ -49,4 +49,4 @@ bool ProcessGuard::terminateProcess(qint64 pid)
     return ::kill(static_cast<pid_t>(pid), SIGTERM) == 0;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

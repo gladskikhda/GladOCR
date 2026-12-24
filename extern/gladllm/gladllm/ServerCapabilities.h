@@ -3,7 +3,7 @@
 #include <QJsonObject>
 #include <QString>
 
-namespace gladocr {
+namespace gladllm {
 
 struct ServerCapabilities {
     QString versionText;        // raw `--version` stdout, trimmed, if the probe ran it
@@ -31,4 +31,4 @@ struct ServerCapabilities {
     static QString cacheFileName(const QString &cacheDir, const QString &binaryPath);
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -55,8 +55,6 @@ qt_add_library(gladocr_core STATIC
     core/RequestProfile.cpp
     core/RequestBudget.h
     core/RequestBudget.cpp
-    core/LaunchProfile.h
-    core/LaunchProfile.cpp
     core/StatusMessage.h
     core/StatusMessage.cpp
     core/ValueParsing.h
@@ -177,17 +175,10 @@ qt_add_library(gladocr_runtime STATIC
     runtime/InstalledFilesModel.cpp
     runtime/ResolvedConnection.h
     runtime/RuntimeState.h
-    runtime/ServerCapabilities.h
-    runtime/ServerCapabilities.cpp
     runtime/ServerLaunchConfig.h
     runtime/ServerLaunchConfig.cpp
-    runtime/RuntimeLocator.h
-    runtime/RuntimeLocator.cpp
     runtime/LlamaServerProcess.h
     runtime/LlamaServerProcess.cpp
-    runtime/ProcessGuard.h
-    runtime/ServerOwner.h
-    runtime/ServerOwner.cpp
     runtime/RuntimeController.h
     runtime/RuntimeController.cpp
     runtime/ConnectionProbe.h
@@ -196,8 +187,6 @@ qt_add_library(gladocr_runtime STATIC
     runtime/RuntimeLog.cpp
     runtime/SelfTestController.h
     runtime/SelfTestController.cpp
-    runtime/SingleInstanceGuard.h
-    runtime/SingleInstanceGuard.cpp
     runtime/ReleaseAsset.h
     runtime/ReleaseCatalog.h
     runtime/ReleaseCatalog.cpp
@@ -236,22 +225,18 @@ target_link_libraries(gladocr_runtime
     PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Quick ZLIB::ZLIB
 )
 
-# One ProcessGuard implementation per platform; the other two are stubs, so the
-# class always has a definition. The same split carries the GPU probe
-# (HardwareInfo_win: DXGI, HardwareInfo_mac: Metal, HardwareInfo_linux: none).
+# One GPU probe implementation per platform (HardwareInfo_win: DXGI,
+# HardwareInfo_mac: Metal, HardwareInfo_linux: none).
 if(WIN32)
     target_sources(gladocr_runtime PRIVATE
-        ${CMAKE_SOURCE_DIR}/src/runtime/ProcessGuard_win.cpp
         ${CMAKE_SOURCE_DIR}/src/runtime/HardwareInfo_win.cpp)
 elseif(APPLE)
     target_sources(gladocr_runtime PRIVATE
-        ${CMAKE_SOURCE_DIR}/src/runtime/ProcessGuard_mac.cpp
         ${CMAKE_SOURCE_DIR}/src/runtime/HardwareInfo_mac.mm)
     find_library(METAL_FRAMEWORK Metal REQUIRED)
     target_link_libraries(gladocr_runtime PRIVATE ${METAL_FRAMEWORK})
 else()
     target_sources(gladocr_runtime PRIVATE
-        ${CMAKE_SOURCE_DIR}/src/runtime/ProcessGuard_linux.cpp
         ${CMAKE_SOURCE_DIR}/src/runtime/HardwareInfo_linux.cpp)
 endif()
 

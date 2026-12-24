@@ -1,6 +1,8 @@
-#include "runtime/SingleInstanceGuard.h"
+#include "gladllm/SingleInstanceGuard.h"
 
-namespace gladocr {
+#include "gladllm/HostInfo.h"
+
+namespace gladllm {
 
 SingleInstanceGuard::SingleInstanceGuard(QString lockFilePath, QObject *parent) : QObject(parent), m_lockFile(lockFilePath) {}
 
@@ -15,8 +17,7 @@ bool SingleInstanceGuard::tryAcquire(QString &errorMessage)
         errorMessage.clear();
         return true;
     }
-    errorMessage = tr("Another GladOCR instance is already running; "
-                      "local server operations are disabled.");
+    errorMessage = tr("Another %1 instance is already running; local server operations are disabled.").arg(applicationName());
     return false;
 }
 
@@ -28,4 +29,4 @@ void SingleInstanceGuard::release()
     }
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

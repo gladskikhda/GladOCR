@@ -4,6 +4,10 @@
 
 #include <algorithm>
 
+using gladllm::LaunchParameter;
+using gladllm::LaunchProfile;
+using gladllm::LaunchValueKind;
+
 namespace gladocr {
 
 LaunchParametersModel::LaunchParametersModel(QObject *parent) : QAbstractListModel(parent) {}

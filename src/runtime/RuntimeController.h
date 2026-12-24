@@ -15,13 +15,17 @@
 #include "config/RuntimePaths.h"
 #include "core/ConnectionRole.h"
 #include "gladllm/ConnectionMode.h"
+#include "gladllm/RuntimeLocator.h"
+#include "gladllm/ServerOwner.h"
 #include "runtime/ResolvedConnection.h"
-#include "runtime/RuntimeLocator.h"
 #include "runtime/ServerLaunchConfig.h"
-#include "runtime/ServerOwner.h"
 
 class QNetworkAccessManager;
 class QNetworkReply;
+
+namespace gladllm {
+class SingleInstanceGuard;
+}  // namespace gladllm
 
 namespace gladocr {
 
@@ -29,7 +33,6 @@ class SettingsStore;
 class InstalledState;
 class LaunchProfileStore;
 class RuntimeLog;
-class SingleInstanceGuard;
 
 class RuntimeController : public QObject
 {
@@ -113,7 +116,7 @@ public:
     void ensureConnectionReady(QObject *context, ConnectionRole role, const std::function<void(const ResolvedConnection &)> &onResolved);
     void cancelPendingStart();
     void setSingleInstanceHeld(bool held);
-    void bindSingleInstanceGuard(SingleInstanceGuard *guard);
+    void bindSingleInstanceGuard(gladllm::SingleInstanceGuard *guard);
     Q_INVOKABLE void refreshSingleInstanceLock();
     void setLogTarget(RuntimeLog *log);
     void scanForOrphanedServer();
@@ -174,7 +177,7 @@ private:
     void onModelsReply(QNetworkReply *reply);
 
     QString startServer(ConnectionRole role);
-    void finishStartServer(ConnectionRole role, const QString &program, const ProbeResult &probe);
+    void finishStartServer(ConnectionRole role, const QString &program, const gladllm::ProbeResult &probe);
     QString describeServerFailure() const;
     CheckFailure serverFailureKind() const;
     static QString translateServerLine(const QString &line);
@@ -195,7 +198,7 @@ private:
     class LlamaServerProcess *m_server = nullptr;
     QMetaObject::Connection m_restartConn;
     RuntimeLog *m_logTarget = nullptr;
-    SingleInstanceGuard *m_instanceGuard = nullptr;
+    gladllm::SingleInstanceGuard *m_instanceGuard = nullptr;
     SettingsStore &m_settings;
     InstalledState *m_installedState = nullptr;
     LaunchProfileStore &m_launchProfiles;
@@ -235,7 +238,7 @@ private:
     // The per-task availability, indexed by the role: the list of roles is
     // the single source (ADR 215), so a new task needs no edit here.
     std::array<bool, connectionRoleCount> m_taskModels = {};
-    ServerOwnerRecord m_orphan;
+    gladllm::ServerOwnerRecord m_orphan;
     QString m_orphanJsonPath;
     quint64 m_startGeneration = 0;
     // What the last refused start was about: the message explains it for the

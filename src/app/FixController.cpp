@@ -5,6 +5,10 @@
 #include "core/ModelProfiles.h"
 #include "core/RequestBudget.h"
 #include "core/RequestProfile.h"
+#include "gladllm/LaunchProfile.h"
+
+using gladllm::LaunchParameter;
+using gladllm::LaunchValueKind;
 
 namespace gladocr {
 

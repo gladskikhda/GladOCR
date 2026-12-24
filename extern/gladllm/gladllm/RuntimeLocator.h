@@ -3,9 +3,9 @@
 #include <QCoreApplication>
 #include <QString>
 
-#include "runtime/ServerCapabilities.h"
+#include "gladllm/ServerCapabilities.h"
 
-namespace gladocr {
+namespace gladllm {
 
 struct ProbeResult {
     bool ok = false;
@@ -34,4 +34,4 @@ private:
     static ProbeResult probeImpl(const QString &binaryPath, int timeoutMs);
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

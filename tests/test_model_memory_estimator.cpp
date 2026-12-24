@@ -9,6 +9,9 @@
 #include "runtime/ModelMemoryEstimator.h"
 
 using namespace gladocr;
+using gladllm::LaunchParameter;
+using gladllm::LaunchProfile;
+using gladllm::LaunchValueKind;
 
 // Minimal GGUF v3 header writer for a few integer hyperparameters.
 // Layout: "GGUF", version(u32), tensor_count(u64), metadata_kv_count(u64),

@@ -14,6 +14,9 @@
 
 #include <algorithm>
 
+using gladllm::LaunchParameter;
+using gladllm::LaunchProfile;
+
 namespace gladocr {
 
 namespace {

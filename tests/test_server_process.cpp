@@ -3,12 +3,15 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "core/LaunchProfile.h"
+#include "gladllm/LaunchProfile.h"
+#include "gladllm/ServerOwner.h"
 #include "runtime/LlamaServerProcess.h"
 #include "runtime/RuntimeState.h"
-#include "runtime/ServerOwner.h"
 
 using namespace gladocr;
+using gladllm::LaunchProfile;
+using gladllm::ServerOwner;
+using gladllm::ServerOwnerRecord;
 
 #ifndef GLADOCR_MOCK_SERVER
 #define GLADOCR_MOCK_SERVER "mock_llama_server"

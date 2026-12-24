@@ -1,8 +1,8 @@
 #include <QtTest>
 
-#include "runtime/ServerCapabilities.h"
+#include "gladllm/ServerCapabilities.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 class TestCapabilities : public QObject
 {

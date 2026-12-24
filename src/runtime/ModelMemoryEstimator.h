@@ -2,8 +2,8 @@
 
 #include <QString>
 
-#include "core/LaunchProfile.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/LaunchProfile.h"
 
 namespace gladocr {
 
@@ -117,7 +117,7 @@ ModelMemoryShape shapeFromProfile(const ModelProfiles::Memory &memory);
 // The budget the launch profile asks for: the context window, the ubatch and
 // the cache types. A profile that says nothing about the ubatch gets
 // llama.cpp's own default.
-ModelMemoryBudget budgetFromLaunch(const LaunchProfile &launch, int visionTokens);
+ModelMemoryBudget budgetFromLaunch(const gladllm::LaunchProfile &launch, int visionTokens);
 
 qint64 systemPhysicalRamBytes();
 

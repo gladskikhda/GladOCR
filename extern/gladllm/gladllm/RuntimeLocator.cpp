@@ -10,10 +10,10 @@
 #include <QSaveFile>
 #include <QStringList>
 
-#include "runtime/RuntimeLocator.h"
-#include "runtime/ServerCapabilities.h"
+#include "gladllm/RuntimeLocator.h"
+#include "gladllm/ServerCapabilities.h"
 
-namespace gladocr {
+namespace gladllm {
 
 QString RuntimeLocator::runProbe(const QString &binaryPath, QStringList args, int timeoutMs, QString &error)
 {
@@ -207,4 +207,4 @@ void RuntimeLocator::writeDiskCache(const QString &binaryPath, const QString &ca
     f.commit();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

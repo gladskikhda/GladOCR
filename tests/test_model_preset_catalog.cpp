@@ -10,6 +10,8 @@
 #include "runtime/ModelPresetCatalog.h"
 
 using namespace gladocr;
+using gladllm::LaunchParameter;
+using gladllm::LaunchValueKind;
 
 // Covers §4.6 (ModelPresetCatalog was untested) and the §4.1 schema test:
 // the shipped built-in catalog must always parse and carry the fields the

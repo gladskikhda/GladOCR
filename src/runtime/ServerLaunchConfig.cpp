@@ -3,10 +3,15 @@
 
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ServerCapabilities.h"
 #include "runtime/LaunchProfileStore.h"
-#include "runtime/ServerCapabilities.h"
 
 #include <algorithm>
+
+using gladllm::LaunchParameter;
+using gladllm::LaunchProfile;
+using gladllm::LaunchValueKind;
+using gladllm::ServerCapabilities;
 
 namespace gladocr {
 

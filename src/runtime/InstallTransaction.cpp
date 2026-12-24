@@ -10,15 +10,17 @@
 
 #include "gladllm/ArchiveExtractor.h"
 #include "gladllm/FileDigest.h"
-#include "runtime/InstallTransaction.h"
-
+#include "gladllm/RuntimeLocator.h"
+#include "gladllm/ServerCapabilities.h"
 #include "gladllm/StagedInstall.h"
+#include "runtime/InstallTransaction.h"
 #include "runtime/ReleaseCatalog.h"
-#include "runtime/RuntimeLocator.h"
-#include "runtime/ServerCapabilities.h"
 
 using gladllm::ArchiveExtractor;
 using gladllm::ExtractResult;
+using gladllm::ProbeResult;
+using gladllm::RuntimeLocator;
+using gladllm::ServerCapabilities;
 using gladllm::sha256File;
 using gladllm::StagedInstall;
 

@@ -6,8 +6,8 @@
 #include <QString>
 #include <QStringList>
 
-#include "core/LaunchProfile.h"
 #include "core/RequestProfile.h"
+#include "gladllm/LaunchProfile.h"
 
 namespace gladocr {
 
@@ -48,7 +48,7 @@ public:
         bool isDefault = false;              // the role's recommended model, replacing the first-in-catalog fallback
         QString systemPrompt;                // the role's own wording; empty = the task's prompt profile fills it (ADR 267)
         QList<Prompt> prompts;
-        QList<LaunchParameter> launch;
+        QList<gladllm::LaunchParameter> launch;
         QList<RequestParameter> request;
         QHash<QString, QString> blockStyles;
         QHash<QString, QString> blockPrompts;
@@ -209,7 +209,7 @@ public:
 
     static QList<Profile> forRole(const QList<Profile> &profiles, const QString &role);
 
-    static QList<LaunchParameter> launchFor(const QList<Profile> &profiles, const QString &modelId, const QString &role);
+    static QList<gladllm::LaunchParameter> launchFor(const QList<Profile> &profiles, const QString &modelId, const QString &role);
     static QList<RequestParameter> requestFor(const QList<Profile> &profiles, const QString &modelId, const QString &role);
 
     static QString blockPromptFor(const QList<Profile> &profiles, const QString &modelId, const QString &role, const QString &type);

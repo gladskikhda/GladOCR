@@ -1,13 +1,13 @@
-#include "runtime/ServerOwner.h"
+#include "gladllm/ServerOwner.h"
 
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 
-#include "runtime/ProcessGuard.h"
+#include "gladllm/ProcessGuard.h"
 
-namespace gladocr {
+namespace gladllm {
 
 ServerOwnerRecord ServerOwner::read(const QString &ownerJsonPath)
 {
@@ -81,4 +81,4 @@ void ServerOwner::clear(const QString &ownerJsonPath)
         QFile::remove(ownerJsonPath);
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

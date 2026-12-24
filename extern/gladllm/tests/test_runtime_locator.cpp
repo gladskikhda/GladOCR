@@ -5,15 +5,15 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "runtime/RuntimeLocator.h"
-#include "runtime/ServerCapabilities.h"
+#include "gladllm/RuntimeLocator.h"
+#include "gladllm/ServerCapabilities.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 // Path to the mock_llama_server test double, injected by tests/CMakeLists.txt
-// as a compile definition (GLADOCR_MOCK_SERVER).
-#ifndef GLADOCR_MOCK_SERVER
-#define GLADOCR_MOCK_SERVER "mock_llama_server"
+// as a compile definition (GLADLLM_MOCK_SERVER).
+#ifndef GLADLLM_MOCK_SERVER
+#define GLADLLM_MOCK_SERVER "mock_llama_server"
 #endif
 
 class TestRuntimeLocator : public QObject
@@ -41,7 +41,7 @@ private slots:
 
 static QString mockPath()
 {
-    return QString::fromUtf8(GLADOCR_MOCK_SERVER);
+    return QString::fromUtf8(GLADLLM_MOCK_SERVER);
 }
 
 void TestRuntimeLocator::probeValidBinary()

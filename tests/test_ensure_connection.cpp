@@ -17,18 +17,24 @@
 #include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
+#include "gladllm/ServerCapabilities.h"
 #include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/RuntimeController.h"
 #include "runtime/RuntimeState.h"
 #include "runtime/SelfTestController.h"
-#include "runtime/ServerCapabilities.h"
 #include "testsettings.h"
 
 #include <algorithm>
 #include <functional>
 
 using namespace gladocr;
+using gladllm::LaunchParameter;
+using gladllm::LaunchValueKind;
+using gladllm::ServerCapabilities;
+using gladllm::ServerOwner;
+using gladllm::ServerOwnerRecord;
+using gladllm::SingleInstanceGuard;
 
 #ifndef GLADOCR_MOCK_SERVER
 #define GLADOCR_MOCK_SERVER "mock_llama_server"

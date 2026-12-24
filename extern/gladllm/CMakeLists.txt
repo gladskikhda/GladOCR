@@ -51,19 +51,40 @@ qt_add_library(gladllm STATIC
     gladllm/DownloadTask.cpp
     gladllm/FileDigest.h
     gladllm/FileDigest.cpp
+    gladllm/HostInfo.h
+    gladllm/HostInfo.cpp
     gladllm/HttpClient.h
     gladllm/HttpClient.cpp
     gladllm/InstallLockGuard.h
     gladllm/InstallLockGuard.cpp
+    gladllm/LaunchProfile.h
+    gladllm/LaunchProfile.cpp
     gladllm/LlamaClient.h
     gladllm/LlamaClient.cpp
+    gladllm/ProcessGuard.h
     gladllm/RequestJournal.h
     gladllm/RequestJournal.cpp
+    gladllm/RuntimeLocator.h
+    gladllm/RuntimeLocator.cpp
+    gladllm/ServerCapabilities.h
+    gladllm/ServerCapabilities.cpp
+    gladllm/ServerOwner.h
+    gladllm/ServerOwner.cpp
+    gladllm/SingleInstanceGuard.h
+    gladllm/SingleInstanceGuard.cpp
     gladllm/StagedInstall.h
     gladllm/StagedInstall.cpp
     gladllm/ZipWriter.h
     gladllm/ZipWriter.cpp
 )
+
+if(WIN32)
+    target_sources(gladllm PRIVATE gladllm/ProcessGuard_win.cpp)
+elseif(APPLE)
+    target_sources(gladllm PRIVATE gladllm/ProcessGuard_mac.cpp)
+else()
+    target_sources(gladllm PRIVATE gladllm/ProcessGuard_linux.cpp)
+endif()
 
 target_include_directories(gladllm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladllm PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent ZLIB::ZLIB)

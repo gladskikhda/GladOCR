@@ -5,8 +5,8 @@
 #include <QString>
 
 #include "config/ProfileStore.h"
-#include "core/LaunchProfile.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/LaunchProfile.h"
 #include "runtime/LaunchParametersModel.h"
 
 class QAbstractListModel;
@@ -25,13 +25,13 @@ class LaunchProfileStore : public QObject
     Q_PROPERTY(QString modelRuntimeNote READ modelRuntimeNote NOTIFY profileChanged)
 
 public:
-    explicit LaunchProfileStore(SettingsStore &settings, const QString &builtInPath = QString::fromUtf8(LaunchProfile::kBuiltInPath), QObject *parent = nullptr);
+    explicit LaunchProfileStore(SettingsStore &settings, const QString &builtInPath = QString::fromUtf8(gladllm::LaunchProfile::kBuiltInPath), QObject *parent = nullptr);
 
     QAbstractListModel *draftModel() const { return m_model; }
     QString draftProfileId() const { return m_draftProfileId; }
     QString activeProfileId() const;
-    LaunchProfile activeProfile() const;
-    LaunchProfile activeProfile(const QString &modelId, const QString &role) const;
+    gladllm::LaunchProfile activeProfile() const;
+    gladllm::LaunchProfile activeProfile(const QString &modelId, const QString &role) const;
 
     bool modelProfileMissing() const;
     QString modelRuntimeNote() const;
@@ -56,10 +56,10 @@ signals:
 private:
     static constexpr int kSchemaVersion = 1;
 
-    const LaunchProfile *findPreset(const QString &id) const;
+    const gladllm::LaunchProfile *findPreset(const QString &id) const;
     void ensureProfileResolved();
-    bool presetMatches(const LaunchProfile &preset, const QString &backend, const QString &osTag) const;
-    LaunchProfile compose(const LaunchProfile &profile, const QString &modelId, const QString &role) const;
+    bool presetMatches(const gladllm::LaunchProfile &preset, const QString &backend, const QString &osTag) const;
+    gladllm::LaunchProfile compose(const gladllm::LaunchProfile &profile, const QString &modelId, const QString &role) const;
     bool modelNotInCatalog(const QString &modelId) const;
     QString targetBackend() const;
 
@@ -67,8 +67,8 @@ private:
     void composeDraft();
 
     SettingsStore &m_settings;
-    ProfileStore<LaunchProfile> m_profiles;
-    QList<LaunchParameter> m_policy;
+    ProfileStore<gladllm::LaunchProfile> m_profiles;
+    QList<gladllm::LaunchParameter> m_policy;
     QList<ModelProfiles::Profile> m_modelProfiles;
     QString m_draftProfileId;
     LaunchParametersModel *m_model = nullptr;

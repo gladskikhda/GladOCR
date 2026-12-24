@@ -1,4 +1,4 @@
-#include "core/LaunchProfile.h"
+#include "gladllm/LaunchProfile.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -248,4 +248,4 @@ QJsonObject LaunchProfile::toJson() const
     return obj;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm
