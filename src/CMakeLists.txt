@@ -157,10 +157,6 @@ target_link_libraries(gladocr_parsers PUBLIC gladocr_core Qt6::Core)
 
 # ---- gladocr_runtime -----------------------------------------------------------
 qt_add_library(gladocr_runtime STATIC
-    runtime/ModelQuantModel.h
-    runtime/ModelQuantModel.cpp
-    runtime/InstalledFilesModel.h
-    runtime/InstalledFilesModel.cpp
     runtime/RuntimeHost.h
     runtime/RuntimeHost.cpp
     runtime/RuntimeSettingsAdapter.h
@@ -171,15 +167,13 @@ qt_add_library(gladocr_runtime STATIC
     runtime/SelfTestController.cpp
     runtime/ModelDescriptors.h
     runtime/ModelDescriptors.cpp
-    runtime/ModelInstaller.h
-    runtime/ModelInstaller.cpp
     runtime/LogDocumentSync.h
     runtime/LogDocumentSync.cpp
 )
 target_include_directories(gladocr_runtime PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(gladocr_runtime
-    # Qt6::Qml is PUBLIC: SelfTestController.h / ModelInstaller.h include
-    # <QQmlEngine>, so consumers need the include path
+    # Qt6::Qml is PUBLIC: SelfTestController.h includes <QQmlEngine>,
+    # so consumers need the include path
     PUBLIC gladocr_config gladocr_core gladocr_models Qt6::Qml
     PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Quick ZLIB::ZLIB
 )

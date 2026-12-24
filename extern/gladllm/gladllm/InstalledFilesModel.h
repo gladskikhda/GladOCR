@@ -5,7 +5,7 @@
 
 #include "gladllm/ModelRegistry.h"
 
-namespace gladocr {
+namespace gladllm {
 
 class ModelInstaller;
 
@@ -36,14 +36,14 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    void setSource(QList<gladllm::ModelEntry> entries);
+    void setSource(QList<ModelEntry> entries);
     // Usage counts and removal guards changed (settings or runtime state);
     // the entry list itself is unchanged.
     void refresh();
 
 private:
     ModelInstaller &m_installer;
-    QList<gladllm::ModelEntry> m_entries;
+    QList<ModelEntry> m_entries;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

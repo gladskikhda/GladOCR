@@ -207,10 +207,6 @@ class FakeModelInstaller : public QObject
     Q_PROPERTY(int installedCount READ installedCount CONSTANT)
     Q_PROPERTY(QObject *installedFiles READ installedFiles CONSTANT)
     Q_PROPERTY(QObject *allModels READ allModels CONSTANT)
-    Q_PROPERTY(QObject *checkQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *decisionQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *layoutQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *fixQuantModels READ quantModels CONSTANT)
 
 public:
     enum State { Idle = 0, Fetching = 1, ReadyToDownload = 2, Downloading = 3, Error = 4 };
@@ -225,7 +221,11 @@ public:
     int installedCount() const { return 0; }
     QObject *installedFiles() const { return m_models; }
     QObject *allModels() const { return m_models; }
-    QObject *quantModels() const { return m_models; }
+    Q_INVOKABLE QObject *quantModel(const QString &task) const
+    {
+        Q_UNUSED(task)
+        return m_models;
+    }
 
     Q_INVOKABLE void reloadPresets() {}
     Q_INVOKABLE void setDraftRuntimeModes(const QVariantMap &modes) { Q_UNUSED(modes) }

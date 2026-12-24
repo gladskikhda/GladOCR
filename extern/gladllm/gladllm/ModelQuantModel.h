@@ -6,12 +6,13 @@
 #include <QString>
 #include <QVariantMap>
 
-#include "core/ModelProfiles.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelDescriptor.h"
 #include "gladllm/ModelMemoryEstimator.h"
 #include "gladllm/ModelRegistry.h"
 #include "gladllm/RuntimeSettings.h"
 
-namespace gladocr {
+namespace gladllm {
 
 class ModelInstaller;
 
@@ -64,7 +65,7 @@ public:
     };
     Q_ENUM(Roles)
 
-    ModelQuantModel(ModelInstaller &installer, gladllm::RuntimeSettings &settings, QString role, QObject *parent = nullptr);
+    ModelQuantModel(ModelInstaller &installer, const RuntimeSettings &settings, const KnownModels &models, QString task, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -82,8 +83,8 @@ public:
     Q_INVOKABLE int rowIndexOf(const QString &key) const;
     Q_INVOKABLE QVariantMap rowFor(const QString &key) const;
 
-    static bool matchesRole(const gladllm::ModelEntry &entry, const gladllm::RuntimeSettings &settings, const QString &role);
-    static QString displayTitle(const gladllm::ModelEntry &entry);
+    static bool matchesRole(const ModelEntry &entry, const RuntimeSettings &settings, const QString &role, const QString &defaultTask);
+    static QString displayTitle(const ModelEntry &entry);
     // File identity across multi-part names: "model-00001-of-00002.gguf" and
     // the quantization leaf both reduce to "model".
     static QString stemName(const QString &pathOrFile);
@@ -95,7 +96,7 @@ private:
     QList<Row> buildRows() const;
     // The card the quantization needs: the weights, the projector, the draft,
     // the KV cache, the working set and the vision encoder (ADR 191).
-    gladllm::ModelMemoryEstimate requirementFor(const ModelProfiles::Profile &profile, qint64 weightsBytes, qint64 projectorBytes) const;
+    ModelMemoryEstimate requirementFor(const ModelDescriptor &descriptor, qint64 weightsBytes, qint64 projectorBytes) const;
     int selectedIndex(const Row &row) const;
     const Row *findRow(const QString &key) const;
     const Quant *quantFor(const QString &key, const QString &quantId) const;
@@ -104,10 +105,11 @@ private:
     static QString signatureOf(const QList<Row> &rows);
 
     ModelInstaller &m_installer;
-    gladllm::RuntimeSettings &m_settings;
-    QString m_role;  // model-profile role id this list serves
+    const RuntimeSettings &m_settings;
+    const KnownModels &m_models;
+    QString m_task;  // registered task id, or empty for the management list
     QList<Row> m_rows;
     QString m_signature;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

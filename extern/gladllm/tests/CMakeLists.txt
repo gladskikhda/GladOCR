@@ -122,6 +122,10 @@ gladllm_add_test(NAME test_runtime_controller
     SOURCES test_runtime_controller.cpp
 )
 
+gladllm_add_test(NAME test_model_installer_tasks
+    SOURCES test_model_installer_tasks.cpp
+)
+
 # A test without an explicit TIMEOUT gets 300 s and a headless platform, so a
 # hang fails the run instead of blocking ctest forever. An explicit entry wins:
 # the loop only appends a platform that is not set yet.

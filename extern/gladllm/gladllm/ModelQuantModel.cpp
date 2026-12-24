@@ -1,4 +1,4 @@
-#include "runtime/ModelQuantModel.h"
+#include "gladllm/ModelQuantModel.h"
 
 #include <QFileInfo>
 #include <QSet>
@@ -6,33 +6,17 @@
 
 #include <algorithm>
 
-#include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfile.h"
 #include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelInstaller.h"
 #include "gladllm/ModelMemoryEstimator.h"
 #include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimeSettings.h"
-#include "runtime/ModelInstaller.h"
 
-using gladllm::budgetFromLaunch;
-using gladllm::estimateMemory;
-using gladllm::KnownModels;
-using gladllm::LaunchProfile;
-using gladllm::ModelCatalog;
-using gladllm::ModelDescriptor;
-using gladllm::ModelEntry;
-using gladllm::ModelMemoryBudget;
-using gladllm::ModelMemoryEstimate;
-using gladllm::ModelMemoryShape;
-using gladllm::ModelPreset;
-using gladllm::ramFloorLabelBytes;
-using gladllm::RuntimeSettings;
-using gladllm::shapeFromCard;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -105,20 +89,20 @@ ModelQuantModel::Quant quantOf(const QList<ModelEntry> &installed,
     return quant;
 }
 
-// The management list is role-agnostic: a model is measured in the role that
-// asks the most of it — the layout task if it has one (a page fills the image
-// budget), its first role otherwise.
-QString effectiveRole(const ModelProfiles::Profile &profile, const QString &role)
+// The management list is role-agnostic: a model is measured in the task that
+// asks the most of it — a whole-page task if it has one (a page fills the image
+// budget), its first task otherwise.
+QString effectiveTask(const ModelDescriptor &descriptor, const QString &task)
 {
-    if (role != QLatin1String("all"))
-        return role;
-    QStringList names = profile.roles.keys();
+    if (!task.isEmpty())
+        return task;
+    QStringList names = descriptor.tasks.keys();
     std::sort(names.begin(), names.end());
     for (const QString &name : std::as_const(names)) {
-        if (name == QLatin1String("layout"))
+        if (descriptor.tasks.value(name).wholePage)
             return name;
     }
-    return names.isEmpty() ? role : names.first();
+    return names.isEmpty() ? task : names.first();
 }
 
 QVariantMap quantMap(const ModelQuantModel::Quant &q)
@@ -140,8 +124,8 @@ QVariantMap quantMap(const ModelQuantModel::Quant &q)
 
 }  // namespace
 
-ModelQuantModel::ModelQuantModel(ModelInstaller &installer, RuntimeSettings &settings, QString role, QObject *parent)
-    : QAbstractListModel(parent), m_installer(installer), m_settings(settings), m_role(std::move(role))
+ModelQuantModel::ModelQuantModel(ModelInstaller &installer, const RuntimeSettings &settings, const KnownModels &models, QString task, QObject *parent)
+    : QAbstractListModel(parent), m_installer(installer), m_settings(settings), m_models(models), m_task(std::move(task))
 {
 }
 
@@ -243,82 +227,92 @@ void ModelQuantModel::refresh()
         emit countChanged();
 }
 
-ModelMemoryEstimate ModelQuantModel::requirementFor(const ModelProfiles::Profile &profile, qint64 weightsBytes, qint64 projectorBytes) const
+ModelMemoryEstimate ModelQuantModel::requirementFor(const ModelDescriptor &descriptor, qint64 weightsBytes, qint64 projectorBytes) const
 {
     ModelMemoryEstimate estimate;
-    const ModelDescriptor *descriptor = m_installer.models().find(profile.id);
-    if (!descriptor || !descriptor->memory.valid)
+    if (!descriptor.memory.valid)
         return estimate;
-    const QString role = effectiveRole(profile, m_role);
-    const LaunchProfile launch = m_installer.runtime().launchProfiles().activeProfile(profile.id, role);
-    const int visionTokens = m_installer.models().visionTokensFor(*descriptor, role);
-    ModelMemoryShape shape = shapeFromCard(descriptor->memory);
+    const QString task = effectiveTask(descriptor, m_task);
+    const LaunchProfile launch = m_installer.runtime().launchProfiles().activeProfile(descriptor.id, task);
+    const int visionTokens = m_models.visionTokensFor(descriptor, task);
+    ModelMemoryShape shape = shapeFromCard(descriptor.memory);
     shape.weightsBytes = weightsBytes;
     shape.projectorBytes = projectorBytes;
-    shape.draftBytes = descriptor->memory.draftBytes;
+    shape.draftBytes = descriptor.memory.draftBytes;
     const ModelMemoryBudget budget = budgetFromLaunch(launch, visionTokens);
     return estimateMemory(shape, budget);
 }
 
 QList<ModelQuantModel::Row> ModelQuantModel::buildRows() const
 {
-    // The management list ("all", the rework plan's stage 7) shows every
+    // The management list (empty task, the rework plan's stage 7) shows every
     // profile and every installed entry regardless of the task heuristics,
     // and marks nothing active — assigning models to tasks lives in the task
     // window.
-    const bool all = m_role == QLatin1String("all");
-    const QString activePath = all ? QString() : m_settings.modelPathForTask(m_role);
-    const QList<ModelPreset> &presets = m_installer.presetsForRole(m_role);
+    const bool all = m_task.isEmpty();
+    const QString activePath = all ? QString() : m_settings.modelPathForTask(m_task);
+    const QList<ModelPreset> &presets = m_installer.presetsForRole(m_task);
     const QList<ModelEntry> &installed = m_installer.installedEntries();
+    const QString defaultTask = m_installer.tasks().defaultTask();
 
-    const QList<ModelProfiles::Profile> profiles = all ? ModelProfiles::instance() : ModelProfiles::forRole(ModelProfiles::instance(), m_role);
+    QList<const ModelDescriptor *> descriptors;
+    if (all) {
+        const QList<ModelDescriptor> &catalog = m_models.all();
+        descriptors.reserve(catalog.size());
+        for (const ModelDescriptor &descriptor : catalog)
+            descriptors.append(&descriptor);
+    } else {
+        descriptors = m_models.forTask(m_task);
+    }
+
     QList<Row> rows;
-    for (const ModelProfiles::Profile &profile : std::as_const(profiles)) {
+    for (const ModelDescriptor *descriptorPtr : std::as_const(descriptors)) {
+        const ModelDescriptor &descriptor = *descriptorPtr;
         // A weights-less profile (ADR 336) lists only while its task runs on
         // the external endpoint: there is nothing on this machine behind it,
         // so the whole-catalog list never shows it either.
-        const bool externalOnly = profile.externalOnly && !all && !m_installer.taskRunsLocally(m_role);
+        const bool externalOnly = descriptor.externalOnly && !all && !m_installer.taskRunsLocally(m_task);
         Row row;
-        row.key = profile.id;
-        row.title = profile.title;
-        row.subtitle = profile.files.repo;
-        row.license = profile.license;
-        row.runtimeNote = profile.runtimeNote;
-        row.provenance = ModelProfiles::provenanceLine(profile);
+        row.key = descriptor.id;
+        row.title = descriptor.title;
+        row.subtitle = descriptor.files.repo;
+        row.license = descriptor.license;
+        row.runtimeNote = descriptor.runtimeNote;
+        row.provenance = descriptor.provenance;
         row.profile = true;
 
         // The projector the model needs: the file on disk when it is
         // installed, the curated size otherwise.
-        qint64 projectorBytes = profile.files.mmproj.sizeBytes;
+        qint64 projectorBytes = descriptor.files.projector.sizeBytes;
         for (const ModelEntry &entry : installed) {
-            if (entry.repo == profile.files.repo && !entry.mmprojPath.isEmpty()) {
+            if (entry.repo == descriptor.files.repo && !entry.mmprojPath.isEmpty()) {
                 projectorBytes = QFileInfo(entry.mmprojPath).size();
                 break;
             }
         }
 
         QSet<QString> covered;
-        for (const ModelProfiles::Quant &quant : profile.files.quants) {
+        for (const ModelQuantization &quant : descriptor.files.quants) {
             const QString stem = modelStem(quant.file);
-            row.quants.append(quantOf(installed, presets, profile.id, profile.files.repo, stem, quant.id.toUpper(), quant.sizeBytes, activePath));
+            row.quants.append(quantOf(installed, presets, descriptor.id, descriptor.files.repo, stem, quant.id.toUpper(), quant.sizeBytes, activePath));
             covered.insert(stem);
         }
         for (int i = 0; i < installed.size(); ++i) {
             const ModelEntry &entry = installed.at(i);
             const QString stem = modelStem(entry.modelPath);
-            if (entry.repo != profile.files.repo || covered.contains(stem))
+            if (entry.repo != descriptor.files.repo || covered.contains(stem))
                 continue;
-            if (!all && !matchesRole(entry, m_settings, m_role))
+            if (!all && !matchesRole(entry, m_settings, m_task, defaultTask))
                 continue;
-            row.quants.append(quantOf(installed, presets, profile.id, profile.files.repo, stem, quantLabelOf(m_installer.models(), entry), 0, activePath));
+            row.quants.append(quantOf(installed, presets, descriptor.id, descriptor.files.repo, stem, quantLabelOf(m_models, entry), 0, activePath));
             covered.insert(stem);
         }
         for (Quant &quant : row.quants) {
-            const ModelMemoryEstimate req = requirementFor(profile, quant.size, projectorBytes);
+            const ModelMemoryEstimate req = requirementFor(descriptor, quant.size, projectorBytes);
             quant.vramBytes = req.requiredVramBytes;
             quant.vramFloorBytes = req.vramFloorBytes;
             quant.ramBytes = req.requiredRamBytes;
-            quant.cpuOffload = profile.memory.valid && profile.memory.cpuOffload;
+            quant.cpuOffload = descriptor.memory.valid && descriptor.memory.cpuOffload;
         }
         if (!row.quants.isEmpty() || externalOnly)
             rows.append(row);
@@ -326,9 +320,9 @@ QList<ModelQuantModel::Row> ModelQuantModel::buildRows() const
 
     for (int i = 0; i < installed.size(); ++i) {
         const ModelEntry &entry = installed.at(i);
-        if (!entry.repo.isEmpty() && !ModelProfiles::idForRepo(ModelProfiles::instance(), entry.repo).isEmpty())
+        if (!entry.repo.isEmpty() && !m_models.idForRepo(entry.repo).isEmpty())
             continue;
-        if (!all && !matchesRole(entry, m_settings, m_role))
+        if (!all && !matchesRole(entry, m_settings, m_task, defaultTask))
             continue;
         Row row;
         row.key = entry.id;
@@ -336,7 +330,7 @@ QList<ModelQuantModel::Row> ModelQuantModel::buildRows() const
         row.subtitle = entry.dir.isEmpty() ? QFileInfo(entry.modelPath).absolutePath() : entry.dir;
         row.license = entry.license;
         Quant quant;
-        quant.id = quantLabelOf(m_installer.models(), entry);
+        quant.id = quantLabelOf(m_models, entry);
         quant.entryIndex = i;
         quant.size = entry.byteSize;
         quant.active = !entry.modelPath.isEmpty() && entry.modelPath == activePath;
@@ -477,7 +471,7 @@ int ModelQuantModel::presetIndexFor(const QString &key, const QString &quantId) 
     return quant ? quant->presetIndex : -1;
 }
 
-bool ModelQuantModel::matchesRole(const ModelEntry &entry, const RuntimeSettings &settings, const QString &role)
+bool ModelQuantModel::matchesRole(const ModelEntry &entry, const RuntimeSettings &settings, const QString &role, const QString &defaultTask)
 {
     const bool active = !entry.modelPath.isEmpty() && entry.modelPath == settings.modelPathForTask(role);
     if (active)
@@ -485,11 +479,10 @@ bool ModelQuantModel::matchesRole(const ModelEntry &entry, const RuntimeSettings
     if (!entry.tasks.isEmpty())
         return entry.tasks.contains(role);
     // Legacy entries carry no task tags; they predate the task rework, so the
-    // recognition task gets the vision-capability heuristic: a text-only file
-    // read as a block model, a projector-bearing one as the page task's — and
-    // the page task is gone, so the projector-bearing entry stays out of the
-    // role lists until the user re-activates it from Settings → Models.
-    if (role != QLatin1String("blockRecognition"))
+    // default task gets the vision-capability heuristic: a text-only file
+    // belongs to it, while a projector-bearing one stays out of the task lists
+    // until the user re-activates it from Settings → Models.
+    if (role != defaultTask)
         return false;
     return entry.mmprojPath.isEmpty();
 }
@@ -512,4 +505,4 @@ QString ModelQuantModel::displayTitle(const ModelEntry &entry)
     return display;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

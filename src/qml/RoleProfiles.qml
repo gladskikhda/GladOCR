@@ -18,7 +18,7 @@ QtObject {
         "blockRecognition": {
             title: qsTr("Block recognition"),
             hint: qsTr("Sampling parameters sent with every block OCR request. The set comes from the model profile — edit the values, not the list."),
-            quantModels: function() { return ModelInstaller.checkQuantModels; },
+            quantModels: function() { return ModelInstaller.quantModel("blockRecognition"); },
             profiles: function() { return RequestProfilesBlock; },
             requestProfileId: function() { return Settings.modelRecipeId; },
             setRequestProfileId: function(id) { Settings.modelRecipeId = id; }
@@ -26,7 +26,7 @@ QtObject {
         "decision": {
             title: qsTr("Verification"),
             hint: qsTr("Request parameters for the decision endpoint. The set comes from the model profile — edit the values, not the list."),
-            quantModels: function() { return ModelInstaller.decisionQuantModels; },
+            quantModels: function() { return ModelInstaller.quantModel("decision"); },
             profiles: function() { return RequestProfilesDecision; },
             requestProfileId: function() { return Settings.decisionRequestProfileId; },
             setRequestProfileId: function(id) { Settings.decisionRequestProfileId = id; }
@@ -34,7 +34,7 @@ QtObject {
         "layout": {
             title: qsTr("Markup"),
             hint: qsTr("Sampling parameters sent with every page markup request. The set comes from the model profile — edit the values, not the list."),
-            quantModels: function() { return ModelInstaller.layoutQuantModels; },
+            quantModels: function() { return ModelInstaller.quantModel("layout"); },
             profiles: function() { return RequestProfilesLayout; },
             requestProfileId: function() { return Settings.layoutRequestProfileId; },
             setRequestProfileId: function(id) { Settings.layoutRequestProfileId = id; }
@@ -42,7 +42,7 @@ QtObject {
         "fix": {
             title: qsTr("Block fix"),
             hint: qsTr("Sampling parameters sent with every block fix request. The set comes from the model profile — edit the values, not the list."),
-            quantModels: function() { return ModelInstaller.fixQuantModels; },
+            quantModels: function() { return ModelInstaller.quantModel("fix"); },
             profiles: function() { return RequestProfilesFix; },
             requestProfileId: function() { return Settings.fixRequestProfileId; },
             setRequestProfileId: function(id) { Settings.fixRequestProfileId = id; }

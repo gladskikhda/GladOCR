@@ -9,27 +9,30 @@
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
+#include "gladllm/InstalledFilesModel.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
+#include "gladllm/ModelInstaller.h"
+#include "gladllm/ModelQuantModel.h"
 #include "gladllm/ModelRegistry.h"
 #include "gladllm/RuntimeController.h"
 #include "gladllm/TaskRegistry.h"
-#include "runtime/InstalledFilesModel.h"
 #include "runtime/ModelDescriptors.h"
-#include "runtime/ModelInstaller.h"
-#include "runtime/ModelQuantModel.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
 using gladllm::formatBytes;
+using gladllm::InstalledFilesModel;
 using gladllm::InstalledState;
 using gladllm::KnownModels;
 using gladllm::LaunchProfileStore;
 using gladllm::ModelEntry;
+using gladllm::ModelInstaller;
 using gladllm::ModelOrigin;
+using gladllm::ModelQuantModel;
 using gladllm::ModelRegistry;
 using gladllm::RuntimeController;
 using gladllm::TaskRegistry;
@@ -161,7 +164,7 @@ private:
 
     // The models list is one row per model, its quantizations inside the row
     // (ADR 122); the helpers read it the way the QML delegate does.
-    static QAbstractItemModel *checkModels(ModelInstaller &installer) { return qobject_cast<QAbstractItemModel *>(installer.checkQuantModels()); }
+    static QAbstractItemModel *checkModels(ModelInstaller &installer) { return qobject_cast<QAbstractItemModel *>(installer.quantModel(QStringLiteral("blockRecognition"))); }
 
     static ModelQuantModel *quantModel(QAbstractItemModel *model) { return qobject_cast<ModelQuantModel *>(model); }
 
@@ -191,10 +194,7 @@ private:
     // row is a model, the registry index belongs to one of its quantizations.
     static QString pathOf(ModelInstaller &installer, const QString &key, const QString &role = QStringLiteral("blockRecognition"))
     {
-        auto *model = qobject_cast<ModelQuantModel *>(role == QLatin1String("decision") ? installer.decisionQuantModels()
-                                                      : role == QLatin1String("layout") ? installer.layoutQuantModels()
-                                                      : role == QLatin1String("fix")    ? installer.fixQuantModels()
-                                                                                        : installer.checkQuantModels());
+        auto *model = qobject_cast<ModelQuantModel *>(installer.quantModel(role));
         const QList<int> indexes = model->entryIndexesFor(key);
         return indexes.isEmpty() ? QString() : installer.installedEntries().at(indexes.first()).modelPath;
     }
@@ -509,8 +509,8 @@ private slots:
         s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         auto *check = checkModels(*s->installer);
-        auto *decision = qobject_cast<ModelQuantModel *>(s->installer->decisionQuantModels());
-        auto *fix = qobject_cast<ModelQuantModel *>(s->installer->fixQuantModels());
+        auto *decision = qobject_cast<ModelQuantModel *>(s->installer->quantModel(QStringLiteral("decision")));
+        auto *fix = qobject_cast<ModelQuantModel *>(s->installer->quantModel(QStringLiteral("fix")));
 
         QStringList checkKeys;
         for (int i = 0; i < check->rowCount(); ++i)
@@ -527,7 +527,7 @@ private slots:
 
         // The layout list serves the layout task only (ADR 150): one shipped
         // profile declares it.
-        auto *layout = qobject_cast<ModelQuantModel *>(s->installer->layoutQuantModels());
+        auto *layout = qobject_cast<ModelQuantModel *>(s->installer->quantModel(QStringLiteral("layout")));
         QVERIFY(layout);
         QStringList layoutKeys;
         for (int i = 0; i < layout->rowCount(); ++i)
@@ -568,7 +568,7 @@ private slots:
         s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         ModelInstaller &mi = *s->installer;
 
-        auto *fix = quantModel(qobject_cast<QAbstractItemModel *>(mi.fixQuantModels()));
+        auto *fix = quantModel(qobject_cast<QAbstractItemModel *>(mi.quantModel(QStringLiteral("fix"))));
         QVERIFY(rowOfKey(fix, QStringLiteral("external-universal")) < 0);  // the saved mode is managed
 
         QVariantMap modes;
@@ -1045,7 +1045,7 @@ private slots:
         // management list marks nothing active — the role list is where the
         // active flag lives.
         QVERIFY(installer.setActiveModel(0, QStringLiteral("blockRecognition")).isEmpty());
-        auto *checkList = qobject_cast<ModelQuantModel *>(installer.checkQuantModels());
+        auto *checkList = qobject_cast<ModelQuantModel *>(installer.quantModel(QStringLiteral("blockRecognition")));
         QVERIFY(checkList);
         const int checkRow = rowOfKey(checkList, QStringLiteral("org__repo"));
         QVERIFY(checkRow >= 0);
@@ -1381,13 +1381,13 @@ private slots:
         auto *all = qobject_cast<ModelQuantModel *>(s->installer->allModels());
         QVERIFY(all);
         QVERIFY(all->entryIndexFor(QStringLiteral("org__repo_Q4_K_M"), QStringLiteral("Q4_K_M")) >= 0);
-        auto *check = qobject_cast<ModelQuantModel *>(s->installer->checkQuantModels());
+        auto *check = qobject_cast<ModelQuantModel *>(s->installer->quantModel(QStringLiteral("blockRecognition")));
         QVERIFY(check);
         QVERIFY(check->entryIndexFor(QStringLiteral("org__repo_Q4_K_M"), QStringLiteral("Q4_K_M")) < 0);
 
         // The decision task has no installed entry here; its shipped profile
         // offers a downloadable quantization that is the missing one.
-        auto *decision = qobject_cast<ModelQuantModel *>(s->installer->decisionQuantModels());
+        auto *decision = qobject_cast<ModelQuantModel *>(s->installer->quantModel(QStringLiteral("decision")));
         QVERIFY(decision);
         const int decisionRow = rowOfKey(decision, QStringLiteral("minicpm-jev"));
         QVERIFY(decisionRow >= 0);

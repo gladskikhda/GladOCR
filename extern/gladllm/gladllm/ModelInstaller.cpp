@@ -9,46 +9,26 @@
 #include <algorithm>
 #include <functional>
 
-#include "core/ConnectionRole.h"
 #include "gladllm/HardwareInfo.h"
+#include "gladllm/InstalledFilesModel.h"
 #include "gladllm/InstalledReconcile.h"
 #include "gladllm/LaunchProfileStore.h"
+#include "gladllm/ModelInstaller.h"
 #include "gladllm/ModelInstallTransaction.h"
 #include "gladllm/ModelPresetCatalog.h"
 #include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/RuntimeState.h"
-#include "runtime/InstalledFilesModel.h"
-#include "runtime/ModelInstaller.h"
 
-using gladllm::HardwareInfo;
-using gladllm::InstalledState;
-using gladllm::KnownModels;
-using gladllm::ModelDescriptor;
-using gladllm::ModelEntry;
-using gladllm::ModelInstallTransaction;
-using gladllm::ModelPreset;
-using gladllm::ModelPresetCatalog;
-using gladllm::ModelQuantization;
-using gladllm::ModelRegistry;
-using gladllm::ReconcileResult;
-using gladllm::ReconcileSelections;
-using gladllm::RuntimeController;
-using gladllm::RuntimePaths;
-using gladllm::RuntimeSettings;
-using gladllm::RuntimeState;
-using gladllm::SecretProvider;
-using gladllm::TaskRegistry;
-
-namespace gladocr {
+namespace gladllm {
 
 ModelInstaller::ModelInstaller(RuntimeSettings &settings, RuntimeController &runtime, InstalledState &state, const TaskRegistry &tasks, const KnownModels &models, QObject *parent)
     : QObject(parent), m_settings(settings), m_installState(state), m_tasks(tasks), m_models(models), m_runtime(runtime),
       m_transaction(new ModelInstallTransaction(settings, m_installState, m_models, m_tasks, this)), m_installedFiles(new InstalledFilesModel(*this, this)),
-      m_allModels(new ModelQuantModel(*this, settings, QStringLiteral("all"), this)), m_checkModels(new ModelQuantModel(*this, settings, QStringLiteral("blockRecognition"), this)),
-      m_decisionModels(new ModelQuantModel(*this, settings, QStringLiteral("decision"), this)), m_layoutModels(new ModelQuantModel(*this, settings, QStringLiteral("layout"), this)),
-      m_fixModels(new ModelQuantModel(*this, settings, QStringLiteral("fix"), this))
+      m_allModels(new ModelQuantModel(*this, settings, m_models, QString(), this))
 {
+    for (const QString &task : m_tasks.taskIds())
+        m_taskModels.insert(task, new ModelQuantModel(*this, settings, m_models, task, this));
     connect(m_transaction, &ModelInstallTransaction::stateChanged, this, [this](int state) { setState(static_cast<State>(state)); });
     connect(m_transaction, &ModelInstallTransaction::busyChanged, this, [this](bool busy) { setBusy(busy); });
     connect(m_transaction, &ModelInstallTransaction::progressChanged, this, [this](double progress) { setProgress(progress); });
@@ -89,46 +69,25 @@ QObject *ModelInstaller::allModels() const
     return m_allModels;
 }
 
-QObject *ModelInstaller::checkQuantModels() const
+QObject *ModelInstaller::allQuantModel() const
 {
-    return m_checkModels;
+    return m_allModels;
 }
 
-QObject *ModelInstaller::decisionQuantModels() const
+QObject *ModelInstaller::quantModel(const QString &task) const
 {
-    return m_decisionModels;
+    return m_taskModels.value(task, nullptr);
 }
 
-QObject *ModelInstaller::layoutQuantModels() const
+ModelQuantModel *ModelInstaller::quantModelFor(const QString &task) const
 {
-    return m_layoutModels;
-}
-
-QObject *ModelInstaller::fixQuantModels() const
-{
-    return m_fixModels;
-}
-
-ModelQuantModel *ModelInstaller::quantModel(const QString &task) const
-{
-    if (task == QLatin1String("all"))
-        return m_allModels;
-    switch (connectionRoleFromName(task)) {
-    case ConnectionRole::BlockRecognition:
-        return m_checkModels;
-    case ConnectionRole::Decision:
-        return m_decisionModels;
-    case ConnectionRole::Layout:
-        return m_layoutModels;
-    case ConnectionRole::Fix:
-        return m_fixModels;
-    }
-    return m_checkModels;
+    return task.isEmpty() ? m_allModels : m_taskModels.value(task, nullptr);
 }
 
 void ModelInstaller::publishInstalled()
 {
-    for (ModelQuantModel *model : {m_allModels, m_checkModels, m_decisionModels, m_layoutModels, m_fixModels})
+    m_allModels->refresh();
+    for (ModelQuantModel *model : std::as_const(m_taskModels))
         model->refresh();
     m_installedFiles->setSource(m_installed);
     emit installedChanged();
@@ -190,19 +149,13 @@ void ModelInstaller::retranslate()
 
 const QList<ModelPreset> &ModelInstaller::presetsForRole(const QString &task) const
 {
-    if (task == QLatin1String("all"))
+    if (task.isEmpty())
         return m_presetsAll;
-    switch (connectionRoleFromName(task)) {
-    case ConnectionRole::BlockRecognition:
-        return m_presetsValidate;
-    case ConnectionRole::Decision:
-        return m_presetsDecision;
-    case ConnectionRole::Layout:
-        return m_presetsLayout;
-    case ConnectionRole::Fix:
-        return m_presetsFix;
-    }
-    return m_presetsValidate;
+    const auto it = m_presetsByTask.constFind(task);
+    if (it != m_presetsByTask.constEnd())
+        return it.value();
+    static const QList<ModelPreset> kEmpty;
+    return kEmpty;
 }
 
 void ModelInstaller::reloadPresets()
@@ -220,20 +173,16 @@ void ModelInstaller::reloadPresetsInternal()
         setStatusMessage(err);
 
     m_presetsAll = all;
-    m_presetsValidate.clear();
-    m_presetsDecision.clear();
-    m_presetsLayout.clear();
-    m_presetsFix.clear();
+    m_presetsByTask.clear();
+    const QStringList taskIds = m_tasks.taskIds();
+    for (const QString &task : taskIds)
+        m_presetsByTask.insert(task, {});
     for (const ModelPreset &preset : all) {
         const QString modelId = preset.modelId.isEmpty() ? preset.id : preset.modelId;
-        if (m_models.binding(modelId, QStringLiteral("blockRecognition")))
-            m_presetsValidate.append(preset);
-        if (m_models.binding(modelId, QStringLiteral("decision")))
-            m_presetsDecision.append(preset);
-        if (m_models.binding(modelId, QStringLiteral("layout")))
-            m_presetsLayout.append(preset);
-        if (m_models.binding(modelId, QStringLiteral("fix")))
-            m_presetsFix.append(preset);
+        for (const QString &task : taskIds) {
+            if (m_models.binding(modelId, task))
+                m_presetsByTask[task].append(preset);
+        }
     }
 
     publishInstalled();
@@ -304,11 +253,12 @@ QString ModelInstaller::setActiveModel(int index, const QString &role)
     if (e.modelPath.isEmpty())
         return tr("This model has no model file selected");
 
-    m_settings.setModelPathForTask(role, e.modelPath);
+    const QString task = role.isEmpty() ? m_tasks.defaultTask() : role;
+    m_settings.setModelPathForTask(task, e.modelPath);
     if (!e.mmprojPath.isEmpty())
-        m_settings.setProjectorPathForTask(role, e.mmprojPath);
-    m_settings.setDraftPathForTask(role, e.draftPath);
-    m_settings.activateRepository(e.repo, role);
+        m_settings.setProjectorPathForTask(task, e.mmprojPath);
+    m_settings.setDraftPathForTask(task, e.draftPath);
+    m_settings.activateRepository(e.repo, task);
     m_settings.save();
     publishInstalled();
     return QString();
@@ -318,8 +268,9 @@ void ModelInstaller::selectQuant(const QString &key, const QString &quantId)
 {
     if (quantId.isEmpty())
         return;
-    const QList<ModelQuantModel *> models = {m_allModels, m_checkModels, m_decisionModels, m_layoutModels, m_fixModels};
-    const bool known = std::any_of(models.cbegin(), models.cend(), [&](const ModelQuantModel *model) { return model->hasQuant(key, quantId); });
+    bool known = m_allModels->hasQuant(key, quantId);
+    for (auto it = m_taskModels.constBegin(); !known && it != m_taskModels.constEnd(); ++it)
+        known = it.value()->hasQuant(key, quantId);
     if (!known)
         return;
     m_settings.setSelectedQuant(key, quantId);
@@ -328,7 +279,8 @@ void ModelInstaller::selectQuant(const QString &key, const QString &quantId)
 
 int ModelInstaller::installedIndexFor(const QString &key, const QString &quantId, const QString &role) const
 {
-    return quantModel(role)->entryIndexFor(key, quantId);
+    const ModelQuantModel *model = quantModelFor(role);
+    return model ? model->entryIndexFor(key, quantId) : -1;
 }
 
 int ModelInstaller::activeTaskCount(const ModelEntry &entry) const
@@ -394,8 +346,9 @@ void ModelInstaller::downloadQuant(const QString &key, const QString &quantId, c
 {
     if (m_busy)
         return;
+    const ModelQuantModel *model = quantModelFor(role);
     const QList<ModelPreset> &presets = presetsForRole(role);
-    const int preset = quantModel(role)->presetIndexFor(key, quantId);
+    const int preset = model ? model->presetIndexFor(key, quantId) : -1;
     if (preset < 0 || preset >= presets.size()) {
         setStatusMessage(tr("This quantization is not available for download"));
         setState(State::Error);
@@ -414,7 +367,8 @@ QString ModelInstaller::removeQuant(const QString &key, const QString &quantId, 
 
 QString ModelInstaller::removeModelRow(const QString &key, const QString &role)
 {
-    QList<int> targets = quantModel(role)->entryIndexesFor(key);
+    const ModelQuantModel *model = quantModelFor(role);
+    QList<int> targets = model ? model->entryIndexesFor(key) : QList<int>{};
     if (targets.isEmpty())
         return tr("This model is not installed");
 
@@ -592,7 +546,9 @@ QVariantList ModelInstaller::applyTaskChoices(const QVariantList &choices)
         const QString quantId = choice.value(QStringLiteral("quantId")).toString();
         if (key.isEmpty() || quantId.isEmpty())
             continue;
-        ModelQuantModel *model = quantModel(task);
+        ModelQuantModel *model = quantModelFor(task);
+        if (!model)
+            continue;
         const int entry = model->entryIndexFor(key, quantId);
         if (entry >= 0) {
             setActiveModel(entry, task);
@@ -665,7 +621,7 @@ QVariantList ModelInstaller::defaultTaskChoices(qint64 budgetBytes)
     QVariantList choices;
     for (const QString &task : m_tasks.taskIds()) {
         const QString key = m_models.defaultIdForTask(task);
-        ModelQuantModel *model = quantModel(task);
+        ModelQuantModel *model = quantModelFor(task);
         if (key.isEmpty() || !model || model->rowIndexOf(key) < 0)
             continue;
         const QVariantList quants = model->rowFor(key).value(QStringLiteral("quants")).toList();
@@ -767,9 +723,9 @@ void ModelInstaller::startNextQueuedInstall()
     }
     const TaskInstall item = m_taskQueue.takeFirst();
     m_runningInstall = item;
-    ModelQuantModel *model = quantModel(item.tasks.first());
+    ModelQuantModel *model = quantModelFor(item.tasks.first());
     const QList<ModelPreset> &presets = presetsForRole(item.tasks.first());
-    const int preset = model->presetIndexFor(item.key, item.quantId);
+    const int preset = model ? model->presetIndexFor(item.key, item.quantId) : -1;
     if (preset < 0 || preset >= presets.size()) {
         setStatusMessage(tr("This quantization is not available for download"));
         setState(State::Error);
@@ -790,10 +746,11 @@ void ModelInstaller::finishRunningInstall()
     // The transaction already activated the first task; the rest ride the
     // same download and are activated here.
     for (const QString &task : item.tasks.mid(1)) {
-        const int entry = quantModel(task)->entryIndexFor(item.key, item.quantId);
+        const ModelQuantModel *model = quantModelFor(task);
+        const int entry = model ? model->entryIndexFor(item.key, item.quantId) : -1;
         if (entry >= 0)
             setActiveModel(entry, task);
     }
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

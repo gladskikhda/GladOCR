@@ -130,14 +130,14 @@ class FakeModelInstaller : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QObject *allModels READ allModels CONSTANT)
-    Q_PROPERTY(QObject *checkQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *decisionQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *layoutQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *fixQuantModels READ quantModels CONSTANT)
 
 public:
     QObject *allModels() const { return m_models; }
-    QObject *quantModels() const { return m_models; }
+    Q_INVOKABLE QObject *quantModel(const QString &task) const
+    {
+        Q_UNUSED(task)
+        return m_models;
+    }
     QVariantList quants() const { return m_models->quants(); }
 
     // The models of the list: a test that needs a model in the dropdown of a

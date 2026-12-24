@@ -1,31 +1,25 @@
-#include "runtime/InstalledFilesModel.h"
+#include "gladllm/InstalledFilesModel.h"
 
 #include <QFileInfo>
 
-#include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/ModelCatalog.h"
-#include "runtime/ModelInstaller.h"
-#include "runtime/ModelQuantModel.h"
+#include "gladllm/ModelInstaller.h"
+#include "gladllm/ModelQuantModel.h"
 
-using gladllm::formatBytes;
-using gladllm::KnownModels;
-using gladllm::ModelCatalog;
-using gladllm::ModelEntry;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
-QString entryTitle(const ModelEntry &entry)
+QString entryTitle(const KnownModels &models, const ModelEntry &entry)
 {
     // The profile's display title for the repo (what the rows above show);
     // an unknown repo degrades to its HF form (org__repo → org/repo), a
     // hand-brought model to its file stem.
-    const QString profileId = ModelProfiles::idForRepo(ModelProfiles::instance(), entry.repo);
-    if (const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn(profileId))
-        return profile->title;
+    const QString modelId = models.idForRepo(entry.repo);
+    if (const ModelDescriptor *descriptor = models.find(modelId))
+        return descriptor->title;
     if (!entry.repo.isEmpty())
         return QString(entry.repo).replace(QLatin1String("__"), QLatin1String("/"));
     return ModelQuantModel::displayTitle(entry);
@@ -72,7 +66,7 @@ QVariant InstalledFilesModel::data(const QModelIndex &index, int role) const
     case EntryIdRole:
         return entry.id;
     case TitleRole:
-        return entryTitle(entry);
+        return entryTitle(m_installer.models(), entry);
     case QuantRole:
         return entryQuant(m_installer.models(), entry);
     case SizeBytesRole:
@@ -107,4 +101,4 @@ void InstalledFilesModel::refresh()
     emit dataChanged(index(0, 0), index(m_entries.size() - 1, 0));
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

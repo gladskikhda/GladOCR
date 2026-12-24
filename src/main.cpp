@@ -24,13 +24,13 @@
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
+#include "gladllm/ModelInstaller.h"
 #include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/SingleInstanceGuard.h"
 #include "gladllm/TaskRegistry.h"
 #include "runtime/ModelDescriptors.h"
-#include "runtime/ModelInstaller.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeLog.h"
 #include "runtime/RuntimeSettingsAdapter.h"
@@ -91,12 +91,12 @@ void connectShutdownHandlers(QGuiApplication &app,
                              gladllm::SingleInstanceGuard &instanceGuard,
                              gladllm::RuntimeController &runtimeController,
                              gladllm::RuntimeInstaller &runtimeInstaller,
-                             gladocr::ModelInstaller &modelInstaller)
+                             gladllm::ModelInstaller &modelInstaller)
 {
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &instanceGuard, &gladllm::SingleInstanceGuard::release);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeController, &gladllm::RuntimeController::shutdownSync);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeInstaller, &gladllm::RuntimeInstaller::shutdown);
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &gladocr::ModelInstaller::shutdown);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &gladllm::ModelInstaller::shutdown);
 }
 
 void setupQmlEngine(QQmlApplicationEngine &engine, gladocr::AppController &appController, gladocr::UiController &uiController, gladocr::WindowPlacement &windowPlacement)
@@ -190,7 +190,7 @@ int main(int argc, char *argv[])
     gladllm::HardwareInfo hardwareInfo;
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "HardwareInfo", &hardwareInfo);
 
-    gladocr::ModelInstaller modelInstaller(runtimeSettings, runtimeController, installedState, taskRegistry, knownModels);
+    gladllm::ModelInstaller modelInstaller(runtimeSettings, runtimeController, installedState, taskRegistry, knownModels);
     modelInstaller.setSecretProvider(gladocr::secretProvider());
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "ModelInstaller", &modelInstaller);
 
@@ -219,7 +219,7 @@ int main(int argc, char *argv[])
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &engine, [&engine]() { engine.retranslate(); });
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &runtimeController, &gladllm::RuntimeController::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &runtimeInstaller, &gladllm::RuntimeInstaller::retranslate);
-    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &modelInstaller, &gladocr::ModelInstaller::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &modelInstaller, &gladllm::ModelInstaller::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &selfTestController, &gladocr::SelfTestController::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &appController, &gladocr::AppController::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &problemLog, &gladocr::ProblemLog::retranslate);

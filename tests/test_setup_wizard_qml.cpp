@@ -99,10 +99,6 @@ class FakeModelInstaller : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QObject *allModels READ allModels CONSTANT)
-    Q_PROPERTY(QObject *checkQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *decisionQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *layoutQuantModels READ quantModels CONSTANT)
-    Q_PROPERTY(QObject *fixQuantModels READ quantModels CONSTANT)
     Q_PROPERTY(bool busy READ busy CONSTANT)
     Q_PROPERTY(int state READ state CONSTANT)
     Q_PROPERTY(bool taskQueueActive READ taskQueueActive CONSTANT)
@@ -114,7 +110,11 @@ public:
     Q_ENUM(State)
 
     QObject *allModels() const { return m_models; }
-    QObject *quantModels() const { return m_models; }
+    Q_INVOKABLE QObject *quantModel(const QString &task) const
+    {
+        Q_UNUSED(task)
+        return m_models;
+    }
     bool busy() const { return false; }
     int state() const { return Idle; }
     bool taskQueueActive() const { return false; }
