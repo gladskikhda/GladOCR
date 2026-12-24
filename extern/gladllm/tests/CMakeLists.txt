@@ -138,6 +138,37 @@ gladllm_add_test(NAME test_module_resources
     SOURCES test_module_resources.cpp
 )
 
+gladllm_add_test(NAME test_runtime_installer
+    SOURCES test_runtime_installer.cpp
+)
+
+gladllm_add_test(NAME test_install_lock
+    SOURCES test_install_lock.cpp
+)
+
+gladllm_add_test(NAME test_install_transaction
+    SOURCES test_install_transaction.cpp
+    LIBS ZLIB::ZLIB
+)
+target_compile_definitions(test_install_transaction PRIVATE
+    GLADLLM_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+)
+
+gladllm_add_test(NAME test_connection_probe
+    SOURCES test_connection_probe.cpp
+)
+target_compile_definitions(test_connection_probe PRIVATE
+    GLADLLM_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+)
+
+gladllm_add_test(NAME test_launch_profile
+    SOURCES test_launch_profile.cpp
+)
+
+gladllm_add_test(NAME test_launch_config
+    SOURCES test_launch_config.cpp
+)
+
 # A test without an explicit TIMEOUT gets 300 s and a headless platform, so a
 # hang fails the run instead of blocking ctest forever. An explicit entry wins:
 # the loop only appends a platform that is not set yet.

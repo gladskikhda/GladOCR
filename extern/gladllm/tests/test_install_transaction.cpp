@@ -10,17 +10,14 @@
 
 #include <zlib.h>
 
-#include "config/SettingsStore.h"
+#include "FakeRuntimeSettings.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ReleaseAsset.h"
 #include "gladllm/ReleaseCatalog.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/RuntimeSettingsAdapter.h"
-#include "testsettings.h"
 
-using namespace gladocr;
 using gladllm::InstalledBuildInfo;
 using gladllm::InstalledState;
 using gladllm::InstallOutput;
@@ -30,10 +27,10 @@ using gladllm::ReleaseCatalog;
 using gladllm::RuntimeInstaller;
 using gladllm::RuntimePaths;
 
-// Path to the mock_llama_server test double, injected by tests/CMakeLists.txt
-// as a compile definition (GLADOCR_MOCK_SERVER).
-#ifndef GLADOCR_MOCK_SERVER
-#define GLADOCR_MOCK_SERVER "mock_llama_server"
+// Path to the mock_llama_server test double, injected by CMake as a compile
+// definition (GLADLLM_MOCK_SERVER).
+#ifndef GLADLLM_MOCK_SERVER
+#define GLADLLM_MOCK_SERVER "mock_llama_server"
 #endif
 
 // InstallTransaction dispatches on Q_OS_WIN and expects the platform's binary
@@ -265,7 +262,7 @@ void TestInstallTransaction::installsSuccessfully()
 {
     // The mock llama-server binary is the payload; it must answer --version so
     // the probe inside InstallTransaction::start succeeds.
-    const QString mock = QString::fromUtf8(GLADOCR_MOCK_SERVER);
+    const QString mock = QString::fromUtf8(GLADLLM_MOCK_SERVER);
     QVERIFY2(QFile::exists(mock), qPrintable(mock));
     QFile mf(mock);
     QVERIFY2(mf.open(QIODevice::ReadOnly), "mock binary unreadable");
@@ -329,7 +326,7 @@ void TestInstallTransaction::installsFromTarGz()
 {
     // macOS ships a `.tar.gz` with the binary under a top-level build folder;
     // the transaction must locate llama-server inside it and commit.
-    const QString mock = QString::fromUtf8(GLADOCR_MOCK_SERVER);
+    const QString mock = QString::fromUtf8(GLADLLM_MOCK_SERVER);
     QVERIFY2(QFile::exists(mock), qPrintable(mock));
     QFile mf(mock);
     QVERIFY2(mf.open(QIODevice::ReadOnly), "mock binary unreadable");
@@ -426,18 +423,16 @@ void TestInstallTransaction::installedBackendFollowsTheTagOnDisk()
     mock.write("placeholder");
     mock.close();
 
-    TestSettingsIsolation isolation;
-    SettingsStore settings;
-    settings.setRuntimeRootDir(paths.rootDir());
-    settings.setRuntimeModelsDir(paths.modelsDir());
-    settings.setServerPath(server);
-    settings.setInstalledBuild(QStringLiteral("b11600"));
-    settings.setRuntimeBackend(QStringLiteral("cpu"));
+    FakeRuntimeSettings settings;
+    settings.runtimeRootDir_ = paths.rootDir();
+    settings.runtimeModelsDir_ = paths.modelsDir();
+    settings.serverPath_ = server;
+    settings.installedBuild_ = QStringLiteral("b11600");
+    settings.runtimeBackend_ = QStringLiteral("cpu");
     QCOMPARE(settings.runtimeBackend(), QStringLiteral("cpu"));
 
-    RuntimeSettingsAdapter runtimeSettings(settings);
-    InstalledState state(runtimeSettings);
-    RuntimeInstaller installer(runtimeSettings, state);
+    InstalledState state(settings);
+    RuntimeInstaller installer(settings, state);
 
     QCOMPARE(settings.runtimeBackend(), QStringLiteral("metal"));
 
@@ -464,10 +459,10 @@ void TestInstallTransaction::installedBackendFollowsTheTagOnDisk()
     QVERIFY(linuxFile.open(QIODevice::WriteOnly));
     linuxFile.write("placeholder");
     linuxFile.close();
-    settings.setServerPath(linuxServer);
+    settings.serverPath_ = linuxServer;
 
-    InstalledState otherState(runtimeSettings);
-    RuntimeInstaller other(runtimeSettings, otherState);
+    InstalledState otherState(settings);
+    RuntimeInstaller other(settings, otherState);
     other.shutdown();
     QCOMPARE(settings.runtimeBackend(), QStringLiteral("cpu"));
 }

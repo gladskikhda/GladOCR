@@ -9,31 +9,23 @@
 #include <QCoreApplication>
 #include <QProcess>
 #include <QRegularExpression>
-#include <QSettings>
 #include <QTemporaryDir>
 #include <QtTest>
 
 #include <memory>
 
-#include "config/SecretStore.h"
-#include "config/SettingsStore.h"
+#include "FakeRuntimeSettings.h"
 #include "gladllm/ConnectionProbe.h"
-#include "runtime/RuntimeHost.h"
-#include "runtime/RuntimeSettingsAdapter.h"
-#include "testsettings.h"
 
-using namespace gladocr;
 using gladllm::ConnectionProbe;
 
-#ifndef GLADOCR_MOCK_SERVER
-#define GLADOCR_MOCK_SERVER "mock_llama_server"
+#ifndef GLADLLM_MOCK_SERVER
+#define GLADLLM_MOCK_SERVER "mock_llama_server"
 #endif
 
 class TestConnectionProbe : public QObject
 {
     Q_OBJECT
-
-    TestSettingsIsolation m_settingsIsolation;
 
 private slots:
     void initTestCase();
@@ -50,18 +42,15 @@ private:
     int startServer(const QStringList &extraArgs);
     void stopServer();
 
-    std::unique_ptr<SettingsStore> m_settings;
-    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
+    std::unique_ptr<FakeRuntimeSettings> m_settings;
     std::unique_ptr<ConnectionProbe> m_probe;
     QProcess m_server;
 };
 
 void TestConnectionProbe::initTestCase()
 {
-    m_settings = std::make_unique<SettingsStore>();
-    m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
-    m_probe = std::make_unique<ConnectionProbe>(*m_runtimeSettings);
-    m_probe->setSecretProvider(gladocr::secretProvider());
+    m_settings = std::make_unique<FakeRuntimeSettings>();
+    m_probe = std::make_unique<ConnectionProbe>(*m_settings);
 }
 
 void TestConnectionProbe::cleanupTestCase()
@@ -74,7 +63,7 @@ int TestConnectionProbe::startServer(const QStringList &extraArgs)
     m_server.setProcessChannelMode(QProcess::MergedChannels);
     QStringList args = {QStringLiteral("--port"), QStringLiteral("0")};
     args.append(extraArgs);
-    m_server.start(QLatin1String(GLADOCR_MOCK_SERVER), args);
+    m_server.start(QLatin1String(GLADLLM_MOCK_SERVER), args);
     if (!m_server.waitForStarted(10000))
         return 0;
 
@@ -187,7 +176,7 @@ void TestConnectionProbe::anEmptyAddressIsReported()
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladllm-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_connection_probe"));
     TestConnectionProbe test;
     return QTest::qExec(&test, argc, argv);

@@ -6,16 +6,13 @@
 #include <QtTest>
 #include <QVariantMap>
 
-#include "config/SettingsStore.h"
+#include "FakeRuntimeSettings.h"
 #include "gladllm/InstalledBuildsModel.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/InstallLockGuard.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/RuntimeSettingsAdapter.h"
-#include "testsettings.h"
 
-using namespace gladocr;
 using gladllm::InstalledBuildsModel;
 using gladllm::InstalledState;
 using gladllm::InstallLockGuard;
@@ -36,16 +33,14 @@ class TestInstallLock : public QObject
     Q_OBJECT
 
 private:
-    // Must precede any SettingsStore created by the tests (see the header).
-    TestSettingsIsolation m_settingsIsolation;
-
     static RuntimePaths makePaths(const QString &root) { return RuntimePaths(QDir(root).filePath(QStringLiteral("app")), QDir(root).filePath(QStringLiteral("models"))); }
 
-    static void pointAtTempDir(SettingsStore &settings, const QString &root)
+    static void pointAtTempDir(FakeRuntimeSettings &settings, const QString &root)
     {
-        settings.setRuntimeRootDir(QDir(root).filePath(QStringLiteral("app")));
-        settings.setRuntimeModelsDir(QDir(root).filePath(QStringLiteral("models")));
-        settings.setInstalledBuild(QString());
+        settings.runtimeRootDir_ = QDir(root).filePath(QStringLiteral("app"));
+        settings.runtimeModelsDir_ = QDir(root).filePath(QStringLiteral("models"));
+        settings.installedBuild_.clear();
+        settings.touch();
     }
 
     // Creates a fake installed build: <runtimeDir>/llama.cpp-<build>-<backend>
@@ -100,16 +95,16 @@ private slots:
     void cleanupIsRefusedWhileAnotherInstanceInstalls()
     {
         QTemporaryDir root;
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         // An active build must exist, otherwise cleanup is refused by the
         // no-active-build guard instead of taking the lock at all.
         makeBuild(root.path(), QStringLiteral("llama.cpp-b100-cpu-win-x64"));
-        settings.setInstalledBuild(QStringLiteral("b100"));
+        settings.installedBuild_ = QStringLiteral("b100");
+        settings.touch();
 
         // Instance 1 is mid-install: it holds the install lock.
         const RuntimePaths paths = makePaths(root.path());
@@ -147,10 +142,9 @@ private slots:
     {
         QTemporaryDir rootA;
         QTemporaryDir rootB;
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, rootA.path());
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
+        InstalledState installed(settings);
         installed.ensureDirectories();  // QLockFile cannot create its parent dir
 
         InstallLockGuard guard([&installed]() -> QLockFile & { return installed.installLock(); });
@@ -181,19 +175,20 @@ private slots:
     {
         QTemporaryDir rootA;
         QTemporaryDir rootB;
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, rootA.path());
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         makeBuild(rootA.path(), QStringLiteral("llama.cpp-b100-cpu-win-x64"));
-        settings.setInstalledBuild(QStringLiteral("b100"));
+        settings.installedBuild_ = QStringLiteral("b100");
+        settings.touch();
         QVERIFY2(!installer.cleanupUnusedBuilds().contains(QStringLiteral("installing"), Qt::CaseInsensitive), qPrintable(installer.statusMessage()));
 
         pointAtTempDir(settings, rootB.path());
         makeBuild(rootB.path(), QStringLiteral("llama.cpp-b200-cpu-win-x64"));
-        settings.setInstalledBuild(QStringLiteral("b200"));
+        settings.installedBuild_ = QStringLiteral("b200");
+        settings.touch();
         installer.rescanInstalledBuilds();
         QCOMPARE(installer.installedBuildCount(), 1);
         QVERIFY2(!installer.cleanupUnusedBuilds().contains(QStringLiteral("installing"), Qt::CaseInsensitive), qPrintable(installer.statusMessage()));
@@ -206,11 +201,10 @@ private slots:
     void scanAndActivateRecoverAfterSettingsReset()
     {
         QTemporaryDir root;
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         makeBuild(root.path(), QStringLiteral("llama.cpp-b100-cpu-win-x64"));
         makeBuild(root.path(), QStringLiteral("llama.cpp-b101-cuda-cu12-win-x64"));
@@ -272,11 +266,10 @@ private slots:
     void cleanupRefusedWithoutActiveBuild()
     {
         QTemporaryDir root;
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());  // installedBuild left empty
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         makeBuild(root.path(), QStringLiteral("llama.cpp-b100-cpu-win-x64"));
         installer.rescanInstalledBuilds();

@@ -6,20 +6,14 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "config/SettingsStore.h"
-#include "core/ConnectionRole.h"
-#include "core/ModelProfiles.h"
+#include "FakeRuntimeSettings.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchParametersModel.h"
 #include "gladllm/LaunchProfileStore.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
 #include "gladllm/ServerLaunchConfig.h"
-#include "runtime/ModelDescriptors.h"
-#include "runtime/RuntimeSettingsAdapter.h"
-#include "testsettings.h"
 
-using namespace gladocr;
 using gladllm::KnownModels;
 using gladllm::LaunchParameter;
 using gladllm::LaunchParametersModel;
@@ -51,8 +45,8 @@ QString writeProfileFile(const QTemporaryDir &dir, const QString &name, const ch
 {
     const QString path = QDir(dir.path()).filePath(name);
     QFile file(path);
-    file.open(QIODevice::WriteOnly);
-    file.write(json);
+    if (file.open(QIODevice::WriteOnly))
+        file.write(json);
     return path;
 }
 
@@ -62,8 +56,6 @@ class TestLaunchConfig : public QObject
 {
     Q_OBJECT
 
-    TestSettingsIsolation m_settingsIsolation;
-
 private slots:
     void argvCoreFirstThenProfileRows();
     void argvPassesTheDraftModelPath();
@@ -71,7 +63,6 @@ private slots:
     void argvSkipsReservedNames();
     void argvNumericFormatting();
     void argvVerbatimDashNames();
-    void fromSettingsCarriesTheModelLaunchLayer();
     void displayCommandEscapes();
     void cyrillicAndSpacePaths();
 
@@ -218,30 +209,6 @@ void TestLaunchConfig::argvVerbatimDashNames()
     const QStringList args = cfg.toArguments(modernCaps());
     QVERIFY(args.contains(QStringLiteral("-ctk")));
     QVERIFY(args.contains(QStringLiteral("q8_0")));
-}
-
-// The full managed-start compose — policy, platform profile and the model
-// profile's launch layer, read back through fromSettings. MinerU's reply is
-// unreadable without its layer (the layout markers and the OTSL cell tokens
-// are special vocabulary the server strips from the output by default), so
-// this is the chain a broken merge would silently truncate.
-void TestLaunchConfig::fromSettingsCarriesTheModelLaunchLayer()
-{
-    SettingsStore settings;
-    RuntimeSettingsAdapter runtimeSettings(settings);
-    KnownModels models;
-    models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
-    LaunchProfileStore launchProfiles(runtimeSettings, models);
-    settings.setLayoutRequestProfileId(QStringLiteral("mineru"));
-
-    const ServerLaunchConfig layout = ServerLaunchConfig::fromSettings(runtimeSettings, launchProfiles, QStringLiteral("layout"));
-    const QStringList args = layout.toArguments(modernCaps());
-    QVERIFY2(args.contains(QStringLiteral("--special")), qPrintable(args.join(QLatin1Char(' '))));
-
-    settings.setModelRecipeId(QStringLiteral("mineru"));
-    const ServerLaunchConfig blocks = ServerLaunchConfig::fromSettings(runtimeSettings, launchProfiles, QStringLiteral("blockRecognition"));
-    const QStringList blockArgs = blocks.toArguments(modernCaps());
-    QVERIFY2(blockArgs.contains(QStringLiteral("--special")), qPrintable(blockArgs.join(QLatin1Char(' '))));
 }
 
 void TestLaunchConfig::displayCommandEscapes()
@@ -443,10 +410,10 @@ void TestLaunchConfig::apiKeyDoesNotSettleInTheUserJson()
     QTemporaryDir dir;
     const QString presetsPath = writeProfileFile(dir, QStringLiteral("presets.json"), kCpuPresetJson);
 
-    SettingsStore settings;
-    settings.setRuntimeRootDir(dir.path());
-    settings.setRuntimeModelsDir(QDir(dir.path()).filePath(QStringLiteral("models")));
-    settings.setRuntimeBackend(QStringLiteral("cpu"));
+    FakeRuntimeSettings settings;
+    settings.runtimeRootDir_ = dir.path();
+    settings.runtimeModelsDir_ = QDir(dir.path()).filePath(QStringLiteral("models"));
+    settings.runtimeBackend_ = QStringLiteral("cpu");
 
     const QDir profilesDir = RuntimePaths(settings.runtimeRootDir(), settings.runtimeModelsDir()).profilesDir();
     QVERIFY(QDir().mkpath(profilesDir.path()));
@@ -458,9 +425,8 @@ void TestLaunchConfig::apiKeyDoesNotSettleInTheUserJson()
                                  "{\"order\":2,\"name\":\"api-key\",\"value\":\"sk-hand-edited\"}]}]}"));
     user.close();
 
-    RuntimeSettingsAdapter runtimeSettings(settings);
     KnownModels models;
-    LaunchProfileStore store(runtimeSettings, models, presetsPath);
+    LaunchProfileStore store(settings, models, presetsPath);
 
     QVERIFY(!store.hasUserProfile());
     // The dropped copy was the only profile, so the whole file is gone; a

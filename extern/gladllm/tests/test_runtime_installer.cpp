@@ -25,17 +25,14 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "config/SettingsStore.h"
+#include "FakeRuntimeSettings.h"
 #include "gladllm/InstalledBuildsModel.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ReleaseCatalog.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/RuntimeSettingsAdapter.h"
-#include "testsettings.h"
 
-using namespace gladocr;
 using gladllm::InstalledBuildInfo;
 using gladllm::InstalledBuildsModel;
 using gladllm::InstalledState;
@@ -48,13 +45,12 @@ class TestRuntimeInstaller : public QObject
 {
     Q_OBJECT
 
-    TestSettingsIsolation m_settingsIsolation;
-
-    static void pointAtTempDir(SettingsStore &settings, const QString &root)
+    static void pointAtTempDir(FakeRuntimeSettings &settings, const QString &root)
     {
-        settings.setRuntimeRootDir(QDir(root).filePath(QStringLiteral("app")));
-        settings.setRuntimeModelsDir(QDir(root).filePath(QStringLiteral("models")));
-        settings.setInstalledBuild(QString());
+        settings.runtimeRootDir_ = QDir(root).filePath(QStringLiteral("app"));
+        settings.runtimeModelsDir_ = QDir(root).filePath(QStringLiteral("models"));
+        settings.installedBuild_.clear();
+        settings.touch();
     }
 
     // The asset the installer's default backend will pick on this machine.
@@ -245,14 +241,13 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("beta"));
+        settings.runtimeChannel_ = QStringLiteral("beta");
         writeCachedReleases(root.path());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         QList<int> seen;
         connect(&installer, &RuntimeInstaller::stateChanged, this, [&]() { seen.append(installer.stateInt()); });
@@ -277,16 +272,13 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        // The isolation INI is shared by the slots of this process: the channel
-        // is set explicitly, never inherited from another slot.
-        settings.setRuntimeChannel(QStringLiteral("stable"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
         writeCachedStableRelease(root.path());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         QList<int> seen;
         connect(&installer, &RuntimeInstaller::stateChanged, this, [&]() { seen.append(installer.stateInt()); });
@@ -309,15 +301,14 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("stable"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
         writeCachedStableRelease(root.path());
         writeCachedReleases(root.path());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return installer.releaseLabel(0).contains(QStringLiteral("v1.0.0")); }), "the stable catalog never arrived");
@@ -345,16 +336,15 @@ private slots:
         QVERIFY(server.start(QByteArrayLiteral("HTTP/1.1 500 Internal Server Error")));
         const QString base = server.baseUrl();
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("stable"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
         // The fallback fetch binds its cache to the URL it asked for — the
         // mock's base here — so the cache must carry exactly that mark.
         writeCachedReleases(root.path(), base + QStringLiteral("/releases?per_page=10"));
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed, nullptr, base);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed, nullptr, base);
 
         QList<int> seen;
         QString readyStatus;
@@ -385,25 +375,26 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("stable"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
         writeCachedStableRelease(root.path());
         writeCachedReleases(root.path());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         int loads = 0;
         connect(&installer, &RuntimeInstaller::catalogChanged, this, [&]() { ++loads; });
 
-        settings.setInstalledBuild(QStringLiteral("b12400"));
+        settings.installedBuild_ = QStringLiteral("b12400");
+        settings.touch();
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return installer.releaseLabel(0).contains(QStringLiteral("v1.0.0")); }), "the stable catalog never arrived");
         QVERIFY2(!installer.hasUpdate(), "v1.0.0 resolves to b12359 — not newer than the installed b12400");
 
-        settings.setInstalledBuild(QStringLiteral("b100"));
+        settings.installedBuild_ = QStringLiteral("b100");
+        settings.touch();
         const int afterFirst = loads;
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return loads > afterFirst; }), "the catalog never reloaded");
@@ -412,13 +403,15 @@ private slots:
         installer.setProperty("channel", QStringLiteral("beta"));
         QVERIFY2(waitFor([&] { return installer.releaseLabel(0).contains(QStringLiteral("b9999")); }), "the beta catalog never arrived after the switch");
 
-        settings.setInstalledBuild(QStringLiteral("b12400"));
+        settings.installedBuild_ = QStringLiteral("b12400");
+        settings.touch();
         const int afterSwitch = loads;
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return loads > afterSwitch; }), "the catalog never reloaded");
         QVERIFY2(!installer.hasUpdate(), "the beta b9999 is not newer than the installed b12400");
 
-        settings.setInstalledBuild(QStringLiteral("b100"));
+        settings.installedBuild_ = QStringLiteral("b100");
+        settings.touch();
         const int last = loads;
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return loads > last; }), "the catalog never reloaded");
@@ -435,14 +428,13 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("stable"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
         writeCachedStableRelease(root.path());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return installer.releaseCount() == 1; }), "the stable catalog never arrived");
@@ -465,15 +457,14 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("stable"));
-        settings.setInstalledBuild(QStringLiteral("b12359"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
+        settings.installedBuild_ = QStringLiteral("b12359");
         writeCachedStableRelease(root.path());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return installer.releaseCount() == 1; }), "the stable catalog never arrived");
@@ -491,20 +482,19 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("stable"));
-        settings.setInstalledBuild(QStringLiteral("b12000"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
+        settings.installedBuild_ = QStringLiteral("b12000");
         writeCachedStableRelease(root.path());
 
         const QString backend = installerBackend();
         QVERIFY(writeInstalledBuild(root.path(), QStringLiteral("b12359"), backend));
         QVERIFY(writeInstalledBuild(root.path(), QStringLiteral("b12000"), backend));
-        settings.setServerPath(QDir(installedBuildDir(root.path(), QStringLiteral("b12000"), backend)).filePath(serverBinaryName()));
+        settings.serverPath_ = QDir(installedBuildDir(root.path(), QStringLiteral("b12000"), backend)).filePath(serverBinaryName());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return installer.releaseCount() == 1; }), "the stable catalog never arrived");
@@ -533,15 +523,14 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
-        settings.setRuntimeChannel(QStringLiteral("stable"));
-        settings.setInstalledBuild(QStringLiteral("b12000"));
+        settings.runtimeChannel_ = QStringLiteral("stable");
+        settings.installedBuild_ = QStringLiteral("b12000");
         writeCachedStableRelease(root.path());
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledState installed(runtimeSettings);
-        RuntimeInstaller installer(runtimeSettings, installed);
+        InstalledState installed(settings);
+        RuntimeInstaller installer(settings, installed);
 
         installer.checkForUpdates();
         QVERIFY2(waitFor([&] { return installer.releaseCount() == 1; }), "the stable catalog never arrived");
@@ -565,19 +554,18 @@ private slots:
         QTemporaryDir root;
         QVERIFY(root.isValid());
 
-        SettingsStore settings;
+        FakeRuntimeSettings settings;
         pointAtTempDir(settings, root.path());
         const QString serverPath = QDir(root.path()).filePath(QStringLiteral("app/llama-server"));
-        settings.setServerPath(serverPath);
+        settings.serverPath_ = serverPath;
 
-        RuntimeSettingsAdapter runtimeSettings(settings);
-        InstalledBuildsModel model(runtimeSettings);
+        InstalledBuildsModel model(settings);
         model.setBuilds({InstalledBuildInfo{QStringLiteral("llama.cpp-b12359-cpu"), QStringLiteral("b12359"), QStringLiteral("cpu"), serverPath}});
 
         const QModelIndex row = model.index(0, 0);
         QCOMPARE(model.data(row, InstalledBuildsModel::DisplayBuildRole).toString(), QStringLiteral("b12359"));
 
-        settings.setInstalledTag(QStringLiteral("v1.0.0"));
+        settings.installedTag_ = QStringLiteral("v1.0.0");
         model.settingsChanged();
         QCOMPARE(model.data(row, InstalledBuildsModel::DisplayBuildRole).toString(), QStringLiteral("v1.0.0 (b12359)"));
     }
@@ -586,7 +574,7 @@ private slots:
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("gladocr-tests"));
+    QCoreApplication::setOrganizationName(QStringLiteral("gladllm-tests"));
     QCoreApplication::setApplicationName(QStringLiteral("test_runtime_installer"));
     TestRuntimeInstaller test;
     return QTest::qExec(&test, argc, argv);

@@ -267,21 +267,6 @@ gladocr_add_ui_icons(test_runtime_tab_external_qml)
 # --- App layer: pipeline, queue, availability ---
 add_test(NAME test_runtime_tab_external_qml COMMAND test_runtime_tab_external_qml)
 
-# The check of the shared server: the probe asks the server whether it
-# answers, and the status it shows says what the answer was.
-qt_add_executable(test_connection_probe test_connection_probe.cpp)
-target_compile_definitions(test_connection_probe PRIVATE
-    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
-)
-
-target_link_libraries(test_connection_probe PRIVATE
-    Qt6::Test
-    Qt6::Network
-    Qt6::Concurrent
-    gladocr_runtime
-)
-add_test(NAME test_connection_probe COMMAND test_connection_probe)
-
 qt_add_executable(test_verification_prompts test_verification_prompts.cpp)
 
 target_link_libraries(test_verification_prompts PRIVATE
@@ -640,24 +625,14 @@ target_link_libraries(test_request_contracts PRIVATE
 gladocr_add_profile_resources(test_request_contracts)
 add_test(NAME test_request_contracts COMMAND test_request_contracts)
 
-qt_add_executable(test_launch_profile test_launch_profile.cpp)
+qt_add_executable(test_launch_config_profiles test_launch_config_profiles.cpp)
 
-# LaunchProfileStore::activeProfileId() uses ReleaseCatalog::detectPlatform,
-# which lives in gladocr_runtime.
-target_link_libraries(test_launch_profile PRIVATE
+target_link_libraries(test_launch_config_profiles PRIVATE
     Qt6::Test
     gladocr_runtime
 )
-add_test(NAME test_launch_profile COMMAND test_launch_profile)
-
-qt_add_executable(test_launch_config test_launch_config.cpp)
-
-target_link_libraries(test_launch_config PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-gladocr_add_profile_resources(test_launch_config)
-add_test(NAME test_launch_config COMMAND test_launch_config)
+gladocr_add_profile_resources(test_launch_config_profiles)
+add_test(NAME test_launch_config_profiles COMMAND test_launch_config_profiles)
 
 # The Launch settings tab as QML: the memory-estimate label must not throw
 # when the estimate map is empty (the tab's placeholder before the popup
@@ -895,16 +870,6 @@ gladocr_add_ui_icons(test_icon_tool_button_qml)
 gladocr_add_profile_resources(test_icon_tool_button_qml)
 add_test(NAME test_icon_tool_button_qml COMMAND test_icon_tool_button_qml)
 
-qt_add_executable(test_runtime_installer test_runtime_installer.cpp)
-
-target_link_libraries(test_runtime_installer PRIVATE
-    Qt6::Test
-    Qt6::Network
-    gladocr_runtime
-)
-# --- Runtime installer ---
-add_test(NAME test_runtime_installer COMMAND test_runtime_installer)
-
 qt_add_executable(test_exporter test_exporter.cpp)
 
 target_link_libraries(test_exporter PRIVATE
@@ -1042,20 +1007,6 @@ gladocr_add_profile_resources(test_model_memory_estimator)
 # --- Downloads, catalogs, installs, locks ---
 add_test(NAME test_model_memory_estimator COMMAND test_model_memory_estimator)
 
-# ---- Stage D: install transaction ----------------------------------------
-qt_add_executable(test_install_transaction test_install_transaction.cpp)
-
-target_compile_definitions(test_install_transaction PRIVATE
-    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
-)
-
-target_link_libraries(test_install_transaction PRIVATE
-    Qt6::Test
-    gladocr_runtime
-    ZLIB::ZLIB
-)
-add_test(NAME test_install_transaction COMMAND test_install_transaction)
-
 # ---- Stage E: model catalog -------------------------------------------
 qt_add_executable(test_model_catalog test_model_catalog.cpp)
 
@@ -1114,15 +1065,6 @@ target_link_libraries(test_model_preset_catalog PRIVATE
     gladocr_runtime
 )
 add_test(NAME test_model_preset_catalog COMMAND test_model_preset_catalog)
-
-# ---- H.6: separate install lock ------------------------------------------
-qt_add_executable(test_install_lock test_install_lock.cpp)
-
-target_link_libraries(test_install_lock PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_install_lock COMMAND test_install_lock)
 
 # ---- Stage 0.3: default test properties (ADR 99) ---------------------------
 #
