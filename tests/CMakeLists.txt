@@ -1247,6 +1247,15 @@ target_link_libraries(test_runtime_settings_adapter PRIVATE
 gladocr_add_profile_resources(test_runtime_settings_adapter)
 add_test(NAME test_runtime_settings_adapter COMMAND test_runtime_settings_adapter)
 
+qt_add_executable(test_model_descriptors test_model_descriptors.cpp)
+
+target_link_libraries(test_model_descriptors PRIVATE
+    Qt6::Test
+    gladocr_runtime
+)
+gladocr_add_profile_resources(test_model_descriptors)
+add_test(NAME test_model_descriptors COMMAND test_model_descriptors)
+
 get_property(_gladocr_all_tests DIRECTORY PROPERTY TESTS)
 foreach(_gladocr_test IN LISTS _gladocr_all_tests)
     get_property(_gladocr_timeout TEST ${_gladocr_test} PROPERTY TIMEOUT)

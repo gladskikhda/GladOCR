@@ -193,6 +193,8 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ModelPreset.cpp
     runtime/ModelCatalog.h
     runtime/ModelCatalog.cpp
+    runtime/ModelDescriptors.h
+    runtime/ModelDescriptors.cpp
     runtime/ModelInstallTransaction.h
     runtime/ModelInstallTransaction.cpp
     runtime/ModelPresetCatalog.h

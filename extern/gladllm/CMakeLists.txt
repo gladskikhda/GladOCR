@@ -64,10 +64,13 @@ qt_add_library(gladllm STATIC
     gladllm/InstallLockGuard.cpp
     gladllm/InstallTransaction.h
     gladllm/InstallTransaction.cpp
+    gladllm/KnownModels.h
+    gladllm/KnownModels.cpp
     gladllm/LaunchProfile.h
     gladllm/LaunchProfile.cpp
     gladllm/LlamaClient.h
     gladllm/LlamaClient.cpp
+    gladllm/ModelDescriptor.h
     gladllm/ProcessGuard.h
     gladllm/ReleaseAsset.h
     gladllm/ReleaseCatalog.h
