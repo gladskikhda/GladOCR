@@ -131,9 +131,11 @@
   Two things to know before touching the build:
 
   * Every test has a `TIMEOUT` and a headless platform by default, applied
-    directory-wide at the end of `tests/CMakeLists.txt` (ADR 99) — a hung
+    directory-wide at the end of `tests/CMakeLists.txt` and
+    `extern/gladllm/tests/CMakeLists.txt` (ADR 99) — a hung
     `waitForStarted()` fails the run instead of blocking `ctest` forever.
-    The full map of the 88 test targets by domain is `docs/19-testing.md`.
+    The full map of the 104 test targets (72 in `tests/` + 32 in
+    `extern/gladllm/tests/`) by domain is `docs/19-testing.md`.
   * The QML tree is a real module (`qt_add_qml_module`, ADR 101): new `.qml`
     files are globbed, `qmlcachegen` runs, and the files live at
     `qrc:/qt/qml/GladOCR/…`. The C++ singletons are still registered by hand in
@@ -141,15 +143,21 @@
     five classes that carried them (they would make `qmltyperegistrar` emit a
     default-constructor call for classes that have none) and come back with the
     `create()` factories. See `.qmllint.ini` for what the lint gates.
-  * The C++ code is split into **layer targets** (ADR 106): `gladocr_core` →
-    `gladocr_config` → {`gladocr_models`, `gladocr_parsers`} → `gladocr_runtime` →
-    `gladocr_app` → `gladocr`. A layer can only use what it links, and the tests
-    link the same targets — never a hand-listed copy of the sources. Each layer
-    owns a directory of the same name under `src/`, and the include root is
-    `src/`, so an include's spelling already names the layer it comes from. Note
-    `LaunchProfileStore` lives in `gladocr_runtime` (it needs the release
-    catalog and a QML list model), while `RequestProfileStore` is in
-    `gladocr_config`.
+  * The C++ code is split into **layer targets** (ADR 106, amended by ADR 366):
+    `gladllm` → `gladocr_core` → `gladocr_config` → {`gladocr_models`,
+    `gladocr_parsers`} → `gladocr_runtime` → `gladocr_app` → `gladocr`. A layer
+    can only use what it links, and the tests link the same targets — never a
+    hand-listed copy of the sources. `gladllm` lives in `extern/gladllm/`
+    (include prefix `gladllm/`, namespace `gladllm`, Qt Core/Gui/Network/Concurrent
+    + zlib only, no GladOCR headers — gated by `scripts/check.sh`) and can be
+    configured and tested standalone (`cmake -S extern/gladllm -B build/gladllm`,
+    see `extern/gladllm/README.md`). Each GladOCR layer owns a directory of the
+    same name under `src/` (include root `src/`). `LaunchProfileStore`,
+    `ProfileStore`, `RuntimePaths`, `LlamaClient` and the managed-runtime
+    controllers live in `gladllm`; `gladocr_runtime` is the thin host-side
+    remainder (`RuntimeHost`, `RuntimeSettingsAdapter`, `ModelDescriptors`,
+    `SelfTestController`, `RuntimeLog`, `LogDocumentSync`), and
+    `RequestProfileStore` stays in `gladocr_config`.
 
   If a clean (from-scratch) configure is needed, do it manually (not via preset):
 
@@ -283,9 +291,11 @@
   - **Memory estimate** (ADR 191): every quantization carries its minimum
     VRAM (`docs/18-memory-estimate.md`); the wizard auto-selects role-default
     models that fit 0.9 × (VRAM ‖ RAM).
-  - **Tests:** 88 registered targets + 2 helpers (`mock_llama_server`,
-    `candidate_render_dump`); the map and the evaluation stands are
-    `docs/19-testing.md`. The stands in `OCRtest/` keep scripts, configs and
+  - **Tests:** 104 registered targets (72 in `tests/` + 32 in
+    `extern/gladllm/tests/`) + 2 helpers (`mock_llama_server` in
+    `extern/gladllm/tests/`, `candidate_render_dump` in `tests/`); the map and
+    the evaluation stands are `docs/19-testing.md`. The stands in `OCRtest/`
+    keep scripts, configs and
     result summaries; their bulk data (crops, renders, ground truth, verdict
     projects) was removed in the Oct-2026 cleanup — future runs use larger
     corpora (`OCRtest/tools/README.md`). `test_page_orientation` reads the

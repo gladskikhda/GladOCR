@@ -6,26 +6,33 @@
      │
    gladocr_app            AppController · Recognition/Export/Verification
      │                  controllers · DocumentModel · models (page/box)
-     │                  ProfileStorage is below, in gladocr_config
-   gladocr_runtime        RuntimeController · RuntimeInstaller · ModelInstaller
-     │                  ModelInstallTransaction · LlamaServerProcess ·
-     │                  DownloadTask/Manager/Group · ArchiveExtractor ·
-     │                  InstallTransaction · ReleaseCatalog · ModelCatalog ·
-     │                  ModelRegistry · ModelPresetCatalog · ProcessGuard ·
-     │                  SingleInstanceGuard · LaunchProfileStore
+   gladocr_runtime        thin host-side remainder: RuntimeHost ·
+     │                  RuntimeSettingsAdapter · ModelDescriptors ·
+     │                  SelfTestController · RuntimeLog · LogDocumentSync
      │          ┌──────┴───────┐
    gladocr_models      gladocr_parsers
    OcrModel adapters ·  IOutputParser · one parser per model · BlockStyle
    CropScaling
      │          └──────┬───────┘
-   gladocr_config       SettingsStore · RequestProfileStore · ProfileStorage ·
-     │                RequestParametersModel · RuntimePaths
-   gladocr_core         OcrResult/OcrRequest/ConnectionConfig · LlamaClient ·
-                      RequestProfile · LaunchProfile · ValueParsing
+   gladocr_config       SettingsStore · RequestProfileStore ·
+     │                RequestParametersModel · SecretStore
+   gladocr_core         OcrResult/OcrRequest · ConnectionRole · ModelProfiles ·
+     │                RequestProfile · ValueParsing
+   gladllm              shared runtime module (extern/gladllm/, ADR 366):
+                      RuntimeController · RuntimeInstaller · ModelInstaller ·
+                      LlamaServerProcess · DownloadTask/Manager/Group ·
+                      ArchiveExtractor · InstallTransaction · ReleaseCatalog ·
+                      ModelCatalog · ModelRegistry · ModelPresetCatalog ·
+                      ProcessGuard · SingleInstanceGuard · LaunchProfileStore ·
+                      ProfileStore · RuntimePaths · LlamaClient ·
+                      RequestJournal · ConnectionConfig · ChatExchange
 ```
-The C++ layers are **CMake targets** (ADR 106), not a convention: a layer can
-only use the ones it links. The QML UI sits on top of the `gladocr` executable and
-reaches the C++ services through the singletons `main.cpp` registers:
+The C++ layers are **CMake targets** (ADR 106, amended by ADR 366), not a
+convention: a layer can only use the ones it links. `gladllm` sits below
+`gladocr_core` and links only Qt Core, Gui, Network, Concurrent and zlib —
+never Qt Qml, Qt Quick, or any GladOCR header. The QML UI sits on top of the
+`gladocr` executable and reaches the C++ services through the singletons
+`main.cpp` registers:
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -79,7 +86,7 @@ struct OcrRequest {                   // core/OcrRequest.h
     QList<RequestParameter> parameters;   // ordered body parameters (request profile)
 };
 
-struct ConnectionConfig {             // core/ConnectionConfig.h — transport only
+struct ConnectionConfig {             // gladllm/ConnectionConfig.h — transport only
     QString baseUrl;      // e.g. http://localhost:8080
     QString apiKey;       // optional bearer token
     int     timeoutMs;    // per-request timeout
@@ -106,7 +113,7 @@ Implementations:
   new reply shape, one parser). The
   adapter's `defaultParserId()` is what Settings → Output uses in its
   «Automatic (model default)» mode (ADR 88).
-- `LlamaClient` (`core/LlamaClient.h`) — thin transport: joins the
+- `LlamaClient` (`gladllm/LlamaClient.h`) — thin transport: joins the
   `/v1/chat/completions` URL, POSTs JSON with Bearer auth/timeout/`abort()`, and
   extracts the server's error message.
 
@@ -117,14 +124,14 @@ The per-role request controllers (`ModelRequestController` and its subclasses
 checks. They ask one async facade and receive a ready-to-use connection:
 
 ```cpp
-struct ResolvedConnection {   // src/runtime/ResolvedConnection.h
+struct ResolvedConnection {   // gladllm/ResolvedConnection.h
     QString baseUrl;    // http://127.0.0.1:<port> (Managed) or external URL
     QString apiKey;     // from settings (External) or empty (Managed)
     QString modelId;    // alias (Managed) or model/name (External)
     int     timeoutMs;
 };
 
-class RuntimeController : public QObject {   // src/runtime/RuntimeController.h
+class RuntimeController : public QObject {   // gladllm/RuntimeController.h
     // Callback-based resolve (review 3.3): External invokes synchronously;
     // Managed start → /health → /v1/models → alias, then onResolved() runs.
     // Concurrent callers register their callback and share one in-flight resolve.
@@ -201,8 +208,12 @@ resolved connection and the store.
   managed server's `baseUrl` (loopback + chosen port), `modelId` (the `--alias`)
   come from `ensureConnectionReady()` (ADR 32). `model/name` is not overwritten.
 
-## Managed runtime layer (stages A–G)
-A dedicated `src/runtime/` layer sits between the backend and the OS:
+## Managed runtime layer (`extern/gladllm/` + `src/runtime/`)
+The managed-runtime implementation lives in the shared static module
+`gladllm` under `extern/gladllm/` (see `extern/gladllm/README.md` and
+ADR 366–372); `src/runtime/` is GladOCR's thin host-side remainder
+(`RuntimeHost`, `RuntimeSettingsAdapter`, `ModelDescriptors`,
+`SelfTestController`, `RuntimeLog`, `LogDocumentSync`):
 
 - **RuntimeController** (facade, singleton instance created in `main.cpp`,
   ADR 36) — owns `ensureConnectionReady()` (External immediate resolve;
@@ -247,11 +258,11 @@ A dedicated `src/runtime/` layer sits between the backend and the OS:
 - **ModelMemoryEstimator** — GGUF size + KV-cache estimate (H.2), used by the
   wizard's Launch step to warn about RAM.
 
-State: `AppBusyState` (`Idle`/`StartingRuntime`/`Recognizing`/`StoppingRuntime`/
-`Downloading`/`Installing`) and `RuntimeState` (`NotConfigured → Stopped →
-Starting → Ready → Stopping → Stopped`, plus `Failed`) are exposed to QML;
-`canRecognize` follows the runtime state (the managed-runtime components live
-in `docs/04-components.md`, the decisions as ADRs in `docs/07-glossary.md`).
+State: `AppBusyState` (`Idle`/`StartingRuntime`/`StoppingRuntime`/
+`Downloading`/`Installing`, ADR 372) and `RuntimeState` (`NotConfigured →
+Stopped → Starting → Ready → Stopping → Stopped`, plus `Failed`) are exposed
+to QML (the managed-runtime components live in `docs/04-components.md`, the
+decisions as ADRs in `docs/07-glossary.md`).
 
 ## Backend building blocks (implemented)
 - **AppController** — the ViewModel and the **facade** the QML binds to

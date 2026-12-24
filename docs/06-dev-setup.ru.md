@@ -393,17 +393,39 @@ ctest --test-dir build\win-msvc2022 -j 4
 ```sh
 # from the repo root (see AGENTS.md for the exact Qt location):
 cmake --build build -j 8            # app + tests
-ctest --test-dir build              # all unit tests (base + runtime suite)
+ctest --test-dir build              # all unit tests (GladOCR + gladllm)
 # run the app:
 ./build/bin/gladocr                   # (exact binary name per platform)
 ```
-Юнит-тесты зарегистрированы в `tests/CMakeLists.txt`, включая
-`test_document_model` и `test_djvu_document` (оба компилируют
-`DocumentModel` и `DjVuDocument` и линкуют DjVuLibre), плюс набор рантайма
-и вспомогательный бинарник `mock_llama_server`. Текущий список целей — через
+Юнит-тесты зарегистрированы в `tests/CMakeLists.txt` (GladOCR) и
+`extern/gladllm/tests/CMakeLists.txt` (общий модуль `gladllm`, включая
+вспомогательный бинарник `mock_llama_server`). Текущий список целей — через
 `ctest --test-dir build -N`.
 
+### Автономная конфигурация и тесты `gladllm` (`extern/gladllm/`)
+Общий модуль рантайма собирается и прогоняет свои 32 юнит-теста сам по себе,
+без исходников GladOCR (см. `extern/gladllm/README.md`):
+
+```sh
+# macOS / Linux
+cmake -S extern/gladllm -B build/gladllm -DCMAKE_PREFIX_PATH=~/Qt/6.10.3/macos
+cmake --build build/gladllm -j 8
+ctest --test-dir build/gladllm --output-on-failure
+```
+
+```bat
+:: Windows (MSVC 2022 x64 + vcpkg, через scripts\msvcenv.cmd)
+scripts\msvcenv.cmd cmake -S extern/gladllm -B build/gladllm -G Ninja ^
+  -DCMAKE_PREFIX_PATH=C:/Qt/6.10.3/msvc2022_64 ^
+  -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
+scripts\msvcenv.cmd cmake --build build/gladllm -j
+scripts\msvcenv.cmd ctest --test-dir build/gladllm --output-on-failure
+```
+
 ## Вспомогательные скрипты разработчика
+- `scripts/msvcenv.cmd` — поднимает окружение MSVC 2022 x64 (`vcvars64.bat`,
+  Qt 6.10.3, CMake, Ninja в `PATH`) и выполняет в нём одну команду (удобно
+  для запуска `cmake`/`ctest` на Windows вне Developer Command Prompt).
 - `scripts/reset-settings-linux.sh` / `scripts/reset-settings-macos.sh` /
   `scripts/reset-settings-windows.bat` — стирают `QSettings`, корень
   рантайма вместе с его моделями, кэши и прочие данные приложения, чтобы
@@ -513,10 +535,18 @@ app-data (по умолчанию `<AppData>/gladocr/GladOCR/`, переопре
 ```
 GladOCR/
 ├── CMakeLists.txt
+├── extern/
+│   └── gladllm/      # Общий модуль рантайма (статическая библиотека gladllm, ADR 366):
+│                     #   gladllm/ (RuntimeController, RuntimeInstaller,
+│                     #   ModelInstaller, LlamaServerProcess, LlamaClient,
+│                     #   DownloadManager, ArchiveExtractor, LaunchProfileStore,
+│                     #   ProfileStore, RuntimePaths, швы), resources/, i18n/,
+│                     #   tests/ (32 юнит-теста + mock_llama_server), README.md
 ├── src/
 │   ├── main.cpp
-│   ├── core/         # OcrResult, ConnectionConfig (transport), OcrRequest,
-│   │                 #   LlamaClient, RequestProfile, LaunchProfile
+│   ├── core/         # OcrResult, OcrRequest, ConnectionRole, ModelProfiles,
+│   │                 #   RequestProfile, RequestBudget, LatexText, TextDiff
+│   ├── config/       # SettingsStore, SecretStore, RequestProfileStore
 │   ├── models/       # OcrModel (profile-driven adapter), VisionChatModel,
 │   │                 #   BlockRecognitionModel, DecisionModel, LayoutModel,
 │   │                 #   FixModel, FixDiffGate
@@ -527,38 +557,28 @@ GladOCR/
 │   │                 #   helpers), OtslTable (tables), ParserFactory,
 │   │                 #   BlockStyleMap
 │   │                 #   (label → style, from profiles/labels.json)
-│   ├── runtime/      # ConnectionMode, ResolvedConnection, RuntimeState,
-│   │                 #   RuntimeController, RuntimePaths, RuntimeLocator,
-│   │                 #   ServerCapabilities, ServerLaunchConfig,
-│   │                 #   LlamaServerProcess, ProcessGuard_*, DownloadTask,
-│   │                 #   DownloadManager, ReleaseCatalog, ArchiveExtractor,
-│   │                 #   InstallTransaction, ModelCatalog, ModelPreset,
-│   │                 #   ModelPresetCatalog, ModelRegistry, ModelInstaller,
-│   │                 #   RuntimeInstaller, ModelMemoryEstimator, SingleInstanceGuard
+│   ├── runtime/      # Тонкий хост-остаток: RuntimeHost,
+│   │                 #   RuntimeSettingsAdapter, ModelDescriptors,
+│   │                 #   SelfTestController, RuntimeLog, LogDocumentSync
+│   ├── qml/          # Main.qml, Settings/, MainWindow/, Setup/, Common/,
+│   │                 #   Theme.qml, BlockNames.qml, RoleProfiles.qml, …
 │   └── app/          # AppController, CheckController, DecisionController,
 │                     #   FixController, LayoutController, DocumentModel, DjVuDocument,
 │                     #   PageListModel, BoxListModel, PageEditStore,
-│                     #   OcrImageProvider, SettingsStore, UiController,
-│                     #   I18n, Exporter, PageIndex.h
+│                     #   OcrImageProvider, UiController, I18n, Exporter, …
 ├── resources/
-│   ├── qml/          # Main.qml, SettingsDialog.qml, ExportDialog.qml,
-│   │   │             #   Theme.qml, WindowSettings.qml, SetupWizard.qml,
-│   │   │             #   ServerLogWindow.qml, ModelsTab.qml
-│   │   ├── MainWindow/  # Header, ThumbPanel, ThumbDelegate, ImagePanel,
-│   │   │                #   ImagePreview, WorkPanel, MarkdownPreview, Footer
-│   │   └── Setup/       # StepWelcome, StepRuntime, StepModel, StepLaunch, StepDone
 │   ├── preview/      # marked + KaTeX + preview.html (Markdown preview)
-│   ├── models/       # default-presets.json (built-in preset catalog)
-│   ├── icons/         # app-icon.svg + gladocr-*.png + gladocr.ico / gladocr.icns +
-│   │                  #   hicolor/** (Linux) + gladocr.rc (Win) + gladocr.desktop.in
-│   └── i18n/          # gladocr_ru.ts (compiled/embedded by qt_add_translations)
-├── tests/            # document/DjVu + base + runtime suites; mock_llama_server helper
+│   ├── profiles/     # labels.json, models/*.json, requests/*.json
+│   ├── icons/        # app-icon.svg + gladocr-*.png + gladocr.ico / gladocr.icns +
+│   │                 #   hicolor/** (Linux) + gladocr.rc (Win) + gladocr.desktop.in
+│   └── i18n/         # gladocr_ru.ts (compiled/embedded by qt_add_translations)
+├── tests/            # Юнит-тесты GladOCR (app, models, parsers, адаптеры, QML)
 ├── docs/
 └── AGENTS.md
 ```
 
-> **Примечание:** `OcrRequest` живёт в `core/OcrRequest.h`;
-> `ConnectionConfig` (транспорт, бывший `ProviderConfig`) и `LlamaClient`
-> живут в `src/core/`; адаптеры OCR-моделей живут в `src/models/`;
-> `ResolvedConnection` и слой рантайма живут в `src/runtime/`. QML живёт
-> под `src/qml/`.
+> **Примечание:** `ConnectionConfig`, `LlamaClient`, `ResolvedConnection`,
+> `RuntimePaths`, `ProfileStore` и контроллеры управляемого рантайма живут в
+> `extern/gladllm/gladllm/` (префикс включения `gladllm/`); `OcrRequest` живёт
+> в `src/core/`; адаптеры OCR-моделей живут в `src/models/`; хост-адаптеры
+> рантайма GladOCR живут в `src/runtime/`; QML живёт под `src/qml/`.

@@ -5,15 +5,19 @@
 
 ## 1. The unit suite
 
-All tests are Qt Test targets in `tests/`, wired in `tests/CMakeLists.txt`
-and run through `ctest`. Every target gets a directory-wide `TIMEOUT 300`
-and `QT_QPA_PLATFORM=offscreen` (ADR 99); per-test overrides win. Two
-helper binaries are built but not registered: `mock_llama_server` (a local
-llama-server stand-in) and `candidate_render_dump` (renders visual-diff
-candidates for the decision stand).
+All tests are Qt Test targets split by the per-test-function placement rule
+(ADR 373): **72 targets** in `tests/` (GladOCR app, models, parsers, adapters,
+shipped profiles, QML) and **32 targets** in `extern/gladllm/tests/` (the
+shared `gladllm` module, also runnable standalone via
+`cmake -S extern/gladllm -B build/gladllm`). Every target gets a directory-wide
+`TIMEOUT 300` and `QT_QPA_PLATFORM=offscreen` (ADR 99); per-test overrides win.
+Two helper binaries are built but not registered: `mock_llama_server` (in
+`extern/gladllm/tests/`, a local llama-server stand-in) and
+`candidate_render_dump` (in `tests/`, renders visual-diff candidates for the
+decision stand).
 
 One command runs everything — configure-if-needed → build → ctest →
-clang-format → qmllint (ADR 100):
+clang-format → `gladllm` boundary check → qmllint (ADR 100):
 
 ```sh
 scripts/check.sh                 # reuse the configured build/ tree
@@ -26,19 +30,21 @@ inside an MSVC x64 prompt; Qt DLLs must be on `PATH` before `ctest`.
 `--disable-gpu --no-sandbox --single-process`; on some machines its GPU
 initialization aborts (environmental, not a regression).
 
-### The 88 targets, by domain
+### The 72 GladOCR targets (`tests/`), by domain
 
 | Domain | Targets |
 | --- | --- |
 | Parsers | `test_det_parser` |
-| Config layer | `test_profile_storage`, `test_secret_store` |
+| Config layer | `test_secret_store` |
+| Host runtime adapters & self-test | `test_runtime_settings_adapter`, `test_model_descriptors`, `test_runtime_messages`, `test_runtime_selftest`, `test_runtime_log`, `test_log_document_sync` |
+| Shipped profiles & calibration (split from `gladllm`, ADR 373) | `test_launch_config_profiles`, `test_model_memory_estimator_calibration`, `test_model_preset_catalog_shipped`, `test_request_contracts` |
 | App layer (pipeline, queue, availability) | `test_runtime_tab_external_qml`, `test_verification_prompts`, `test_remedy_legs`, `test_auto_pipeline`, `test_verification_queue`, `test_availability_presenter`, `test_block_box_map`, `test_editor_bridge`, `test_page_preparer`, `test_layout_controller` |
 | Models (adapters, decision, fix/read) | `test_ocr_models`, `test_crop_scaling`, `test_pagemodel`, `test_page_edit_store`, `test_box_model`, `test_decision_model`, `test_fix_protocol`, `test_fix_diff_gate`, `test_external_runtime` |
-| Document, pages, layout, orientation | `test_page_status`, `test_layout`, `test_project_store`, `test_document_model`, `test_page_document`, `test_block_placement`, `test_page_rotation`, `test_page_orientation`, `test_djvu_document`* , `test_app_import` |
+| Document, pages, layout, orientation | `test_page_status`, `test_layout`, `test_project_store`, `test_document_model`, `test_page_document`, `test_block_placement`, `test_page_rotation`, `test_page_orientation`, `test_djvu_document`\*, `test_app_import` |
 | Editor (the WYSIWYG page, the pull, the wrapper) | `test_editor_page`, `test_editor_pull`, `test_editor_qml` |
 | Preview (the preview page, the export bundle) | `test_preview_page`, `test_export_renderer` |
-| Import, settings, profiles | `test_settings_store`, `test_request_profile`, `test_request_budget`, `test_launch_profile`, `test_launch_config` |
-| QML (the launch tab, the wizard, the switch) | `test_launch_tab_qml`, `test_setup_wizard_qml`, `test_segmented_control_qml` |
+| Settings & request profiles | `test_settings_store`, `test_request_profile`, `test_request_budget` |
+| QML (launch tab, wizard, switch, task status) | `test_launch_tab_qml`, `test_setup_wizard_qml`, `test_segmented_control_qml`, `test_task_status_qml` |
 | QML (the task table and its popups) | `test_task_models_table_qml`, `test_task_connection_tab_qml` |
 | QML (the runtime log window) | `test_server_log_window_qml` |
 | QML (the settings window) | `test_settings_nav_qml`, `test_settings_window_qml` |
@@ -46,18 +52,27 @@ initialization aborts (environmental, not a regression).
 | QML (the footer's diagnostic banner) | `test_footer_banner_qml` |
 | QML (the block panel's header) | `test_block_panel_qml` |
 | QML (the block's frame, the page's status) | `test_block_frame_qml`, `test_page_status_qml` |
-| UI (the icon set) | `test_ui_icons` |
-| UI (the icon-and-caption button) | `test_icon_tool_button_qml` |
-| UI (the window placement) | `test_window_placement`, `test_window_settings_qml` |
-| Runtime installer, lifetime, log | `test_runtime_installer`, `test_runtime_lifetime`, `test_runtime_log` |
-| The check of the shared server | `test_connection_probe` |
-| Export and rendering | `test_exporter`, `test_export_renderer`, `test_candidate_renderer` |
-| Transport and managed server | `test_http_client`, `test_capabilities`, `test_runtime_locator`, `test_server_process`, `test_ensure_connection` |
-| Downloads, catalogs, installs, locks | `test_model_memory_estimator`, `test_download_manager`, `test_release_catalog`, `test_archive_extractor`, `test_staged_install`, `test_install_transaction`, `test_model_catalog`, `test_model_registry`, `test_hardware_info`, `test_model_installer`, `test_model_install_transaction`, `test_model_preset_catalog`, `test_install_lock` |
-| Core (client, transitions, diff, latex) | `test_llama_client`, `test_box_transitions`, `test_text_diff`, `test_latex_text`, `test_log_document_sync` |
+| UI (icons, tool button, window placement) | `test_ui_icons`, `test_icon_tool_button_qml`, `test_window_placement`, `test_window_settings_qml` |
+| Export and rendering | `test_exporter`, `test_candidate_renderer` |
+| Core (transitions, diff, latex) | `test_box_transitions`, `test_text_diff`, `test_latex_text` |
 
 \* `test_djvu_document` (and the DjVu part of `test_app_import`) is built
-only when DjVuLibre was found at configure time — it is not among the 88.
+only when DjVuLibre was found at configure time.
+
+### The 32 `gladllm` module targets (`extern/gladllm/tests/`), by domain
+
+All 32 run both inside GladOCR's `ctest` (104 total with DjVu) and from a
+standalone `gladllm` build (`cmake -S extern/gladllm -B build/gladllm`), using
+`FakeRuntimeSettings` and hand-built `ModelDescriptor`s with no GladOCR
+headers (ADR 373):
+
+| Domain | Targets |
+| --- | --- |
+| Transport, storage, identity & resources | `test_llama_client`, `test_http_client`, `test_profile_storage`, `test_host_info`, `test_module_resources` |
+| Module seams & state | `test_fake_settings`, `test_known_models`, `test_installed_state`, `test_task_registry` |
+| Server, probe, launch & runtime lifecycle | `test_capabilities`, `test_runtime_locator`, `test_server_process`, `test_runtime_controller`, `test_runtime_lifetime`, `test_connection_probe`, `test_launch_profile`, `test_launch_config` |
+| Downloads, archives & runtime install | `test_archive_extractor`, `test_staged_install`, `test_download_manager`, `test_release_catalog`, `test_hardware_info`, `test_runtime_installer`, `test_install_lock`, `test_install_transaction` |
+| Models, catalogs, registry & memory | `test_model_catalog`, `test_model_registry`, `test_model_install_transaction`, `test_model_installer`, `test_model_installer_tasks`, `test_model_memory_estimator`, `test_model_preset_catalog` |
 
 The preparation of the pages and the markup pass are covered by two new
 targets — `test_page_preparer` (the pages of a markup pass: the order, the

@@ -6,16 +6,20 @@
 
 ## 1. Набор юнит-тестов
 
-Все тесты — цели Qt Test в `tests/`, подключённые в `tests/CMakeLists.txt`
-и запускаемые через `ctest`. Каждая цель получает действующие на весь
-каталог `TIMEOUT 300` и `QT_QPA_PLATFORM=offscreen` (ADR 99); переопределения
-на уровне отдельного теста сильнее. Два вспомогательных бинарника
-собираются, но не регистрируются: `mock_llama_server` (локальная подмена
-llama-server) и `candidate_render_dump` (рендерит кандидатов visual-diff
-для стенда decision).
+Все тесты — цели Qt Test, распределённые по правилу на уровне отдельной
+тестовой функции (ADR 373): **72 цели** в `tests/` (приложение GladOCR,
+модели, парсеры, адаптеры, поставляемые профили, QML) и **32 цели** в
+`extern/gladllm/tests/` (общий модуль `gladllm`, также запускаемые автономно
+через `cmake -S extern/gladllm -B build/gladllm`). Каждая цель получает
+действующие на весь каталог `TIMEOUT 300` и `QT_QPA_PLATFORM=offscreen`
+(ADR 99); переопределения на уровне отдельного теста сильнее. Два
+вспомогательных бинарника собираются, но не регистрируются:
+`mock_llama_server` (в `extern/gladllm/tests/`, локальная подмена
+llama-server) и `candidate_render_dump` (в `tests/`, рендерит кандидатов
+visual-diff для стенда decision).
 
 Одна команда запускает всё — configure-if-needed → build → ctest →
-clang-format → qmllint (ADR 100):
+clang-format → проверка границы `gladllm` → qmllint (ADR 100):
 
 ```sh
 scripts/check.sh                 # reuse the configured build/ tree
@@ -28,19 +32,21 @@ Windows: дерево пресета `dev-win` (`build/win-msvc2022`, Ninja), с
 `--disable-gpu --no-sandbox --single-process`; на некоторых машинах его
 GPU-инициализация прерывается (особенность среды, не регрессия).
 
-### 88 целей, по доменам
+### 72 цели GladOCR (`tests/`), по доменам
 
 | Домен | Цели |
 | --- | --- |
 | Парсеры | `test_det_parser` |
-| Слой config | `test_profile_storage`, `test_secret_store` |
+| Слой config | `test_secret_store` |
+| Хост-адаптеры рантайма и самопроверка | `test_runtime_settings_adapter`, `test_model_descriptors`, `test_runtime_messages`, `test_runtime_selftest`, `test_runtime_log`, `test_log_document_sync` |
+| Поставляемые профили и калибровка (выделены от `gladllm`, ADR 373) | `test_launch_config_profiles`, `test_model_memory_estimator_calibration`, `test_model_preset_catalog_shipped`, `test_request_contracts` |
 | Слой app (конвейер, очередь, доступность) | `test_runtime_tab_external_qml`, `test_verification_prompts`, `test_remedy_legs`, `test_auto_pipeline`, `test_verification_queue`, `test_availability_presenter`, `test_block_box_map`, `test_editor_bridge`, `test_page_preparer`, `test_layout_controller` |
 | Модели (адаптеры, decision, fix/read) | `test_ocr_models`, `test_crop_scaling`, `test_pagemodel`, `test_page_edit_store`, `test_box_model`, `test_decision_model`, `test_fix_protocol`, `test_fix_diff_gate`, `test_external_runtime` |
-| Документ, страницы, разметка, ориентация | `test_page_status`, `test_layout`, `test_project_store`, `test_document_model`, `test_page_document`, `test_block_placement`, `test_page_rotation`, `test_page_orientation`, `test_djvu_document`* , `test_app_import` |
+| Документ, страницы, разметка, ориентация | `test_page_status`, `test_layout`, `test_project_store`, `test_document_model`, `test_page_document`, `test_block_placement`, `test_page_rotation`, `test_page_orientation`, `test_djvu_document`\*, `test_app_import` |
 | Редактор (WYSIWYG-страница, pull, обёртка) | `test_editor_page`, `test_editor_pull`, `test_editor_qml` |
 | Предпросмотр (страница предпросмотра, набор экспорта) | `test_preview_page`, `test_export_renderer` |
-| Импорт, настройки, профили | `test_settings_store`, `test_request_profile`, `test_request_budget`, `test_launch_profile`, `test_launch_config` |
-| QML (вкладка запуска, мастер, переключатель) | `test_launch_tab_qml`, `test_setup_wizard_qml`, `test_segmented_control_qml` |
+| Настройки и профили запросов | `test_settings_store`, `test_request_profile`, `test_request_budget` |
+| QML (вкладка запуска, мастер, переключатель, статус задачи) | `test_launch_tab_qml`, `test_setup_wizard_qml`, `test_segmented_control_qml`, `test_task_status_qml` |
 | QML (таблица задач и её попапы) | `test_task_models_table_qml`, `test_task_connection_tab_qml` |
 | QML (окно логов рантайма) | `test_server_log_window_qml` |
 | QML (окно настроек) | `test_settings_nav_qml`, `test_settings_window_qml` |
@@ -48,18 +54,27 @@ GPU-инициализация прерывается (особенность с
 | QML (баннер диагностики в футере) | `test_footer_banner_qml` |
 | QML (шапка панели блока) | `test_block_panel_qml` |
 | QML (рамка блока, статус страницы) | `test_block_frame_qml`, `test_page_status_qml` |
-| UI (набор иконок) | `test_ui_icons` |
-| UI (кнопка с иконкой и подписью) | `test_icon_tool_button_qml` |
-| UI (размещение окна) | `test_window_placement`, `test_window_settings_qml` |
-| Установщик рантайма, жизненный цикл, журнал | `test_runtime_installer`, `test_runtime_lifetime`, `test_runtime_log` |
-| Проверка общего сервера | `test_connection_probe` |
-| Экспорт и рендеринг | `test_exporter`, `test_export_renderer`, `test_candidate_renderer` |
-| Транспорт и управляемый сервер | `test_http_client`, `test_capabilities`, `test_runtime_locator`, `test_server_process`, `test_ensure_connection` |
-| Загрузки, каталоги, установки, блокировки | `test_model_memory_estimator`, `test_download_manager`, `test_release_catalog`, `test_archive_extractor`, `test_staged_install`, `test_install_transaction`, `test_model_catalog`, `test_model_registry`, `test_hardware_info`, `test_model_installer`, `test_model_install_transaction`, `test_model_preset_catalog`, `test_install_lock` |
-| Core (клиент, переходы, diff, latex) | `test_llama_client`, `test_box_transitions`, `test_text_diff`, `test_latex_text`, `test_log_document_sync` |
+| UI (иконки, кнопка с подписью, размещение окна) | `test_ui_icons`, `test_icon_tool_button_qml`, `test_window_placement`, `test_window_settings_qml` |
+| Экспорт и рендеринг | `test_exporter`, `test_candidate_renderer` |
+| Core (переходы, diff, latex) | `test_box_transitions`, `test_text_diff`, `test_latex_text` |
 
 \* `test_djvu_document` (и DjVu-часть `test_app_import`) собирается только
-тогда, когда DjVuLibre найден на этапе конфигурации — среди 88 его нет.
+тогда, когда DjVuLibre найден на этапе конфигурации.
+
+### 32 цели модуля `gladllm` (`extern/gladllm/tests/`), по доменам
+
+Все 32 цели запускаются и внутри `ctest` GladOCR (всего 104 с DjVu), и из
+автономной сборки `gladllm` (`cmake -S extern/gladllm -B build/gladllm`)
+против `FakeRuntimeSettings` и собранных вручную `ModelDescriptor` без единого
+заголовка GladOCR (ADR 373):
+
+| Домен | Цели |
+| --- | --- |
+| Транспорт, хранение, идентичность и ресурсы | `test_llama_client`, `test_http_client`, `test_profile_storage`, `test_host_info`, `test_module_resources` |
+| Швы и состояние модуля | `test_fake_settings`, `test_known_models`, `test_installed_state`, `test_task_registry` |
+| Сервер, проба, запуск и жизненный цикл рантайма | `test_capabilities`, `test_runtime_locator`, `test_server_process`, `test_runtime_controller`, `test_runtime_lifetime`, `test_connection_probe`, `test_launch_profile`, `test_launch_config` |
+| Загрузки, архивы и установка рантайма | `test_archive_extractor`, `test_staged_install`, `test_download_manager`, `test_release_catalog`, `test_hardware_info`, `test_runtime_installer`, `test_install_lock`, `test_install_transaction` |
+| Модели, каталоги, реестр и память | `test_model_catalog`, `test_model_registry`, `test_model_install_transaction`, `test_model_installer`, `test_model_installer_tasks`, `test_model_memory_estimator`, `test_model_preset_catalog` |
 
 Подготовка страниц и проход разметки покрыты двумя новыми целями —
 `test_page_preparer` (страницы прохода разметки: порядок, вердикты,

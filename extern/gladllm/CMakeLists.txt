@@ -162,7 +162,10 @@ else()
     )
 endif()
 
-target_include_directories(gladllm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(gladllm PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<INSTALL_INTERFACE:include>
+)
 target_link_libraries(gladllm PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent ZLIB::ZLIB)
 
 qt_add_resources(gladllm "gladllm_launch"

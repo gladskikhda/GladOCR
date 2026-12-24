@@ -117,6 +117,12 @@ if [ "$DO_FORMAT" -eq 1 ]; then
     fi
 fi
 
+# ---- module boundary ------------------------------------------------------
+say "Checking gladllm boundary"
+leak=$(grep -rnE '#include "(config|core|models|parsers|app|runtime)/' "$ROOT/extern/gladllm" || true)
+[ -z "$leak" ] || { echo "gladllm includes a GladOCR header:" >&2; echo "$leak" >&2; exit 1; }
+echo "gladllm boundary: clean"
+
 # ---- QML lint -------------------------------------------------------------
 # qmllint only picks up .qmllint.ini from the analysed file's directory upwards,
 # so it runs with src/qml as the working directory. The config demotes the

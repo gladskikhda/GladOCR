@@ -62,7 +62,7 @@ GladOCR сам скачивает, устанавливает и запуска�
 | Markdown-предпросмотр / экспорт HTML+PDF | Qt WebEngine · marked · KaTeX · DOMPurify |
 | Ввод PDF | Qt PDF (`QPdfDocument`) |
 | Ввод DjVu (опционально) | DjVuLibre C API |
-| OCR-рантайм | llama.cpp (`llama-server`) |
+| OCR-рантайм | llama.cpp (`llama-server`) через общий модуль `gladllm` ([`extern/gladllm/`](extern/gladllm/README.md)) |
 | Экспорт | Pandoc (DOCX/PDF), встроенный HTML-писатель |
 | Сборка | CMake (vcpkg участвует только на Windows — ZLIB) |
 
@@ -130,6 +130,12 @@ ctest --test-dir build
 | 18 | Оценка видеопамяти: формула и калибровка всех моделей | — | [18-memory-estimate.ru.md](docs/18-memory-estimate.ru.md) | [en](docs/18-memory-estimate.md) |
 | 20 | PaddleOCR-VL-1.8 | blockRecognition | [20-model-paddleocr-vl-1.8.ru.md](docs/20-model-paddleocr-vl-1.8.ru.md) | [en](docs/20-model-paddleocr-vl-1.8.md) |
 | 21 | Granite Vision 5.0 4B (таблицы; в каталоге пока нет) | blockRecognition (таблицы) | [21-model-granite-vision.ru.md](docs/21-model-granite-vision.ru.md) | [en](docs/21-model-granite-vision.md) |
+
+### Общий модуль рантайма
+
+Управляемый рантайм, загрузка моделей, жизненный цикл сервера и HTTP-транспорт
+живут в самостоятельной статической C++/Qt 6 библиотеке
+[`extern/gladllm/`](extern/gladllm/README.md) (`gladllm`, ADR 366).
 
 ### Архив
 

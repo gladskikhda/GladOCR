@@ -3,25 +3,25 @@
 # The code is split into targets that mirror the layer diagram in
 # docs/03-architecture.md, so a layer can only reach the ones it links:
 #
-#   gladocr_core     value types, request/response, transport
+#   gladllm          shared runtime module (extern/gladllm/): server process,
+#        |           downloads, installs, catalogs, LlamaClient, LaunchProfile,
+#        |           ProfileStore, RuntimePaths — Qt Core/Gui/Network/Concurrent + zlib
+#   gladocr_core     OCR value types, request/response, model profiles
 #        |
-#   gladocr_config   settings + profile stores + RuntimePaths   (below runtime!)
+#   gladocr_config   settings + RequestProfileStore + SecretStore  (below runtime!)
 #        |          \
 #   gladocr_models   OCR/general model adapters        gladocr_parsers  output parsers
 #        |          \        /
-#   gladocr_runtime  managed runtime: server process, downloads, installs
+#   gladocr_runtime  host-side runtime remainder: adapters, SelfTest, RuntimeLog
 #        |
 #   gladocr_app      document, view models, controllers
 #        |
 #   gladocr          the executable: main.cpp + resources + the QML module
 #
 # Each layer owns a directory of the same name, and the include root stays
-# ${CMAKE_SOURCE_DIR}/src, so a header's include spelling says which layer it
-# belongs to. What a layer may *use* is decided by the link graph, not by
-# convention. Moving the settings stores into their own layer is what breaks the
-# old app <-> runtime cycle (runtime needs
-# SettingsStore/LaunchProfileStore/RequestProfileStore, and the stores need
-# RuntimePaths).
+# ${CMAKE_SOURCE_DIR}/src (gladllm uses its own include root extern/gladllm,
+# prefix gladllm/), so a header's include spelling says which layer it belongs
+# to. What a layer may *use* is decided by the link graph, not by convention.
 
 if(NOT GLADOCR_TOP_LEVEL_PROJECT)
     message(FATAL_ERROR
@@ -65,14 +65,10 @@ target_include_directories(gladocr_core PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(gladocr_core PUBLIC gladllm Qt6::Core Qt6::Network)
 
 # ---- gladocr_config ------------------------------------------------------------
-# Settings and profile persistence, deliberately below gladocr_runtime: the runtime
-# reads the settings, the settings do not read the runtime (RuntimePaths is a path
-# helper and lives here).
-#
-# LaunchProfileStore is NOT here: it drafts through LaunchParametersModel (a QML
-# list model) and asks ReleaseCatalog::detectPlatform() for the active preset, so
-# it belongs to gladocr_runtime next to those. RequestProfileStore has no such
-# dependency and stays.
+# Settings, secrets and request-profile persistence, deliberately below
+# gladocr_runtime. LaunchProfileStore, LaunchParametersModel, ProfileStore,
+# ProfileStorage and RuntimePaths live in extern/gladllm (target gladllm);
+# RequestProfileStore stays here because it carries OCR request parameters.
 qt_add_library(gladocr_config STATIC
     config/SecretStore.h
     config/SecretStore.cpp

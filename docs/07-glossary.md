@@ -245,12 +245,14 @@ appendix at the end of this file.
   `PageEditStore` keeps only the revert baseline and the "edited" marker.
   Re-typing the visible text is a no-op, revert restores the recognized text,
   and `ExportController` reads `page.result.text` like everyone else.
-- **106.** The code is split into layer targets linked in order `gladocr_core` →
-  `gladocr_config` → {`gladocr_models`, `gladocr_parsers`} → `gladocr_runtime` →
-  `gladocr_app` → `gladocr`; what a layer may use is decided by the link graph
-  (`LaunchProfileStore`/`LaunchParametersModel` sit in `gladocr_runtime`,
-  `RequestProfileStore` in config, `ProcessGuard_{win,mac,linux}.cpp` on
-  runtime). The tests link the same targets instead of re-listing sources.
+- **106.** The code is split into layer targets linked in order `gladllm` →
+  `gladocr_core` → `gladocr_config` → {`gladocr_models`, `gladocr_parsers`} →
+  `gladocr_runtime` → `gladocr_app` → `gladocr`; what a layer may use is decided
+  by the link graph (amended by ADR 366: the generic runtime, launch profiles,
+  `ProfileStore`, `RuntimePaths`, `LlamaClient` and `ProcessGuard_*` moved into
+  the standalone `gladllm` target below `gladocr_core`, leaving `gladocr_runtime`
+  as the thin host-side remainder and `RequestProfileStore` in config). The
+  tests link the same targets instead of re-listing sources.
 - **117.** One `ProfileStore<T>` template (`app/ProfileStore.h`) owns the
   built-in list, user overrides, merge-on-read and diff-only save for
   `LaunchProfileStore`/`RequestProfileStore`, with the single `schemaVersion`
@@ -377,6 +379,31 @@ appendix at the end of this file.
   protection the script gave, in a form the launcher is allowed to exec. A
   wrapper has to be a program here, not a text file; the launcher finds the
   real binary next to itself, so the build layout stays the same.
+- **366.** Shared runtime module `gladllm` (amends ADR 106): the managed
+  runtime, model downloads/catalogs/registry, server lifecycle, launch
+  profiles, `ProfileStore`/`ProfileStorage`, `RuntimePaths`, `LlamaClient`,
+  `RequestJournal`, `ConnectionConfig`, `CheckFailure`, `LaunchProfile`,
+  `ByteSize` and `ChatExchange` live in the standalone static C++/Qt 6 library
+  `gladllm` under `extern/gladllm/` (namespace `gladllm`, include prefix
+  `gladllm/`). It links **Qt Core, Gui, Network, Concurrent and zlib only** —
+  never Qt Qml, Qt Quick, or any GladOCR target. The boundary is enforced by
+  its own include root and gated in `scripts/check.sh`. `SelfTestController`,
+  `RuntimeLog`, `LogDocumentSync`, host adapters, OCR prompts/parsers,
+  request profiles, `SecretStore` and QML stay in GladOCR (`gladocr_runtime`
+  is the thin host-side remainder).
+- **369.** `gladllm` owns its own translation catalog
+  (`extern/gladllm/i18n/gladllm_ru.ts`, compiled into
+  `:/gladllm/i18n/gladllm_ru.qm`) and embedded launch presets
+  (`:/gladllm/serverLaunch.json`). Because `gladllm` is a static library whose
+  resources the linker could otherwise drop, every host calls
+  `gladllmInitResources()` early in `main()`, and `I18n` installs
+  `gladllm_ru.qm` alongside `gladocr_ru.qm`.
+- **371.** Versioning and how a fix travels in `gladllm`: releases are tagged
+  `vX.Y.Z`, and each consuming application pins a tag and bumps its pointer on
+  purpose. A fix lands in `gladllm` first, then every app bumps — the bump is
+  the proof that the fix arrived. An API change is a new minor or major tag,
+  never a silent edit of an old tag; while the module is young, an app may
+  track a branch between releases.
 
 ### Runtime & install
 
@@ -741,6 +768,44 @@ appendix at the end of this file.
   both are live. Clearing the log clears both sources, copying takes both,
   and the path of the log file no longer depends on the mode — the «Open
   directory» button follows the file itself.
+- **367.** The three seams of `gladllm`: the module learns no host settings
+  keys, task names or model catalog. (1) **Settings** go through the abstract
+  `QObject` interface `gladllm::RuntimeSettings` with a single `changed()`
+  signal (replacing reflective `*Changed` subscriptions); GladOCR's
+  `RuntimeSettingsAdapter` maps it 1:1 over `SettingsStore`, so no settings
+  key or on-disk file changes. (2) **Models** enter as
+  `gladllm::ModelDescriptor` values held in `gladllm::KnownModels` (no global
+  singleton inside the module); `ModelProfiles` stays in GladOCR and bridges
+  via `ModelDescriptors`, while `ModelRegistry` preserves opaque `appFields`
+  (such as `parser`) in `index.json`. (3) **Tasks** are opaque string ids
+  registered in order in `gladllm::TaskRegistry` with a display name and a
+  default task. Secrets (`SecretProvider`, called off the GUI thread) and host
+  identity (`HostInfo`: `applicationName`, `managedAlias`) are supplied by the
+  host.
+- **368.** `ConnectionRole` stays GladOCR's own vocabulary and registers into
+  `gladllm::TaskRegistry` (`gladocr::registerTasks`) with `"check"` as a
+  former id of `"blockRecognition"` (keeping existing `check` launch files and
+  keys intact) and `"blockRecognition"` as the default task. The twelve
+  task-worded sentences (four "not selected", four "file not found", four
+  "switching") go through `gladllm::TaskMessageHandler`
+  (`gladocr::taskMessage`), keeping GladOCR's English and Russian wording
+  byte-identical — Russian declines the task name differently in each
+  sentence, so a single display name could not produce them. Without a
+  handler, `gladllm` formats a generic message from the task's display name.
+- **370.** One runtime folder per application for now: `gladllm` does not
+  share one runtime installation across sibling apps yet. Three mechanisms
+  assume a single owner per folder — the instance lock (`.instance.lock`), the
+  server ownership record (`owner.json`) and unused-build cleanup
+  (`RuntimeInstaller::cleanupUnusedBuilds`) — and all three must become
+  per-app before a shared runtime directory can be introduced.
+- **372.** The two QML contract exceptions of the `gladllm` extraction (every
+  other QML singleton name, property, invokable and enum stays unchanged): (1)
+  the four task-specific `ModelInstaller` list properties
+  (`checkQuantModels`, `decisionQuantModels`, `layoutQuantModels`,
+  `fixQuantModels`) become one task-indexed invokable
+  `ModelInstaller.quantModel(task)` (touching only `RoleProfiles.qml` in
+  shipped QML); (2) `AppBusyState::Recognizing` and `canRecognize()` do not
+  enter `gladllm` — they are OCR vocabulary unused by shipped QML.
 
 ### Models & tasks
 
@@ -3043,11 +3108,18 @@ appendix at the end of this file.
   `qmllint`, reusing an existing tree by default; a missing tool degrades to a
   notice, never a silent pass.
 - **121.** CI is two tiers: a Qt-free format gate (`scripts/check.sh
-  --format-only` → clang-format over `src/` and `tests/`) on every push, the
-  full matrix on `workflow_dispatch` only; the concurrency group includes the
-  event name so a manual run is not cancelled by a push. Qt 6.10.3 is an
-  official online-installer build, so provisioning can use
+  --format-only` → clang-format over `src/`, `tests/` and `extern/`, plus the
+  `gladllm` header-boundary check) on every push, the full matrix on
+  `workflow_dispatch` only; the concurrency group includes the event name so a
+  manual run is not cancelled by a push. Qt 6.10.3 is an official
+  online-installer build, so provisioning can use
   `jurplel/install-qt-action`/aqtinstall.
+- **373.** Per-test-function placement rule for `gladllm`: a test function
+  moves into `extern/gladllm/tests/` (against `FakeRuntimeSettings` and
+  hand-built `ModelDescriptor`s, runnable from a standalone configure) when it
+  exercises only module classes, and stays in `tests/` when it exercises an
+  app-side class, a host adapter or shipped `ModelProfiles` data. Mixed test
+  files split along that boundary so no test is dropped or weakened.
 
 ### Cut features
 

@@ -60,7 +60,7 @@ machine.
 | Markdown preview / HTML+PDF export | Qt WebEngine · marked · KaTeX · DOMPurify |
 | PDF input | Qt PDF (`QPdfDocument`) |
 | DjVu input (optional) | DjVuLibre C API |
-| OCR runtime | llama.cpp (`llama-server`) |
+| OCR runtime | llama.cpp (`llama-server`) via the shared `gladllm` module ([`extern/gladllm/`](extern/gladllm/README.md)) |
 | Export | Pandoc (DOCX/PDF), built-in HTML writer |
 | Build system | CMake (vcpkg participates on Windows only, for ZLIB) |
 
@@ -128,6 +128,12 @@ Everything is documented twice — English primary, `*.ru.md` mirror.
 | 18 | VRAM estimate: formula and calibration of all shipped models | — | [18-memory-estimate.md](docs/18-memory-estimate.md) | [ru](docs/18-memory-estimate.ru.md) |
 | 20 | PaddleOCR-VL-1.8 | blockRecognition | [20-model-paddleocr-vl-1.8.md](docs/20-model-paddleocr-vl-1.8.md) | [ru](docs/20-model-paddleocr-vl-1.8.ru.md) |
 | 21 | Granite Vision 5.0 4B (tables; not in the catalog yet) | blockRecognition (tables) | [21-model-granite-vision.md](docs/21-model-granite-vision.md) | [ru](docs/21-model-granite-vision.ru.md) |
+
+### Shared runtime module
+
+The managed runtime, model downloads, server lifecycle and HTTP transport live
+in the standalone C++/Qt 6 static library [`extern/gladllm/`](extern/gladllm/README.md)
+(`gladllm`, ADR 366).
 
 ### Archive
 

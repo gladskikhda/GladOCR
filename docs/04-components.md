@@ -488,9 +488,14 @@ QML suite:
   the editor (ADR 294). ✅
 
 ## 4.16 Local runtime (managed llama.cpp)
-The managed-runtime layer (`src/runtime/`) lets GladOCR start, own and stop a
-local **`llama-server`** process (the former local-runtime plan, stages A–H,
-complete; the decisions are recorded as ADRs in `docs/07-glossary.md`).
+The managed-runtime implementation lives in the shared `gladllm` module
+(`extern/gladllm/`, namespace `gladllm`, ADR 366–372), while `src/runtime/`
+keeps GladOCR's thin host-side adapters and OCR-specific services
+(`RuntimeHost`, `RuntimeSettingsAdapter`, `ModelDescriptors`,
+`SelfTestController`, `RuntimeLog`, `LogDocumentSync`). Together they let
+GladOCR start, own and stop a local **`llama-server`** process (the former
+local-runtime plan, stages A–H, complete; the decisions are recorded as ADRs
+in `docs/07-glossary.md`).
 
 - **The runtime of a task** (`External` / `Managed`) is the task's own choice
   (`tasks/<role>/runtimeMode`, ADR 318): the first-run wizard writes it for all
@@ -551,7 +556,10 @@ complete; the decisions are recorded as ADRs in `docs/07-glossary.md`).
 
 ## 4.17 Models and catalog (Hugging Face)
 Model management lives in the **Models** section of the settings window
-(via the role-aware `ModelInstaller` singleton, stage E): the task table with
+(via `gladllm::ModelInstaller` in `extern/gladllm/`, exposed as the
+`ModelInstaller` QML singleton with task-indexed `quantModel(task)` per
+ADR 372, fed by `KnownModels` built from `ModelProfiles` via
+`ModelDescriptors`, stage E): the task table with
 the model and the quantization of every task, the download queue and the model
 files on disk are part of it (see 4.2).
 
