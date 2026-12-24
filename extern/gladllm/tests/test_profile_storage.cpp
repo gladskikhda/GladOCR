@@ -5,10 +5,10 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "config/ProfileStorage.h"
-#include "config/ProfileStore.h"
+#include "gladllm/ProfileStorage.h"
+#include "gladllm/ProfileStore.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 namespace {
 

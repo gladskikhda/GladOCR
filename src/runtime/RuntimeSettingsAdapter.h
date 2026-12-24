@@ -43,6 +43,7 @@ public:
 
     QStringList managedTasks() const override;
     bool isManagedTask(const QString &task) const override;
+    QString modelRecipeId() const override;
     QString modelIdForTask(const QString &task) const override;
     QString modelNameForTask(const QString &task) const override;
     QString baseUrlForTask(const QString &task) const override;

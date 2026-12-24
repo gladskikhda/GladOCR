@@ -1,40 +1,40 @@
-#include "runtime/LaunchProfileStore.h"
+#include "gladllm/LaunchProfileStore.h"
 
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSet>
 
-#include "config/ProfileStore.h"
-#include "config/SettingsStore.h"
-#include "core/ConnectionRole.h"
-#include "core/ModelProfiles.h"
+#include "gladllm/ProfileStore.h"
 #include "gladllm/ReleaseCatalog.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/RuntimeSettings.h"
 
 #include <algorithm>
 
-using gladllm::LaunchParameter;
-using gladllm::LaunchProfile;
-using gladllm::PlatformInfo;
-using gladllm::ReleaseCatalog;
-using gladllm::RuntimePaths;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 const QString kUserFileName = QStringLiteral("serverLaunch.json");
 const QString kLegacyCheckFileName = QStringLiteral("serverLaunchValidate.json");
+
+QString resolvedBuiltInPath(const QString &builtInPath)
+{
+    return builtInPath.isEmpty() ? QString::fromUtf8(LaunchProfile::kBuiltInPath) : builtInPath;
+}
 }  // namespace
 
-LaunchProfileStore::LaunchProfileStore(SettingsStore &settings, const QString &builtInPath, QObject *parent)
-    : QObject(parent), m_settings(settings), m_profiles(builtInPath, kSchemaVersion, QStringLiteral("LaunchProfileStore")), m_model(new LaunchParametersModel(this))
+LaunchProfileStore::LaunchProfileStore(RuntimeSettings &settings, const KnownModels &models, const QString &builtInPath, QObject *parent)
+    : QObject(parent), m_settings(settings), m_models(models), m_profiles(resolvedBuiltInPath(builtInPath), kSchemaVersion, QStringLiteral("LaunchProfileStore")),
+      m_model(new LaunchParametersModel(this))
 {
+    const QString effectiveBuiltInPath = resolvedBuiltInPath(builtInPath);
     m_profiles.setUserPath(QDir(RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir()).profilesDir()).filePath(kUserFileName));
 
     QString readError;
     QJsonParseError parseError{};
-    QFile builtIn(builtInPath);
+    QFile builtIn(effectiveBuiltInPath);
     if (builtIn.open(QIODevice::ReadOnly)) {
         const QJsonDocument doc = QJsonDocument::fromJson(builtIn.readAll(), &parseError);
         if (parseError.error == QJsonParseError::NoError && doc.isObject())
@@ -45,7 +45,7 @@ LaunchProfileStore::LaunchProfileStore(SettingsStore &settings, const QString &b
         readError = builtIn.errorString();
     }
     if (!readError.isEmpty())
-        qWarning("LaunchProfileStore: cannot load the launch profiles %s: %s", qUtf8Printable(builtInPath), qUtf8Printable(readError));
+        qWarning("LaunchProfileStore: cannot load the launch profiles %s: %s", qUtf8Printable(effectiveBuiltInPath), qUtf8Printable(readError));
 
     m_profiles.reloadUserProfiles();
 
@@ -74,11 +74,15 @@ LaunchProfileStore::LaunchProfileStore(SettingsStore &settings, const QString &b
     if (QFile::exists(legacy) && !QFile::remove(legacy))
         qWarning("LaunchProfileStore: cannot remove the obsolete %s", qUtf8Printable(legacy));
 
-    connect(&m_settings, &SettingsStore::runtimeBackendChanged, this, &LaunchProfileStore::ensureProfileResolved);
-    connect(&m_settings, &SettingsStore::modelRecipeIdChanged, this, [this] { emit profileChanged(); });
-    connect(&m_settings, &SettingsStore::decisionRequestProfileIdChanged, this, [this] { emit profileChanged(); });
-    connect(&m_settings, &SettingsStore::layoutRequestProfileIdChanged, this, [this] { emit profileChanged(); });
-    connect(&m_settings, &SettingsStore::fixRequestProfileIdChanged, this, [this] { emit profileChanged(); });
+    connect(&m_settings, &RuntimeSettings::changed, this, [this] {
+        if (m_resolving)
+            return;
+        m_resolving = true;
+        const bool emittedProfile = ensureProfileResolved();
+        m_resolving = false;
+        if (!emittedProfile)
+            emit profileChanged();
+    });
     ensureProfileResolved();
     reloadDraft();
 }
@@ -106,24 +110,25 @@ bool LaunchProfileStore::presetMatches(const LaunchProfile &preset, const QStrin
     return backendOk && osOk;
 }
 
-LaunchProfile LaunchProfileStore::compose(const LaunchProfile &profile, const QString &modelId, const QString &role) const
+LaunchProfile LaunchProfileStore::compose(const LaunchProfile &profile, const QString &modelId, const QString &task) const
 {
     LaunchProfile out = profile;
 
     QList<LaunchParameter> combined = m_policy + profile.parameters;
     if (!modelId.isEmpty()) {
-        const QList<LaunchParameter> modelLayer = ModelProfiles::launchFor(m_modelProfiles, modelId, role);
-        for (const LaunchParameter &p : modelLayer) {
-            bool replaced = false;
-            for (LaunchParameter &existing : combined) {
-                if (existing.name == p.name) {
-                    existing = p;
-                    replaced = true;
-                    break;
+        if (const ModelTaskBinding *binding = m_models.binding(modelId, task)) {
+            for (const LaunchParameter &p : binding->launch) {
+                bool replaced = false;
+                for (LaunchParameter &existing : combined) {
+                    if (existing.name == p.name) {
+                        existing = p;
+                        replaced = true;
+                        break;
+                    }
                 }
+                if (!replaced)
+                    combined.append(p);
             }
-            if (!replaced)
-                combined.append(p);
         }
     }
 
@@ -135,16 +140,19 @@ LaunchProfile LaunchProfileStore::compose(const LaunchProfile &profile, const QS
     return out;
 }
 
-void LaunchProfileStore::ensureProfileResolved()
+bool LaunchProfileStore::ensureProfileResolved()
 {
+    bool emittedProfile = false;
     const QString resolved = activeProfileId();
     if (resolved != m_settings.launchProfileId()) {
         m_settings.setLaunchProfileId(resolved);
         emit activeProfileChanged();
         emit profileChanged();
+        emittedProfile = true;
     }
     if (resolved != m_draftProfileId)
         reloadDraft();
+    return emittedProfile;
 }
 
 QString LaunchProfileStore::activeProfileId() const
@@ -168,15 +176,9 @@ QString LaunchProfileStore::activeProfileId() const
     return stored;
 }
 
-void LaunchProfileStore::setModelProfiles(const QList<ModelProfiles::Profile> &profiles)
-{
-    m_modelProfiles = profiles;
-    emit profileChanged();
-}
-
 bool LaunchProfileStore::modelNotInCatalog(const QString &modelId) const
 {
-    return ModelProfiles::find(m_modelProfiles, modelId) == nullptr;
+    return m_models.find(modelId) == nullptr;
 }
 
 bool LaunchProfileStore::modelProfileMissing() const
@@ -186,7 +188,8 @@ bool LaunchProfileStore::modelProfileMissing() const
 
 QString LaunchProfileStore::modelRuntimeNote() const
 {
-    return ModelProfiles::runtimeNoteFor(m_modelProfiles, m_settings.modelRecipeId());
+    const ModelDescriptor *model = m_models.find(m_settings.modelRecipeId());
+    return model ? model->runtimeNote : QString();
 }
 
 bool LaunchProfileStore::modelProfileMissingForRole(const QString &task) const
@@ -196,12 +199,13 @@ bool LaunchProfileStore::modelProfileMissingForRole(const QString &task) const
 
 QString LaunchProfileStore::modelRuntimeNoteForRole(const QString &task) const
 {
-    return ModelProfiles::runtimeNoteFor(m_modelProfiles, modelIdForRole(task));
+    const ModelDescriptor *model = m_models.find(modelIdForRole(task));
+    return model ? model->runtimeNote : QString();
 }
 
 QString LaunchProfileStore::modelIdForRole(const QString &task) const
 {
-    return m_settings.requestProfileIdForRole(task);
+    return m_settings.modelIdForTask(task);
 }
 
 void LaunchProfileStore::composeDraft()
@@ -218,9 +222,9 @@ LaunchProfile LaunchProfileStore::activeProfile() const
     return activeProfile(m_settings.modelRecipeId(), QStringLiteral("blockRecognition"));
 }
 
-LaunchProfile LaunchProfileStore::activeProfile(const QString &modelId, const QString &role) const
+LaunchProfile LaunchProfileStore::activeProfile(const QString &modelId, const QString &task) const
 {
-    return compose(m_profiles.merged(activeProfileId()), modelId, role);
+    return compose(m_profiles.merged(activeProfileId()), modelId, task);
 }
 
 void LaunchProfileStore::reloadDraft()
@@ -285,4 +289,4 @@ void LaunchProfileStore::resetToDefaults()
     emit profileChanged();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

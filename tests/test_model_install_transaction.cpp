@@ -6,13 +6,13 @@
 #include "core/ModelProfiles.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelCatalog.h"
 #include "gladllm/ModelInstallTransaction.h"
 #include "gladllm/ModelPreset.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/StagedInstall.h"
 #include "gladllm/TaskRegistry.h"
-#include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelDescriptors.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
@@ -22,6 +22,7 @@ using namespace gladocr;
 using gladllm::HfFile;
 using gladllm::InstalledState;
 using gladllm::KnownModels;
+using gladllm::LaunchProfileStore;
 using gladllm::ModelCatalog;
 using gladllm::ModelInstallTransaction;
 using gladllm::ModelRegistry;
@@ -238,7 +239,6 @@ private slots:
             QVERIFY(f.open(QIODevice::WriteOnly));
             f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }"));
         }
-        LaunchProfileStore launchProfiles(settings, presetsPath);
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
 
@@ -249,6 +249,7 @@ private slots:
         registerTasks(tasks);
         KnownModels models;
         models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+        LaunchProfileStore launchProfiles(runtimeSettings, models, presetsPath);
         ModelInstallTransaction tx(runtimeSettings, installed, models, tasks);
         tx.cancel();
 
@@ -270,14 +271,13 @@ private slots:
             QVERIFY(f.open(QIODevice::WriteOnly));
             f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }"));
         }
-        LaunchProfileStore launchProfiles(settings, presetsPath);
-
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
         TaskRegistry tasks;
         registerTasks(tasks);
         KnownModels models;
         models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+        LaunchProfileStore launchProfiles(runtimeSettings, models, presetsPath);
         ModelInstallTransaction tx(runtimeSettings, installed, models, tasks);
         QCOMPARE(tx.state(), ModelInstallTransaction::State::Idle);
         QVERIFY(!tx.busy());

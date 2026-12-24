@@ -1,4 +1,4 @@
-#include "config/ProfileStorage.h"
+#include "gladllm/ProfileStorage.h"
 
 #include <QDir>
 #include <QFile>
@@ -8,7 +8,7 @@
 #include <QSaveFile>
 #include <QString>
 
-namespace gladocr {
+namespace gladllm {
 
 namespace ProfileStorage {
 
@@ -103,4 +103,4 @@ bool writeEnvelope(const QString &path, int schemaVersion, const QJsonObject &bo
 
 }  // namespace ProfileStorage
 
-}  // namespace gladocr
+}  // namespace gladllm

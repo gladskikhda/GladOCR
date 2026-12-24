@@ -7,12 +7,16 @@
 #include "app/LayoutController.h"
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
-#include "runtime/LaunchProfileStore.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "runtime/RuntimeController.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
 using gladllm::ConnectionMode;
+using gladllm::KnownModels;
+using gladllm::LaunchProfileStore;
 
 // The markup pass: the page goes out when its picture is there. The pass must
 // not wait for the scope and must not send a page whose picture never came.
@@ -35,6 +39,8 @@ private:
     TestSettingsIsolation m_settingsIsolation;
     QTemporaryDir m_dir;
     std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
+    KnownModels m_models;
     std::unique_ptr<LaunchProfileStore> m_launchProfiles;
     std::unique_ptr<RequestProfileStore> m_layoutProfiles;
     std::unique_ptr<RuntimeController> m_runtime;
@@ -50,7 +56,8 @@ void TestLayoutController::init()
     // is what says that the page went out.
     m_settings->setMode(ConnectionMode::External);
     m_settings->setBaseUrl(QString());
-    m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_settings);
+    m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+    m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_runtimeSettings, m_models);
     m_layoutProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::Layout);
     m_runtime = std::make_unique<RuntimeController>(*m_settings, *m_launchProfiles);
     m_layout = std::make_unique<LayoutController>(*m_layoutProfiles, *m_runtime);
@@ -62,6 +69,7 @@ void TestLayoutController::cleanup()
     m_runtime.reset();
     m_layoutProfiles.reset();
     m_launchProfiles.reset();
+    m_runtimeSettings.reset();
     m_settings.reset();
 }
 

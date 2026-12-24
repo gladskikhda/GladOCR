@@ -10,11 +10,15 @@
 #include "app/VerificationPromptStore.h"
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
-#include "runtime/LaunchProfileStore.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "runtime/RuntimeController.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::KnownModels;
+using gladllm::LaunchProfileStore;
 
 namespace {
 
@@ -36,7 +40,8 @@ public:
         m_settings = std::make_unique<SettingsStore>();
         m_settings->setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         m_settings->setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
-        m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_settings);
+        m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+        m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_runtimeSettings, m_models);
         m_checkProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::BlockRecognition);
         m_runtime = std::make_unique<RuntimeController>(*m_settings, *m_launchProfiles);
         m_verification = std::make_unique<VerificationPromptStore>(*m_settings);
@@ -64,6 +69,8 @@ public:
 
 private:
     std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
+    KnownModels m_models;
     std::unique_ptr<LaunchProfileStore> m_launchProfiles;
     std::unique_ptr<RequestProfileStore> m_checkProfiles;
     std::unique_ptr<RuntimeController> m_runtime;

@@ -35,6 +35,7 @@ public:
     int responseTimeoutMs_ = 300000;
 
     QStringList managedTasks_;
+    QString modelRecipeId_;
     QHash<QString, QString> modelIdForTask_;
     QHash<QString, QString> modelNameForTask_;
     QHash<QString, QString> baseUrlForTask_;
@@ -78,6 +79,7 @@ public:
 
     QStringList managedTasks() const override { return managedTasks_; }
     bool isManagedTask(const QString &task) const override { return managedTasks_.contains(task); }
+    QString modelRecipeId() const override { return modelRecipeId_; }
     QString modelIdForTask(const QString &task) const override { return modelIdForTask_.value(task); }
     QString modelNameForTask(const QString &task) const override { return modelNameForTask_.value(task); }
     QString baseUrlForTask(const QString &task) const override { return baseUrlForTask_.value(task); }

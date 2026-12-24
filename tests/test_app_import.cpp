@@ -47,14 +47,18 @@
 #include "config/RequestProfileStore.h"
 #include "core/ModelProfiles.h"
 #include "core/StatusMessage.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ZipWriter.h"
 #include "parsers/BlockRender.h"
-#include "runtime/LaunchProfileStore.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 #include "textpage.h"
 
 using namespace gladocr;
 using gladllm::ConnectionMode;
+using gladllm::KnownModels;
+using gladllm::LaunchProfileStore;
 using gladllm::ZipWriter;
 
 namespace {
@@ -637,6 +641,8 @@ private:
     TestSettingsIsolation m_settingsIsolation;
     QTemporaryDir m_dir;
     std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
+    KnownModels m_models;
     std::unique_ptr<LaunchProfileStore> m_launchProfiles;
     std::unique_ptr<RequestProfileStore> m_checkRequestProfiles;
     std::unique_ptr<RequestProfileStore> m_layoutRequestProfiles;
@@ -667,7 +673,8 @@ private slots:
         // local URL prevents any network traffic even if that guard regresses.
         m_settings->setModelName(QStringLiteral("import-guard-test"));
         m_settings->setBaseUrl(QUrl::fromLocalFile(m_dir.filePath(QStringLiteral("no-server"))).toString());
-        m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_settings);
+        m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+        m_launchProfiles = std::make_unique<LaunchProfileStore>(*m_runtimeSettings, m_models);
         m_checkRequestProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::BlockRecognition);
         m_layoutRequestProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::Layout);
         m_fixRequestProfiles = std::make_unique<RequestProfileStore>(*m_settings, ConnectionRole::Fix);

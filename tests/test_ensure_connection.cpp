@@ -17,9 +17,11 @@
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
 #include "gladllm/InstalledState.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
-#include "runtime/LaunchProfileStore.h"
+#include "runtime/ModelDescriptors.h"
 #include "runtime/RuntimeController.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "runtime/RuntimeState.h"
@@ -31,7 +33,9 @@
 
 using namespace gladocr;
 using gladllm::InstalledState;
+using gladllm::KnownModels;
 using gladllm::LaunchParameter;
+using gladllm::LaunchProfileStore;
 using gladllm::LaunchValueKind;
 using gladllm::RuntimePaths;
 using gladllm::ServerCapabilities;
@@ -44,6 +48,17 @@ using gladllm::SingleInstanceGuard;
 #endif
 
 namespace {
+
+struct TestLaunchProfiles {
+    RuntimeSettingsAdapter runtimeSettings;
+    KnownModels models;
+    LaunchProfileStore store;
+
+    TestLaunchProfiles(SettingsStore &settings, const QString &presetsPath) : runtimeSettings(settings), store(runtimeSettings, models, presetsPath) {}
+
+    void setModelProfiles(const QList<ModelProfiles::Profile> &profiles) { models.set(modelDescriptorsFromProfiles(profiles)); }
+    operator LaunchProfileStore &() { return store; }
+};
 
 // Launch-profile catalog for tests (test binaries embed no resources): one
 // preset with an empty backend tag (matches any installed backend) so the
@@ -121,7 +136,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("external"));
         settings.setBaseUrl(QStringLiteral("http://custom.example:9000"));
         settings.setApiKey(QStringLiteral("k"));
@@ -162,7 +177,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("external"));
         settings.setModelName(QStringLiteral("gladocr-local"));
 
@@ -209,7 +224,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("external"));
         settings.setBaseUrl(QStringLiteral("http://shared:8080"));
         settings.setApiKey(QStringLiteral("shared-key"));
@@ -241,7 +256,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("external"));
         settings.setBaseUrl(QStringLiteral("http://custom.example:9000"));
         settings.setModelName(QStringLiteral("ocr-model"));
@@ -287,7 +302,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("external"));
         settings.setModelName(QStringLiteral("page-model"));
 
@@ -339,7 +354,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         int first = 0;
@@ -403,7 +418,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         int first = 0;
@@ -488,7 +503,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         // Same launch layer in both roles — the shape a model used for both
         // tasks is expected to ship (mineru).
         launchProfiles.setModelProfiles({twoRoleProfile(QStringLiteral("shared"), 16384, 16384)});
@@ -543,7 +558,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         // One model, two roles, two different context windows.
         launchProfiles.setModelProfiles({twoRoleProfile(QStringLiteral("shared"), 32768, 16384)});
         RuntimeController runtime(store, launchProfiles);
@@ -623,10 +638,10 @@ private slots:
         bRole.launch.append(ctx);
         b.roles.insert(QStringLiteral("blockRecognition"), bRole);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         launchProfiles.setModelProfiles({a, b});
-        QVERIFY(launchProfiles.activeProfile(QStringLiteral("a"), QStringLiteral("blockRecognition")).find(QStringLiteral("image-min-tokens")) != nullptr);
-        QVERIFY(launchProfiles.activeProfile(QStringLiteral("b"), QStringLiteral("blockRecognition")).find(QStringLiteral("image-min-tokens")) == nullptr);
+        QVERIFY(launchProfiles.store.activeProfile(QStringLiteral("a"), QStringLiteral("blockRecognition")).find(QStringLiteral("image-min-tokens")) != nullptr);
+        QVERIFY(launchProfiles.store.activeProfile(QStringLiteral("b"), QStringLiteral("blockRecognition")).find(QStringLiteral("image-min-tokens")) == nullptr);
 
         RuntimeController runtime(store, launchProfiles);
         int finished = 0;
@@ -672,7 +687,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         int started = 0;
@@ -712,7 +727,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         QStringList events;
@@ -764,7 +779,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         ResolvedConnection resolved;
@@ -817,7 +832,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         int first = 0;
@@ -861,7 +876,7 @@ private slots:
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         const RuntimePaths paths(store.runtimeRootDir(), store.runtimeModelsDir());
         paths.ensureDirectories();
         const QString ownerPath = QDir(paths.runtimeDir()).filePath(QStringLiteral("owner.json"));
@@ -967,7 +982,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         // Make the probe deterministically slow (the mock delays its --version
@@ -1049,7 +1064,7 @@ private slots:
         store.setAutoStart(false);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         QVERIFY(runtime.configValid());
 
@@ -1090,7 +1105,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         ::qputenv("GLADLLM_MOCK_REQUIRE_BEARER", "argv");
@@ -1129,7 +1144,7 @@ private slots:
         store.setAutoRestart(false);
         store.setStartupTimeoutMs(1200);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         ::qputenv("GLADLLM_MOCK_REQUIRE_BEARER", "not-the-app-token");
@@ -1167,7 +1182,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         int done = 0;
@@ -1211,7 +1226,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         int done = 0;
@@ -1248,7 +1263,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         // Two "concurrent" callers issued before the first one completes. Only a
@@ -1290,7 +1305,7 @@ private slots:
         store.setStartOnDemand(true);
         // Delay the socket bind so the resolve stays in Starting. The delay is
         // a platform row of the test preset.
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"delay-start\", \"value\": 4000 } ]")));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"delay-start\", \"value\": 4000 } ]")));
         store.setStartupTimeoutMs(30000);
 
         RuntimeController runtime(store, launchProfiles);
@@ -1338,7 +1353,7 @@ private slots:
         store.setStartOnDemand(true);
         // The socket bind is delayed, so the resolve the check asks for is still
         // in Starting when the job is stopped — the window the cancel used to hit.
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"delay-start\", \"value\": 2000 } ]")));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"delay-start\", \"value\": 2000 } ]")));
         store.setStartupTimeoutMs(30000);
 
         RuntimeController runtime(store, launchProfiles);
@@ -1385,7 +1400,7 @@ private slots:
         // answers it with 200); --no-models disables that fallback so the
         // health watchdog truly hits the startup timeout. Both flags are
         // platform rows of the test preset.
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"never-healthy\" }, { \"order\": 2, \"name\": \"no-models\" } ]")));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir, QByteArrayLiteral("[ { \"order\": 1, \"name\": \"never-healthy\" }, { \"order\": 2, \"name\": \"no-models\" } ]")));
 
         RuntimeController runtime(store, launchProfiles);
         ResolvedConnection resolved;
@@ -1419,7 +1434,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         // The recognition task is managed, so the self-test probes it.
         QCOMPARE(runtime.selfTestRole(), QStringLiteral("blockRecognition"));
@@ -1474,7 +1489,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         int first = 0;
@@ -1519,7 +1534,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         QVERIFY(!runtime.configValid());
 
@@ -1555,7 +1570,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         QVERIFY(!runtime.configValid());
 
@@ -1589,7 +1604,7 @@ private slots:
         store.setLaunchHost(QStringLiteral("0.0.0.0"));
         QVERIFY(!store.allowNonLoopback());
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         QVERIFY(runtime.configValid());
 
@@ -1622,7 +1637,7 @@ private slots:
         store.setLaunchHost(QStringLiteral("0.0.0.0"));
         store.setAllowNonLoopback(true);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         const QString err = runtime.startServer();
@@ -1645,7 +1660,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         for (const QString &host : {QStringLiteral("LocalHost"), QStringLiteral("[::1]"), QStringLiteral("127.0.0.1:8080")}) {
             store.setLaunchHost(host);
             RuntimeController runtime(store, launchProfiles);
@@ -1696,7 +1711,7 @@ private slots:
         // A profile the catalog knows, whose minBuild is far below the build.
         store.setModelRecipeId(QStringLiteral("unlimited-ocr"));
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         ResolvedConnection resolved;
@@ -1725,7 +1740,7 @@ private slots:
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         QVERIFY(runtime.serverPathValid());
         QVERIFY(runtime.modelPathValid());
@@ -1770,7 +1785,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalogWithParameter(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalogWithParameter(dir));
         RuntimeController runtime(store, launchProfiles);
         // Nothing is running, so there is nothing to restart.
         QVERIFY(!runtime.launchConfigDirty());
@@ -1789,10 +1804,10 @@ private slots:
 
         // A launch parameter the old list did not cover: a saved user profile —
         // the exact path the Launch tab takes (edit the draft, save it).
-        const QAbstractListModel *draft = launchProfiles.draftModel();
+        const QAbstractListModel *draft = launchProfiles.store.draftModel();
         QVERIFY(draft->rowCount() > 0);
-        QVERIFY(launchProfiles.setDraftValue(0, QStringLiteral("4096")));
-        launchProfiles.saveDraft();
+        QVERIFY(launchProfiles.store.setDraftValue(0, QStringLiteral("4096")));
+        launchProfiles.store.saveDraft();
         QVERIFY(runtime.launchConfigDirty());
 
         runtime.stopServer();
@@ -1816,7 +1831,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setRuntimeModeForRole(QStringLiteral("blockRecognition"), QStringLiteral("external"));
         settings.setRuntimeModeForRole(QStringLiteral("decision"), QStringLiteral("managed"));
         settings.setBaseUrl(QStringLiteral("http://shared:8080"));
@@ -1832,7 +1847,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setRuntimeModeForRole(QStringLiteral("blockRecognition"), QStringLiteral("external"));
         settings.setModelNameForRole(QStringLiteral("blockRecognition"), QStringLiteral("ocr-model"));
         // No server path at all: a managed task would be refused here.
@@ -1847,7 +1862,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         for (const QString &role : connectionRoleIds())
             settings.setRuntimeModeForRole(role, QStringLiteral("external"));
 
@@ -1861,7 +1876,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         // The decision task is written first: the canonical order decides
         // which task starts the server, not the order the tasks were set in.
         settings.setRuntimeModeForRole(QStringLiteral("decision"), QStringLiteral("managed"));
@@ -1878,7 +1893,7 @@ private slots:
     {
         QTemporaryDir dir;
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setRuntimeModeForRole(QStringLiteral("blockRecognition"), QStringLiteral("external"));
         settings.setBaseUrl(QStringLiteral("http://shared:8080"));
         settings.setModelNameForRole(QStringLiteral("blockRecognition"), QStringLiteral("ocr-model"));
@@ -1910,7 +1925,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         // The endpoint is set before the resolve: a later change of it would
@@ -1961,7 +1976,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         // The recognition task is external, so the self-test probes the first
         // managed task instead.
@@ -2011,7 +2026,7 @@ private slots:
         checkFile.close();
 
         SettingsStore settings;
-        LaunchProfileStore launchProfiles(settings, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(settings, writeTestLaunchCatalog(dir));
         settings.setConnectionMode(QStringLiteral("managed"));
         settings.setServerPath(QString::fromUtf8(GLADOCR_MOCK_SERVER));
         settings.setLayoutLaunchModelPath(layoutModel);
@@ -2041,7 +2056,7 @@ private slots:
         store.setStartOnDemand(true);
         store.setStartupTimeoutMs(10000);
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
         runtime.restartServer();
@@ -2071,7 +2086,7 @@ private slots:
         store.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime")));
         store.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
 
-        LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
+        TestLaunchProfiles launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
         QVERIFY(runtime.hasManagedTasks());
         QVERIFY(!runtime.serverPathValid());

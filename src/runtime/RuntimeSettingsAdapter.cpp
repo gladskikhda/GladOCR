@@ -152,6 +152,11 @@ bool RuntimeSettingsAdapter::isManagedTask(const QString &task) const
     return m_settings.isManagedRole(task);
 }
 
+QString RuntimeSettingsAdapter::modelRecipeId() const
+{
+    return m_settings.modelRecipeId();
+}
+
 QString RuntimeSettingsAdapter::modelIdForTask(const QString &task) const
 {
     return m_settings.requestProfileIdForRole(task);

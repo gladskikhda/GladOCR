@@ -16,22 +16,23 @@
 #include "gladllm/ConnectionMode.h"
 #include "gladllm/RuntimeLocator.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/ServerLaunchConfig.h"
 #include "gladllm/ServerOwner.h"
 #include "runtime/ResolvedConnection.h"
-#include "runtime/ServerLaunchConfig.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 
 class QNetworkAccessManager;
 class QNetworkReply;
 
 namespace gladllm {
 class InstalledState;
+class LaunchProfileStore;
 class SingleInstanceGuard;
 }  // namespace gladllm
 
 namespace gladocr {
 
 class SettingsStore;
-class LaunchProfileStore;
 class RuntimeLog;
 
 class RuntimeController : public QObject
@@ -51,7 +52,7 @@ class RuntimeController : public QObject
     Q_PROPERTY(QString orphanInfo READ orphanInfo NOTIFY orphanChanged)
 
 public:
-    explicit RuntimeController(SettingsStore &settings, LaunchProfileStore &launchProfiles, gladllm::InstalledState *state = nullptr, QObject *parent = nullptr);
+    explicit RuntimeController(SettingsStore &settings, gladllm::LaunchProfileStore &launchProfiles, gladllm::InstalledState *state = nullptr, QObject *parent = nullptr);
 
     enum class AppBusyState {
         Idle,
@@ -85,7 +86,7 @@ public:
     // The launch configuration the running server was started with — the
     // context window and the image's token floor among its parameters. Empty
     // when no managed server runs (an external server's window is the user's).
-    const ServerLaunchConfig &startedConfig() const { return m_startedConfig; }
+    const gladllm::ServerLaunchConfig &startedConfig() const { return m_startedConfig; }
 
     bool orphanDetected() const { return m_orphan.isValid(); }
     QString orphanInfo() const;
@@ -95,7 +96,7 @@ public:
     // The launch profile the machine runs with, composed with the model's own
     // rows: the estimate reads the context, the ubatch and the cache types
     // from it.
-    LaunchProfileStore &launchProfiles() { return m_launchProfiles; }
+    gladllm::LaunchProfileStore &launchProfiles() { return m_launchProfiles; }
     Q_INVOKABLE bool canRecognize(bool documentLoaded) const;
     // Whether the task's model is picked at all: managed — the model file
     // exists on disk, external — a model name is set (the rework plan's §7
@@ -200,8 +201,9 @@ private:
     RuntimeLog *m_logTarget = nullptr;
     gladllm::SingleInstanceGuard *m_instanceGuard = nullptr;
     SettingsStore &m_settings;
+    RuntimeSettingsAdapter m_runtimeSettings;
     gladllm::InstalledState *m_installedState = nullptr;
-    LaunchProfileStore &m_launchProfiles;
+    gladllm::LaunchProfileStore &m_launchProfiles;
     struct PendingResolve {
         QPointer<QObject> context;
         bool guarded = false;
@@ -223,7 +225,7 @@ private:
     bool m_resolveInProgress = false;
     QNetworkAccessManager *m_modelsNet = nullptr;
     QString m_modelsBaseUrl;
-    ServerLaunchConfig m_startedConfig;
+    gladllm::ServerLaunchConfig m_startedConfig;
     ConnectionRole m_startedRole = ConnectionRole::BlockRecognition;
     bool m_hasStartedConfig = false;
     RuntimeState m_state = RuntimeState::NotConfigured;

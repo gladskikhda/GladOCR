@@ -44,6 +44,7 @@ public:
 
     virtual QStringList managedTasks() const = 0;
     virtual bool isManagedTask(const QString &task) const = 0;
+    virtual QString modelRecipeId() const = 0;
     virtual QString modelIdForTask(const QString &task) const = 0;
     virtual QString modelNameForTask(const QString &task) const = 0;
     virtual QString baseUrlForTask(const QString &task) const = 0;

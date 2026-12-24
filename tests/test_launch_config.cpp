@@ -9,19 +9,26 @@
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchParametersModel.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
-#include "runtime/LaunchParametersModel.h"
-#include "runtime/LaunchProfileStore.h"
-#include "runtime/ServerLaunchConfig.h"
+#include "gladllm/ServerLaunchConfig.h"
+#include "runtime/ModelDescriptors.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::KnownModels;
 using gladllm::LaunchParameter;
+using gladllm::LaunchParametersModel;
 using gladllm::LaunchProfile;
+using gladllm::LaunchProfileStore;
 using gladllm::LaunchValueKind;
 using gladllm::RuntimePaths;
 using gladllm::ServerCapabilities;
+using gladllm::ServerLaunchConfig;
 
 namespace {
 
@@ -221,16 +228,18 @@ void TestLaunchConfig::argvVerbatimDashNames()
 void TestLaunchConfig::fromSettingsCarriesTheModelLaunchLayer()
 {
     SettingsStore settings;
-    LaunchProfileStore launchProfiles(settings);
-    launchProfiles.setModelProfiles(ModelProfiles::instance());
+    RuntimeSettingsAdapter runtimeSettings(settings);
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+    LaunchProfileStore launchProfiles(runtimeSettings, models);
     settings.setLayoutRequestProfileId(QStringLiteral("mineru"));
 
-    const ServerLaunchConfig layout = ServerLaunchConfig::fromSettings(settings, launchProfiles, ConnectionRole::Layout);
+    const ServerLaunchConfig layout = ServerLaunchConfig::fromSettings(runtimeSettings, launchProfiles, QStringLiteral("layout"));
     const QStringList args = layout.toArguments(modernCaps());
     QVERIFY2(args.contains(QStringLiteral("--special")), qPrintable(args.join(QLatin1Char(' '))));
 
     settings.setModelRecipeId(QStringLiteral("mineru"));
-    const ServerLaunchConfig blocks = ServerLaunchConfig::fromSettings(settings, launchProfiles, ConnectionRole::BlockRecognition);
+    const ServerLaunchConfig blocks = ServerLaunchConfig::fromSettings(runtimeSettings, launchProfiles, QStringLiteral("blockRecognition"));
     const QStringList blockArgs = blocks.toArguments(modernCaps());
     QVERIFY2(blockArgs.contains(QStringLiteral("--special")), qPrintable(blockArgs.join(QLatin1Char(' '))));
 }
@@ -449,7 +458,9 @@ void TestLaunchConfig::apiKeyDoesNotSettleInTheUserJson()
                                  "{\"order\":2,\"name\":\"api-key\",\"value\":\"sk-hand-edited\"}]}]}"));
     user.close();
 
-    LaunchProfileStore store(settings, presetsPath);
+    RuntimeSettingsAdapter runtimeSettings(settings);
+    KnownModels models;
+    LaunchProfileStore store(runtimeSettings, models, presetsPath);
 
     QVERIFY(!store.hasUserProfile());
     // The dropped copy was the only profile, so the whole file is gone; a

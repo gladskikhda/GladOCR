@@ -1,9 +1,9 @@
 #include "config/RequestProfileStore.h"
 
-#include "config/ProfileStore.h"
 #include "config/RequestProfileListModel.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ProfileStore.h"
 #include "gladllm/RuntimePaths.h"
 
 #include <QDir>

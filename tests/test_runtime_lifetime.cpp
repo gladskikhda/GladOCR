@@ -6,11 +6,15 @@
 #include <QtTest>
 
 #include "config/SettingsStore.h"
-#include "runtime/LaunchProfileStore.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "runtime/RuntimeController.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::KnownModels;
+using gladllm::LaunchProfileStore;
 
 namespace {
 
@@ -51,7 +55,9 @@ private slots:
         SettingsStore settings;
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath("models"));
-        LaunchProfileStore launchProfiles(settings, writeEmptyLaunchCatalog(dir));
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore launchProfiles(runtimeSettings, models, writeEmptyLaunchCatalog(dir));
         RuntimeController runtime(settings, launchProfiles);
 
         QQmlEngine engine;

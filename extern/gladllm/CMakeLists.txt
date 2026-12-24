@@ -74,8 +74,12 @@ qt_add_library(gladllm STATIC
     gladllm/InstalledState.cpp
     gladllm/KnownModels.h
     gladllm/KnownModels.cpp
+    gladllm/LaunchParametersModel.h
+    gladllm/LaunchParametersModel.cpp
     gladllm/LaunchProfile.h
     gladllm/LaunchProfile.cpp
+    gladllm/LaunchProfileStore.h
+    gladllm/LaunchProfileStore.cpp
     gladllm/LlamaClient.h
     gladllm/LlamaClient.cpp
     gladllm/ModelCatalog.h
@@ -92,6 +96,9 @@ qt_add_library(gladllm STATIC
     gladllm/ModelRegistry.h
     gladllm/ModelRegistry.cpp
     gladllm/ProcessGuard.h
+    gladllm/ProfileStorage.h
+    gladllm/ProfileStorage.cpp
+    gladllm/ProfileStore.h
     gladllm/ReleaseAsset.h
     gladllm/ReleaseCatalog.h
     gladllm/ReleaseCatalog.cpp
@@ -107,6 +114,8 @@ qt_add_library(gladllm STATIC
     gladllm/SecretProvider.h
     gladllm/ServerCapabilities.h
     gladllm/ServerCapabilities.cpp
+    gladllm/ServerLaunchConfig.h
+    gladllm/ServerLaunchConfig.cpp
     gladllm/ServerOwner.h
     gladllm/ServerOwner.cpp
     gladllm/SingleInstanceGuard.h

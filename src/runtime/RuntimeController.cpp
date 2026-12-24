@@ -23,19 +23,19 @@
 #include "gladllm/InstalledState.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelMemoryEstimator.h"
 #include "gladllm/ProcessGuard.h"
 #include "gladllm/RuntimeLocator.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
+#include "gladllm/ServerLaunchConfig.h"
 #include "gladllm/ServerOwner.h"
 #include "gladllm/SingleInstanceGuard.h"
-#include "runtime/LaunchProfileStore.h"
 #include "runtime/LlamaServerProcess.h"
 #include "runtime/ModelDescriptors.h"
 #include "runtime/RuntimeController.h"
 #include "runtime/RuntimeLog.h"
-#include "runtime/ServerLaunchConfig.h"
 
 using gladllm::ConnectionMode;
 using gladllm::formatBytes;
@@ -45,12 +45,14 @@ using gladllm::HttpClient;
 using gladllm::InstalledState;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
+using gladllm::LaunchProfileStore;
 using gladllm::LaunchValueKind;
 using gladllm::ProbeResult;
 using gladllm::ProcessGuard;
 using gladllm::RuntimeLocator;
 using gladllm::RuntimePaths;
 using gladllm::ServerCapabilities;
+using gladllm::ServerLaunchConfig;
 using gladllm::ServerOwner;
 using gladllm::ServerOwnerRecord;
 using gladllm::SingleInstanceGuard;
@@ -155,7 +157,7 @@ void connectEveryChangeSignal(QObject *source, QObject *receiver, const char *sl
 }  // namespace
 
 RuntimeController::RuntimeController(SettingsStore &settings, LaunchProfileStore &launchProfiles, InstalledState *state, QObject *parent)
-    : QObject(parent), m_settings(settings), m_installedState(state), m_launchProfiles(launchProfiles)
+    : QObject(parent), m_settings(settings), m_runtimeSettings(settings), m_installedState(state), m_launchProfiles(launchProfiles)
 {
     recomputeConfigValid();
     recomputeLaunchConfigDirty();
@@ -311,7 +313,7 @@ void RuntimeController::recomputeConfigValid()
 
 void RuntimeController::recomputeLaunchConfigDirty()
 {
-    ServerLaunchConfig current = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, m_startedRole);
+    ServerLaunchConfig current = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, connectionRoleName(m_startedRole));
     current.program = m_settings.serverPath().trimmed();
     const bool dirty = m_hasStartedConfig && current != m_startedConfig;
     if (dirty == m_launchConfigDirty)
@@ -410,7 +412,7 @@ bool RuntimeController::serverRunsRole(ConnectionRole role) const
     // budget) get the server it asked for instead of the other role's.
     // The alias is a label and stays out: the running one is what
     // buildManagedConnection() reports and the request names.
-    ServerLaunchConfig forRole = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, role);
+    ServerLaunchConfig forRole = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, connectionRoleName(role));
     forRole.program = m_startedConfig.program;
     forRole.modelAlias = m_startedConfig.modelAlias;
     return forRole == m_startedConfig;
@@ -1047,7 +1049,7 @@ void RuntimeController::finishStartServer(ConnectionRole role, const QString &pr
     RuntimePaths paths = m_installedState ? m_installedState->paths() : currentPaths();
     paths.ensureDirectories();
 
-    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, role);
+    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, connectionRoleName(role));
     cfg.program = program;
     QStringList args = cfg.toArguments(probe.capabilities);
 
@@ -1164,7 +1166,7 @@ QString RuntimeController::launchCommandPreview()
     const RuntimePaths paths = m_installedState ? m_installedState->paths() : currentPaths();
     ProbeResult probe;
     RuntimeLocator::cachedProbe(program, paths.cacheDir(), probe);
-    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_settings, m_launchProfiles, connectionRoleFromName(firstManagedRole()));
+    ServerLaunchConfig cfg = ServerLaunchConfig::fromSettings(m_runtimeSettings, m_launchProfiles, firstManagedRole());
     cfg.program = program;
     return cfg.toDisplayCommand(probe.ok ? probe.capabilities : ServerCapabilities{});
 }

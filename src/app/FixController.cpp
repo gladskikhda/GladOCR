@@ -125,7 +125,7 @@ void FixController::fixBlock(
             // limit, so the thinking yields before the answer (ADR 193). The
             // managed server's window comes from the launch config; an
             // external server publishes its own in /v1/models.
-            const ServerLaunchConfig &config = runtime().startedConfig();
+            const gladllm::ServerLaunchConfig &config = runtime().startedConfig();
             RequestBudget budget;
             budget.contextSize = launchNumber(config.parameters, QStringLiteral("ctx-size"));
             if (budget.contextSize <= 0)

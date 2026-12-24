@@ -1,33 +1,27 @@
 
-#include "runtime/ServerLaunchConfig.h"
+#include "gladllm/ServerLaunchConfig.h"
 
-#include "config/SettingsStore.h"
-#include "core/ModelProfiles.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
+#include "gladllm/RuntimeSettings.h"
 #include "gladllm/ServerCapabilities.h"
-#include "runtime/LaunchProfileStore.h"
 
 #include <algorithm>
 
-using gladllm::LaunchParameter;
-using gladllm::LaunchProfile;
-using gladllm::LaunchValueKind;
-using gladllm::ServerCapabilities;
+namespace gladllm {
 
-namespace gladocr {
-
-ServerLaunchConfig ServerLaunchConfig::fromSettings(const SettingsStore &s, const LaunchProfileStore &launchProfiles, ConnectionRole role)
+ServerLaunchConfig ServerLaunchConfig::fromSettings(const RuntimeSettings &settings, const LaunchProfileStore &launchProfiles, const QString &task)
 {
     ServerLaunchConfig cfg;
-    const QString roleName = connectionRoleName(role);
-    cfg.modelPath = s.launchModelPathForRole(roleName);
-    cfg.mmprojPath = s.launchMmprojPathForRole(roleName);
-    cfg.draftPath = s.launchDraftPathForRole(roleName);
-    const QString modelId = s.requestProfileIdForRole(roleName);
-    if (const ModelProfiles::Role *modelRole = ModelProfiles::roleFor(modelId, roleName))
-        cfg.modelAlias = modelRole->alias;
-    cfg.host = s.launchHost();
-    cfg.port = s.launchPort();
-    cfg.parameters = launchProfiles.activeProfile(modelId, roleName).parameters;
+    cfg.modelPath = settings.modelPathForTask(task);
+    cfg.mmprojPath = settings.projectorPathForTask(task);
+    cfg.draftPath = settings.draftPathForTask(task);
+    const QString modelId = settings.modelIdForTask(task);
+    if (const ModelTaskBinding *binding = launchProfiles.models().binding(modelId, task))
+        cfg.modelAlias = binding->alias;
+    cfg.host = settings.launchHost();
+    cfg.port = settings.launchPort();
+    cfg.parameters = launchProfiles.activeProfile(modelId, task).parameters;
     return cfg;
 }
 
@@ -116,4 +110,4 @@ QString ServerLaunchConfig::toDisplayCommand(const ServerCapabilities &caps) con
     return tokens.join(QStringLiteral(" "));
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

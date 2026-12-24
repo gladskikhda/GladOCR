@@ -1,14 +1,22 @@
-#include "runtime/LaunchParametersModel.h"
-
-#include "core/ValueParsing.h"
+#include "gladllm/LaunchParametersModel.h"
 
 #include <algorithm>
+#include <optional>
 
-using gladllm::LaunchParameter;
-using gladllm::LaunchProfile;
-using gladllm::LaunchValueKind;
+namespace gladllm {
 
-namespace gladocr {
+namespace {
+
+std::optional<double> toFiniteNumber(const QString &text)
+{
+    bool ok = false;
+    const double number = text.trimmed().toDouble(&ok);
+    if (!ok || !qIsFinite(number))
+        return std::nullopt;
+    return number;
+}
+
+}  // namespace
 
 LaunchParametersModel::LaunchParametersModel(QObject *parent) : QAbstractListModel(parent) {}
 
@@ -98,4 +106,4 @@ bool LaunchParametersModel::hasSecretLikeName() const
     return std::any_of(m_parameters.cbegin(), m_parameters.cend(), [](const LaunchParameter &p) { return LaunchProfile::isSecretLikeName(p.name); });
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

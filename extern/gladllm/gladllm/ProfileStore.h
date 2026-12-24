@@ -8,9 +8,9 @@
 #include <QList>
 #include <QString>
 
-#include "config/ProfileStorage.h"
+#include "gladllm/ProfileStorage.h"
 
-namespace gladocr {
+namespace gladllm {
 
 template <typename T> class ProfileStore
 {
@@ -222,4 +222,4 @@ private:
     bool m_userFileTooNew = false;  ///< the user file carries a newer schemaVersion and must not be rewritten
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

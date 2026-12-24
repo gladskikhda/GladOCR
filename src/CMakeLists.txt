@@ -75,9 +75,6 @@ target_link_libraries(gladocr_core PUBLIC gladllm Qt6::Core Qt6::Network)
 # it belongs to gladocr_runtime next to those. RequestProfileStore has no such
 # dependency and stays.
 qt_add_library(gladocr_config STATIC
-    config/ProfileStorage.h
-    config/ProfileStorage.cpp
-    config/ProfileStore.h
     config/SecretStore.h
     config/SecretStore.cpp
     config/SettingsStore.h
@@ -171,8 +168,6 @@ qt_add_library(gladocr_runtime STATIC
     runtime/RuntimeSettingsAdapter.h
     runtime/RuntimeSettingsAdapter.cpp
     runtime/RuntimeState.h
-    runtime/ServerLaunchConfig.h
-    runtime/ServerLaunchConfig.cpp
     runtime/LlamaServerProcess.h
     runtime/LlamaServerProcess.cpp
     runtime/RuntimeController.h
@@ -185,10 +180,6 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ModelDescriptors.cpp
     runtime/ModelInstaller.h
     runtime/ModelInstaller.cpp
-    runtime/LaunchProfileStore.h
-    runtime/LaunchProfileStore.cpp
-    runtime/LaunchParametersModel.h
-    runtime/LaunchParametersModel.cpp
     runtime/LogDocumentSync.h
     runtime/LogDocumentSync.cpp
 )

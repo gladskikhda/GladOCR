@@ -5,7 +5,7 @@
 
 #include "gladllm/LaunchProfile.h"
 
-namespace gladocr {
+namespace gladllm {
 
 class LaunchParametersModel : public QAbstractListModel
 {
@@ -25,13 +25,13 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    const QList<gladllm::LaunchParameter> &parameters() const { return m_parameters; }
-    void resetFrom(const QList<gladllm::LaunchParameter> &parameters);
+    const QList<LaunchParameter> &parameters() const { return m_parameters; }
+    void resetFrom(const QList<LaunchParameter> &parameters);
     bool setValue(int row, const QString &text);
     bool hasSecretLikeName() const;
 
 private:
-    QList<gladllm::LaunchParameter> m_parameters;
+    QList<LaunchParameter> m_parameters;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

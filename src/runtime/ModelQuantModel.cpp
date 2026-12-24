@@ -10,10 +10,10 @@
 #include "gladllm/ByteSize.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelCatalog.h"
 #include "gladllm/ModelMemoryEstimator.h"
 #include "gladllm/RuntimeSettings.h"
-#include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/RuntimeController.h"
 

@@ -240,15 +240,7 @@ target_compile_definitions(test_det_parser PRIVATE
 # --- Parsers ---
 add_test(NAME test_det_parser COMMAND test_det_parser)
 
-qt_add_executable(test_profile_storage test_profile_storage.cpp)
-
-target_link_libraries(test_profile_storage PRIVATE
-    Qt6::Test
-    gladocr_config
-)
-# --- Config layer: profile storage, secrets ---
-add_test(NAME test_profile_storage COMMAND test_profile_storage)
-
+# --- Config layer: secrets ---
 # The OS secret store: a key is stored, read back and removed (ADR 227). The
 # test skips itself where the OS has no store.
 qt_add_executable(test_secret_store test_secret_store.cpp)

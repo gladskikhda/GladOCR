@@ -15,14 +15,20 @@
 
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchParametersModel.h"
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/LaunchParametersModel.h"
-#include "runtime/LaunchProfileStore.h"
+#include "runtime/ModelDescriptors.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 
 using namespace gladocr;
+using gladllm::KnownModels;
 using gladllm::LaunchParameter;
+using gladllm::LaunchParametersModel;
 using gladllm::LaunchProfile;
+using gladllm::LaunchProfileStore;
 using gladllm::LaunchValueKind;
 using gladllm::RuntimePaths;
 
@@ -167,7 +173,9 @@ private slots:
         // No runtime installed: the platform-recommended backend resolves —
         // metal on macOS, cuda/vulkan on a GPU Windows machine, cpu otherwise;
         // the fixture carries a preset for each.
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
         QAbstractItemModelTester tester(store.draftModel(), QAbstractItemModelTester::FailureReportingMode::Fatal);
         const QSet<QString> everyDetectedBackend{QStringLiteral("metal"), QStringLiteral("cpu"), QStringLiteral("cuda"), QStringLiteral("vulkan")};
         const QString initialId = store.activeProfileId();
@@ -200,7 +208,9 @@ private slots:
         SettingsStore settings;
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath("models"));
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
         QAbstractItemModelTester tester(store.draftModel(), QAbstractItemModelTester::FailureReportingMode::Fatal);
         const QSet<QString> everyDetectedBackend{QStringLiteral("metal"), QStringLiteral("cpu"), QStringLiteral("cuda"), QStringLiteral("vulkan")};
         QVERIFY(everyDetectedBackend.contains(store.draftProfileId()));
@@ -222,7 +232,9 @@ private slots:
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath("models"));
         settings.setRuntimeBackend(QStringLiteral("cpu"));
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
         QAbstractItemModelTester tester(store.draftModel(), QAbstractItemModelTester::FailureReportingMode::Fatal);
         QCOMPARE(store.activeProfileId(), QStringLiteral("cpu"));
         // The draft is the platform layer alone: one row, the machine's.
@@ -242,7 +254,7 @@ private slots:
         QCOMPARE(settings.launchProfileId(), QStringLiteral("cpu"));
 
         // A fresh store reads the user copy back.
-        LaunchProfileStore store2(settings, presetsPath);
+        LaunchProfileStore store2(runtimeSettings, models, presetsPath);
         QCOMPARE(store2.activeProfile().find(QStringLiteral("ctx-size"))->value.toDouble(), 4096.0);
 
         // Saving built-in values again drops the user copy.
@@ -274,13 +286,15 @@ private slots:
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath(QStringLiteral("modelsDir")));
         settings.setRuntimeBackend(QStringLiteral("cpu"));
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
 
         QString error;
         const QList<ModelProfiles::Profile> profiles = ModelProfiles::loadFrom(modelDir, error);
         QVERIFY2(error.isEmpty(), qPrintable(error));
         QCOMPARE(profiles.size(), 2);
-        store.setModelProfiles(profiles);
+        KnownModels models;
+        models.set(modelDescriptorsFromProfiles(profiles));
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
 
         // Unlimited-OCR carries the vision budget and the DRY reset.
         const LaunchProfile unlimited = store.activeProfile(QStringLiteral("unlimited-ocr"), QStringLiteral("blockRecognition"));
@@ -325,13 +339,15 @@ private slots:
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath(QStringLiteral("modelsDir")));
         settings.setRuntimeBackend(QStringLiteral("cpu"));
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
 
         QString error;
         const QList<ModelProfiles::Profile> loaded = ModelProfiles::loadFrom(modelDir, error);
         QVERIFY2(error.isEmpty(), qPrintable(error));
         QCOMPARE(loaded.size(), 1);
-        store.setModelProfiles(loaded);
+        KnownModels models;
+        models.set(modelDescriptorsFromProfiles(loaded));
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
 
         // The check role gets the verifier's own values.
         const LaunchProfile check = store.activeProfile(QStringLiteral("qwen3.5-4b"), QStringLiteral("blockRecognition"));
@@ -378,12 +394,14 @@ private slots:
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath(QStringLiteral("modelsDir")));
         settings.setRuntimeBackend(QStringLiteral("cpu"));
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
 
         QString error;
         const QList<ModelProfiles::Profile> loaded = ModelProfiles::loadFrom(modelDir, error);
         QVERIFY2(error.isEmpty(), qPrintable(error));
-        store.setModelProfiles(loaded);
+        KnownModels models;
+        models.set(modelDescriptorsFromProfiles(loaded));
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
 
         const LaunchProfile decision = store.activeProfile(QStringLiteral("sample-decision"), QStringLiteral("decision"));
         QCOMPARE(decision.find(QStringLiteral("ctx-size"))->value.toDouble(), 8192.0);
@@ -406,13 +424,15 @@ private slots:
         SettingsStore settings;
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath(QStringLiteral("modelsDir")));
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
 
         // Nothing loaded yet: every model is unknown, and the store says so.
         QVERIFY(store.modelProfileMissing());
 
         QString error;
-        store.setModelProfiles(ModelProfiles::loadFrom(modelDir, error));
+        models.set(modelDescriptorsFromProfiles(ModelProfiles::loadFrom(modelDir, error)));
         QVERIFY2(error.isEmpty(), qPrintable(error));
 
         settings.setModelRecipeId(QStringLiteral("unlimited-ocr"));
@@ -449,7 +469,9 @@ private slots:
                                      "{\"order\":4,\"name\":\"image-min-tokens\",\"value\":456}]}]}"));
         user.close();
 
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
 
         // n-predict and image-min-tokens are not platform rows any more, so the
         // stale copy is gone: the draft is the built-in platform layer, and the
@@ -480,7 +502,9 @@ private slots:
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath("models"));
         settings.setRuntimeBackend(QStringLiteral("cpu"));  // the only preset the fixture has
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
         QAbstractItemModelTester tester(store.draftModel(), QAbstractItemModelTester::FailureReportingMode::Fatal);
 
         const QAbstractListModel *model = store.draftModel();
@@ -509,7 +533,9 @@ private slots:
         SettingsStore settings;
         settings.setRuntimeRootDir(dir.path());
         settings.setRuntimeModelsDir(QDir(dir.path()).filePath("models"));
-        LaunchProfileStore store(settings, presetsPath);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        KnownModels models;
+        LaunchProfileStore store(runtimeSettings, models, presetsPath);
         QAbstractItemModelTester tester(store.draftModel(), QAbstractItemModelTester::FailureReportingMode::Fatal);
         QVERIFY(store.activeProfileId().isEmpty());
         QVERIFY(store.activeProfile().parameters.isEmpty());

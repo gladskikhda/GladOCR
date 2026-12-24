@@ -14,11 +14,11 @@
 #include "core/ConnectionRole.h"
 #include "gladllm/HardwareInfo.h"
 #include "gladllm/InstalledReconcile.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelInstallTransaction.h"
 #include "gladllm/ModelPresetCatalog.h"
 #include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledFilesModel.h"
-#include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/RuntimeController.h"
 

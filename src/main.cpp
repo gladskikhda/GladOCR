@@ -23,11 +23,11 @@
 #include "gladllm/InstalledState.h"
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/SingleInstanceGuard.h"
 #include "gladllm/TaskRegistry.h"
-#include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelDescriptors.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/RuntimeController.h"
@@ -151,8 +151,10 @@ int main(int argc, char *argv[])
     gladocr::VerificationPromptStore verificationPrompts(settingsStore);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Verification", &verificationPrompts);
 
-    gladocr::LaunchProfileStore launchProfiles(settingsStore);
-    launchProfiles.setModelProfiles(modelProfiles);
+    gladllm::KnownModels knownModels;
+    knownModels.set(gladocr::modelDescriptorsFromProfiles(modelProfiles));
+
+    gladllm::LaunchProfileStore launchProfiles(runtimeSettings, knownModels);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "LaunchProfiles", &launchProfiles);
 
     gladllm::InstalledState installedState(runtimeSettings);
@@ -183,9 +185,6 @@ int main(int argc, char *argv[])
 
     gladllm::TaskRegistry taskRegistry;
     gladocr::registerTasks(taskRegistry);
-
-    gladllm::KnownModels knownModels;
-    knownModels.set(gladocr::modelDescriptorsFromProfiles(modelProfiles));
 
     gladocr::ModelInstaller modelInstaller(runtimeSettings, runtimeController, installedState, taskRegistry, knownModels);
     modelInstaller.setSecretProvider(gladocr::secretProvider());

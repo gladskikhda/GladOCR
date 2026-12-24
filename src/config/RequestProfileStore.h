@@ -5,11 +5,11 @@
 #include <QObject>
 #include <QString>
 
-#include "config/ProfileStore.h"
 #include "config/RequestParametersModel.h"
 #include "config/RequestProfileListModel.h"
 #include "core/ConnectionRole.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ProfileStore.h"
 
 class QAbstractListModel;
 
@@ -50,7 +50,7 @@ signals:
 private:
     SettingsStore &m_settings;
     ConnectionRole m_role;
-    ProfileStore<RequestProfile> m_profiles;
+    gladllm::ProfileStore<RequestProfile> m_profiles;
     QList<ModelProfiles::Profile> m_modelProfiles;
     QString m_draftProfileId;
     RequestParametersModel *m_model = nullptr;

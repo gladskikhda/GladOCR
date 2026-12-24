@@ -11,10 +11,10 @@
 #include "gladllm/ByteSize.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/KnownModels.h"
+#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelRegistry.h"
 #include "gladllm/TaskRegistry.h"
 #include "runtime/InstalledFilesModel.h"
-#include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelDescriptors.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelQuantModel.h"
@@ -27,6 +27,7 @@ using namespace gladocr;
 using gladllm::formatBytes;
 using gladllm::InstalledState;
 using gladllm::KnownModels;
+using gladllm::LaunchProfileStore;
 using gladllm::ModelEntry;
 using gladllm::ModelOrigin;
 using gladllm::ModelRegistry;
@@ -85,8 +86,8 @@ private:
         // The launch-profile store and the runtime controller are created by
         // makeSetup()/the tests AFTER pointAtTempDir() — they read the runtime
         // dirs in their constructors.
-        QScopedPointer<LaunchProfileStore> launchProfiles;
         QScopedPointer<RuntimeSettingsAdapter> runtimeSettings;
+        QScopedPointer<LaunchProfileStore> launchProfiles;
         QScopedPointer<InstalledState> installed;
         QScopedPointer<RuntimeController> runtime;
         QScopedPointer<ModelInstaller> installer;
@@ -101,8 +102,8 @@ private:
             if (f.open(QIODevice::WriteOnly))
                 f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }").constData());
         }
-        s.launchProfiles.reset(new LaunchProfileStore(s.settings, presetsPath));
         s.runtimeSettings.reset(new RuntimeSettingsAdapter(s.settings));
+        s.launchProfiles.reset(new LaunchProfileStore(*s.runtimeSettings, testModels(), presetsPath));
         s.installed.reset(new InstalledState(*s.runtimeSettings));
         s.runtime.reset(new RuntimeController(s.settings, *s.launchProfiles, s.installed.data()));
     }
@@ -345,9 +346,9 @@ private slots:
             if (f.open(QIODevice::WriteOnly))
                 f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }").constData());
         }
-        LaunchProfileStore launchProfiles(settings, presetsPath);
-        RuntimeController runtime(settings, launchProfiles);
         RuntimeSettingsAdapter runtimeSettings(settings);
+        LaunchProfileStore launchProfiles(runtimeSettings, testModels(), presetsPath);
+        RuntimeController runtime(settings, launchProfiles);
         InstalledState installed(runtimeSettings);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         const int idx = registryIndexOfQuant(installer, q4.quantization);
@@ -411,9 +412,9 @@ private slots:
             if (f.open(QIODevice::WriteOnly))
                 f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }").constData());
         }
-        LaunchProfileStore launchProfiles(settings, presetsPath);
-        RuntimeController runtime(settings, launchProfiles);
         RuntimeSettingsAdapter runtimeSettings(settings);
+        LaunchProfileStore launchProfiles(runtimeSettings, testModels(), presetsPath);
+        RuntimeController runtime(settings, launchProfiles);
         InstalledState installed(runtimeSettings);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
 
@@ -999,8 +1000,8 @@ private slots:
 
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
-        LaunchProfileStore launchProfiles(settings);
         RuntimeSettingsAdapter runtimeSettings(settings);
+        LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
@@ -1134,8 +1135,8 @@ private slots:
         // stale before the test even starts. The OCR model is the check task's
         // selection now — that is the path the reconcile watches.
         settings.setCheckLaunchModelPath(modelPath);
-        LaunchProfileStore launchProfiles(settings);
         RuntimeSettingsAdapter runtimeSettings(settings);
+        LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
@@ -1186,8 +1187,8 @@ private slots:
         pointAtTempDir(settings, root.path());
         settings.setFixRequestProfileId(QStringLiteral("gemma-4-e4b"));
         settings.setModelRecipeId(QStringLiteral("mineru"));
-        LaunchProfileStore launchProfiles(settings);
         RuntimeSettingsAdapter runtimeSettings(settings);
+        LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
@@ -1241,8 +1242,8 @@ private slots:
         // points at.
         settings.setModelRecipeId(QStringLiteral("some-guf"));
         settings.setCheckLaunchModelPath(entry.modelPath);
-        LaunchProfileStore launchProfiles(settings);
         RuntimeSettingsAdapter runtimeSettings(settings);
+        LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles, &installed);
 
@@ -1281,8 +1282,8 @@ private slots:
         // behind by an earlier one must not decide this outcome.
         settings.setModelRecipeId(QStringLiteral("some-guf"));
         settings.setCheckLaunchModelPath(entry.modelPath);
-        LaunchProfileStore launchProfiles(settings);
         RuntimeSettingsAdapter runtimeSettings(settings);
+        LaunchProfileStore launchProfiles(runtimeSettings, testModels());
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles, &installed);
         ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());

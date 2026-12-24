@@ -9,10 +9,12 @@
 #include <QJsonParseError>
 
 #include "app/BlockGroupFilterModel.h"
-#include "config/ProfileStorage.h"
 #include "config/SettingsStore.h"
 #include "core/LatexText.h"
+#include "gladllm/ProfileStorage.h"
 #include "gladllm/RuntimePaths.h"
+
+namespace ProfileStorage = gladllm::ProfileStorage;
 
 namespace gladocr {
 

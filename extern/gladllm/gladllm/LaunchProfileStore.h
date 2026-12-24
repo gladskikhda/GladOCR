@@ -4,16 +4,16 @@
 #include <QObject>
 #include <QString>
 
-#include "config/ProfileStore.h"
-#include "core/ModelProfiles.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/LaunchParametersModel.h"
 #include "gladllm/LaunchProfile.h"
-#include "runtime/LaunchParametersModel.h"
+#include "gladllm/ProfileStore.h"
 
 class QAbstractListModel;
 
-namespace gladocr {
+namespace gladllm {
 
-class SettingsStore;
+class RuntimeSettings;
 
 class LaunchProfileStore : public QObject
 {
@@ -25,20 +25,19 @@ class LaunchProfileStore : public QObject
     Q_PROPERTY(QString modelRuntimeNote READ modelRuntimeNote NOTIFY profileChanged)
 
 public:
-    explicit LaunchProfileStore(SettingsStore &settings, const QString &builtInPath = QString::fromUtf8(gladllm::LaunchProfile::kBuiltInPath), QObject *parent = nullptr);
+    explicit LaunchProfileStore(RuntimeSettings &settings, const KnownModels &models, const QString &builtInPath = QString(), QObject *parent = nullptr);
 
     QAbstractListModel *draftModel() const { return m_model; }
     QString draftProfileId() const { return m_draftProfileId; }
     QString activeProfileId() const;
-    gladllm::LaunchProfile activeProfile() const;
-    gladllm::LaunchProfile activeProfile(const QString &modelId, const QString &role) const;
+    LaunchProfile activeProfile() const;
+    LaunchProfile activeProfile(const QString &modelId, const QString &task) const;
+    const KnownModels &models() const { return m_models; }
 
     bool modelProfileMissing() const;
     QString modelRuntimeNote() const;
-    // task is a task id: "blockRecognition", "decision", "layout" or "fix".
     Q_INVOKABLE bool modelProfileMissingForRole(const QString &task) const;
     Q_INVOKABLE QString modelRuntimeNoteForRole(const QString &task) const;
-    void setModelProfiles(const QList<ModelProfiles::Profile> &profiles);
 
     Q_INVOKABLE bool hasUserProfile() const;
     Q_INVOKABLE void reloadDraft();
@@ -56,22 +55,23 @@ signals:
 private:
     static constexpr int kSchemaVersion = 1;
 
-    const gladllm::LaunchProfile *findPreset(const QString &id) const;
-    void ensureProfileResolved();
-    bool presetMatches(const gladllm::LaunchProfile &preset, const QString &backend, const QString &osTag) const;
-    gladllm::LaunchProfile compose(const gladllm::LaunchProfile &profile, const QString &modelId, const QString &role) const;
+    const LaunchProfile *findPreset(const QString &id) const;
+    bool ensureProfileResolved();
+    bool presetMatches(const LaunchProfile &preset, const QString &backend, const QString &osTag) const;
+    LaunchProfile compose(const LaunchProfile &profile, const QString &modelId, const QString &task) const;
     bool modelNotInCatalog(const QString &modelId) const;
     QString targetBackend() const;
 
-    QString modelIdForRole(const QString &role) const;
+    QString modelIdForRole(const QString &task) const;
     void composeDraft();
 
-    SettingsStore &m_settings;
-    ProfileStore<gladllm::LaunchProfile> m_profiles;
-    QList<gladllm::LaunchParameter> m_policy;
-    QList<ModelProfiles::Profile> m_modelProfiles;
+    RuntimeSettings &m_settings;
+    const KnownModels &m_models;
+    ProfileStore<LaunchProfile> m_profiles;
+    QList<LaunchParameter> m_policy;
     QString m_draftProfileId;
     LaunchParametersModel *m_model = nullptr;
+    bool m_resolving = false;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm
