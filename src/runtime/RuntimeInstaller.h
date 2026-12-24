@@ -9,12 +9,12 @@
 #include <QStringList>
 #include <QVariant>
 
-#include "config/RuntimePaths.h"
 #include "gladllm/InstallLockGuard.h"
+#include "gladllm/InstallTransaction.h"
+#include "gladllm/ReleaseCatalog.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledBuildsModel.h"
 #include "runtime/InstalledState.h"
-#include "runtime/InstallTransaction.h"
-#include "runtime/ReleaseCatalog.h"
 
 namespace gladllm {
 class DownloadGroup;
@@ -149,22 +149,22 @@ private:
     void setProgress(double p);
 
     void startCatalogFetch();
-    void onCatalogLoaded(const QList<ReleaseInfo> &releases, const QString &error, const QString &note);
+    void onCatalogLoaded(const QList<gladllm::ReleaseInfo> &releases, const QString &error, const QString &note);
     void recomputeHasUpdate();
     void reconcileInstalledBackend();
 
     void beginInstall(const QString &backend);
     void beginDownloads();
     void runInstallAsync();
-    void onInstallFinished(const InstallOutput &out, const QString &warning);
+    void onInstallFinished(const gladllm::InstallOutput &out, const QString &warning);
 
     // The installed build the candidate release resolves to — the same build
     // and the same backend. Null when the candidate is not on disk.
-    const InstalledBuildInfo *installedCandidate() const;
+    const gladllm::InstalledBuildInfo *installedCandidate() const;
     // The settings-only switch to an installed build (ADR 60).
-    bool activateInstalledBuild(const InstalledBuildInfo &build);
+    bool activateInstalledBuild(const gladllm::InstalledBuildInfo &build);
 
-    ReleaseAsset pickAsset(const ReleaseInfo &release, const QString &backend, bool wantCudart) const;
+    gladllm::ReleaseAsset pickAsset(const gladllm::ReleaseInfo &release, const QString &backend, bool wantCudart) const;
     void maybeFinishDownloads();
     bool acquireInstallLock(QString &error);
     void releaseInstallLock();
@@ -201,7 +201,7 @@ private:
     QStringList m_availableBackends;
     QString m_backend;
 
-    QList<ReleaseInfo> m_releases;
+    QList<gladllm::ReleaseInfo> m_releases;
     int m_selectedRelease = 0;
     // An install was asked for before the release list was fetched: it starts
     // as soon as the list is here.
@@ -213,8 +213,8 @@ private:
     InstalledBuildsModel *m_installedBuilds = nullptr;
 
     QString m_pendingBackend;
-    ReleaseAsset m_pendingMain;
-    ReleaseAsset m_pendingCudart;
+    gladllm::ReleaseAsset m_pendingMain;
+    gladllm::ReleaseAsset m_pendingCudart;
     bool m_pendingHasCudart = false;
     QString m_downloadedMainZip;
     QString m_downloadedCudartZip;

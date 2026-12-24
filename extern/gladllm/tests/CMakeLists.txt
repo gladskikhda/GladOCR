@@ -79,6 +79,14 @@ gladllm_add_test(NAME test_host_info
     SOURCES test_host_info.cpp
 )
 
+gladllm_add_test(NAME test_release_catalog
+    SOURCES test_release_catalog.cpp
+)
+
+gladllm_add_test(NAME test_hardware_info
+    SOURCES test_hardware_info.cpp
+)
+
 # A test without an explicit TIMEOUT gets 300 s and a headless platform, so a
 # hang fails the run instead of blocking ctest forever. An explicit entry wins:
 # the loop only appends a platform that is not set yet.

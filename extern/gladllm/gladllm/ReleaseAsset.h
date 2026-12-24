@@ -3,7 +3,7 @@
 #include <QList>
 #include <QString>
 
-namespace gladocr {
+namespace gladllm {
 
 struct ReleaseAsset {
     QString fileName;     // e.g. "llama-b10594-bin-win-cuda-cu12-x64.zip"
@@ -27,4 +27,4 @@ struct ReleaseInfo {
     QString body;  // raw body; sha256 entries are parsed from here
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

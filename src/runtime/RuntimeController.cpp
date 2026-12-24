@@ -14,19 +14,19 @@
 
 #include <utility>
 
-#include "config/RuntimePaths.h"
 #include "config/SecretStore.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
+#include "gladllm/HardwareInfo.h"
 #include "gladllm/HttpClient.h"
 #include "gladllm/LaunchProfile.h"
 #include "gladllm/ProcessGuard.h"
 #include "gladllm/RuntimeLocator.h"
+#include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
 #include "gladllm/ServerOwner.h"
 #include "gladllm/SingleInstanceGuard.h"
-#include "runtime/HardwareInfo.h"
 #include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/LlamaServerProcess.h"
@@ -37,6 +37,8 @@
 
 using gladllm::ConnectionMode;
 using gladllm::formatBytes;
+using gladllm::HardwareInfo;
+using gladllm::HardwareReport;
 using gladllm::HttpClient;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
@@ -44,6 +46,7 @@ using gladllm::LaunchValueKind;
 using gladllm::ProbeResult;
 using gladllm::ProcessGuard;
 using gladllm::RuntimeLocator;
+using gladllm::RuntimePaths;
 using gladllm::ServerCapabilities;
 using gladllm::ServerOwner;
 using gladllm::ServerOwnerRecord;
@@ -208,7 +211,7 @@ QString RuntimeController::terminateOrphan()
 
 RuntimePaths RuntimeController::currentPaths() const
 {
-    return RuntimePaths::fromSettings(m_settings);
+    return RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir());
 }
 
 void RuntimeController::setSingleInstanceHeld(bool held)

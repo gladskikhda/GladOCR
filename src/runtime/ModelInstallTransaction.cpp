@@ -17,13 +17,14 @@
 #include "gladllm/FileDigest.h"
 #include "runtime/ModelInstallTransaction.h"
 
-#include "config/RuntimePaths.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledState.h"
 
 using gladllm::DownloadGroup;
 using gladllm::DownloadManager;
 using gladllm::DownloadTask;
 using gladllm::InstallLockGuard;
+using gladllm::RuntimePaths;
 using gladllm::sha256File;
 using gladllm::StagedInstall;
 

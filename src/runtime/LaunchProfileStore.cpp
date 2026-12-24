@@ -6,16 +6,19 @@
 #include <QSet>
 
 #include "config/ProfileStore.h"
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
 #include "core/ModelProfiles.h"
-#include "runtime/ReleaseCatalog.h"
+#include "gladllm/ReleaseCatalog.h"
+#include "gladllm/RuntimePaths.h"
 
 #include <algorithm>
 
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
+using gladllm::PlatformInfo;
+using gladllm::ReleaseCatalog;
+using gladllm::RuntimePaths;
 
 namespace gladocr {
 
@@ -27,7 +30,7 @@ const QString kLegacyCheckFileName = QStringLiteral("serverLaunchValidate.json")
 LaunchProfileStore::LaunchProfileStore(SettingsStore &settings, const QString &builtInPath, QObject *parent)
     : QObject(parent), m_settings(settings), m_profiles(builtInPath, kSchemaVersion, QStringLiteral("LaunchProfileStore")), m_model(new LaunchParametersModel(this))
 {
-    m_profiles.setUserPath(QDir(RuntimePaths::fromSettings(m_settings).profilesDir()).filePath(kUserFileName));
+    m_profiles.setUserPath(QDir(RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir()).profilesDir()).filePath(kUserFileName));
 
     QString readError;
     QJsonParseError parseError{};

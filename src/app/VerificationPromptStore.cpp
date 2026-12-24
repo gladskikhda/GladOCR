@@ -10,9 +10,9 @@
 
 #include "app/BlockGroupFilterModel.h"
 #include "config/ProfileStorage.h"
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/LatexText.h"
+#include "gladllm/RuntimePaths.h"
 
 namespace gladocr {
 
@@ -269,7 +269,7 @@ VerificationPromptStore::VerificationPromptStore(SettingsStore &settings, QObjec
 
 QString VerificationPromptStore::userPath() const
 {
-    return QDir(RuntimePaths::fromSettings(m_settings).profilesDir()).filePath(QString::fromUtf8(kUserFileName));
+    return QDir(gladllm::RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir()).profilesDir()).filePath(QString::fromUtf8(kUserFileName));
 }
 
 QAbstractItemModel *VerificationPromptStore::blockModelContent() const

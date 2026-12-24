@@ -26,13 +26,19 @@
 #include <QtTest>
 
 #include "config/SettingsStore.h"
+#include "gladllm/InstallTransaction.h"
+#include "gladllm/ReleaseCatalog.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledBuildsModel.h"
 #include "runtime/InstalledState.h"
-#include "runtime/ReleaseCatalog.h"
 #include "runtime/RuntimeInstaller.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::InstalledBuildInfo;
+using gladllm::PlatformInfo;
+using gladllm::ReleaseCatalog;
+using gladllm::RuntimePaths;
 
 class TestRuntimeInstaller : public QObject
 {

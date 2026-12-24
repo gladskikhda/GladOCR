@@ -1,3 +1,5 @@
+#include "gladllm/InstallTransaction.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -10,21 +12,12 @@
 
 #include "gladllm/ArchiveExtractor.h"
 #include "gladllm/FileDigest.h"
+#include "gladllm/ReleaseCatalog.h"
 #include "gladllm/RuntimeLocator.h"
 #include "gladllm/ServerCapabilities.h"
 #include "gladllm/StagedInstall.h"
-#include "runtime/InstallTransaction.h"
-#include "runtime/ReleaseCatalog.h"
 
-using gladllm::ArchiveExtractor;
-using gladllm::ExtractResult;
-using gladllm::ProbeResult;
-using gladllm::RuntimeLocator;
-using gladllm::ServerCapabilities;
-using gladllm::sha256File;
-using gladllm::StagedInstall;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -236,4 +229,4 @@ QList<InstalledBuildInfo> InstallTransaction::scanInstalledBuilds(const RuntimeP
     return result;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

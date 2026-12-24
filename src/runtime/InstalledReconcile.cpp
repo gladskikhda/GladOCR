@@ -6,7 +6,9 @@
 
 #include <algorithm>
 
-#include "config/RuntimePaths.h"
+#include "gladllm/RuntimePaths.h"
+
+using gladllm::RuntimePaths;
 
 namespace gladocr {
 

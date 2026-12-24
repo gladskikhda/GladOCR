@@ -3,9 +3,7 @@
 #include <QCoreApplication>
 #include <QString>
 
-namespace gladocr {
-
-class SettingsStore;
+namespace gladllm {
 
 class RuntimePaths
 {
@@ -31,8 +29,6 @@ public:
 
     static QString defaultRootDir();
 
-    static RuntimePaths fromSettings(const SettingsStore &settings);
-
     static QString normalized(const QString &path);
 
 private:
@@ -40,4 +36,4 @@ private:
     QString m_modelsDir;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -15,14 +15,12 @@
 #include <QTimer>
 #include <QUrl>
 
-#include "runtime/ReleaseCatalog.h"
+#include "gladllm/ReleaseCatalog.h"
 
+#include "gladllm/HardwareInfo.h"
 #include "gladllm/HttpClient.h"
-#include "runtime/HardwareInfo.h"
 
-using gladllm::HttpClient;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -555,4 +553,4 @@ QStringList ReleaseCatalog::backendsFor(const PlatformInfo &info)
     return {QStringLiteral("cpu"), QStringLiteral("vulkan"), QStringLiteral("cuda")};
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QString>
 
-namespace gladocr {
+namespace gladllm {
 
 struct GpuAdapter {
     QString name;
@@ -57,4 +57,6 @@ private:
     HardwareReport m_report;
 };
 
-}  // namespace gladocr
+qint64 systemPhysicalRamBytes();
+
+}  // namespace gladllm

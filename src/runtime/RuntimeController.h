@@ -12,10 +12,10 @@
 #include <map>
 #include <vector>
 
-#include "config/RuntimePaths.h"
 #include "core/ConnectionRole.h"
 #include "gladllm/ConnectionMode.h"
 #include "gladllm/RuntimeLocator.h"
+#include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerOwner.h"
 #include "runtime/ResolvedConnection.h"
 #include "runtime/ServerLaunchConfig.h"
@@ -138,7 +138,7 @@ private:
     int stateInt() const { return static_cast<int>(m_state); }
     int busyStateInt() const { return static_cast<int>(m_busyState); }
 
-    RuntimePaths currentPaths() const;
+    gladllm::RuntimePaths currentPaths() const;
     void setState(RuntimeState next);
     void setBusyState(AppBusyState next);
     void setStatusMessage(const QString &msg);

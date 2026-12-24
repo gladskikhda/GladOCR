@@ -4,7 +4,7 @@
 #include <QList>
 #include <QString>
 
-#include "runtime/InstallTransaction.h"
+#include "gladllm/InstallTransaction.h"
 
 namespace gladocr {
 
@@ -35,19 +35,19 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    void setBuilds(const QList<InstalledBuildInfo> &builds);
+    void setBuilds(const QList<gladllm::InstalledBuildInfo> &builds);
     void settingsChanged();
 
-    const QList<InstalledBuildInfo> &builds() const { return m_builds; }
+    const QList<gladllm::InstalledBuildInfo> &builds() const { return m_builds; }
 
 signals:
     void countChanged();
 
 private:
-    bool isActive(const InstalledBuildInfo &build) const;
+    bool isActive(const gladllm::InstalledBuildInfo &build) const;
 
     SettingsStore &m_settings;
-    QList<InstalledBuildInfo> m_builds;
+    QList<gladllm::InstalledBuildInfo> m_builds;
 };
 
 }  // namespace gladocr

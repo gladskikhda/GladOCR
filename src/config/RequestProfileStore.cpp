@@ -2,9 +2,9 @@
 
 #include "config/ProfileStore.h"
 #include "config/RequestProfileListModel.h"
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/RuntimePaths.h"
 
 #include <QDir>
 
@@ -44,7 +44,7 @@ RequestProfileStore::RequestProfileStore(SettingsStore &settings, ConnectionRole
     : QObject(parent), m_settings(settings), m_role(role), m_profiles(QString(), kSchemaVersion, QStringLiteral("RequestProfileStore"), QString::fromUtf8(SettingsStore::kDefaultModelRecipeId)),
       m_model(new RequestParametersModel(this)), m_profileModels(new RequestProfileListModel(this))
 {
-    const QString dir = RuntimePaths::fromSettings(m_settings).profilesDir();
+    const QString dir = gladllm::RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir()).profilesDir();
     const QString legacy = legacyFileName(m_role);
     if (!legacy.isEmpty()) {
         const QString legacyPath = QDir(dir).filePath(legacy);

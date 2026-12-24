@@ -7,7 +7,7 @@
 #include <QString>
 #include <QVariantMap>
 
-#include "config/RuntimePaths.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledState.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelPreset.h"

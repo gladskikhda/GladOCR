@@ -14,9 +14,9 @@
 
 #include "app/CheckController.h"
 #include "config/RequestProfileStore.h"
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
+#include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
 #include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
@@ -31,6 +31,7 @@
 using namespace gladocr;
 using gladllm::LaunchParameter;
 using gladllm::LaunchValueKind;
+using gladllm::RuntimePaths;
 using gladllm::ServerCapabilities;
 using gladllm::ServerOwner;
 using gladllm::ServerOwnerRecord;

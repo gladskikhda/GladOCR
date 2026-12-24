@@ -3,9 +3,12 @@
 #include <QDir>
 #include <QFileInfo>
 
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/RuntimeInstaller.h"
+
+using gladllm::InstalledBuildInfo;
+using gladllm::RuntimePaths;
 
 namespace gladocr {
 

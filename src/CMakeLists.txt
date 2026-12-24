@@ -88,8 +88,6 @@ qt_add_library(gladocr_config STATIC
     config/RequestProfileListModel.cpp
     config/RequestProfileStore.h
     config/RequestProfileStore.cpp
-    config/RuntimePaths.h
-    config/RuntimePaths.cpp
 )
 target_include_directories(gladocr_config PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(gladocr_config PUBLIC gladocr_core Qt6::Core Qt6::Gui)
@@ -187,13 +185,8 @@ qt_add_library(gladocr_runtime STATIC
     runtime/RuntimeLog.cpp
     runtime/SelfTestController.h
     runtime/SelfTestController.cpp
-    runtime/ReleaseAsset.h
-    runtime/ReleaseCatalog.h
-    runtime/ReleaseCatalog.cpp
     runtime/RuntimeInstaller.h
     runtime/RuntimeInstaller.cpp
-    runtime/InstallTransaction.h
-    runtime/InstallTransaction.cpp
     runtime/ModelPreset.h
     runtime/ModelPreset.cpp
     runtime/ModelCatalog.h
@@ -208,8 +201,6 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ModelInstaller.cpp
     runtime/ModelMemoryEstimator.h
     runtime/ModelMemoryEstimator.cpp
-    runtime/HardwareInfo.h
-    runtime/HardwareInfo.cpp
     runtime/LaunchProfileStore.h
     runtime/LaunchProfileStore.cpp
     runtime/LaunchParametersModel.h
@@ -224,21 +215,6 @@ target_link_libraries(gladocr_runtime
     PUBLIC gladocr_config gladocr_core gladocr_models Qt6::Qml
     PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Quick ZLIB::ZLIB
 )
-
-# One GPU probe implementation per platform (HardwareInfo_win: DXGI,
-# HardwareInfo_mac: Metal, HardwareInfo_linux: none).
-if(WIN32)
-    target_sources(gladocr_runtime PRIVATE
-        ${CMAKE_SOURCE_DIR}/src/runtime/HardwareInfo_win.cpp)
-elseif(APPLE)
-    target_sources(gladocr_runtime PRIVATE
-        ${CMAKE_SOURCE_DIR}/src/runtime/HardwareInfo_mac.mm)
-    find_library(METAL_FRAMEWORK Metal REQUIRED)
-    target_link_libraries(gladocr_runtime PRIVATE ${METAL_FRAMEWORK})
-else()
-    target_sources(gladocr_runtime PRIVATE
-        ${CMAKE_SOURCE_DIR}/src/runtime/HardwareInfo_linux.cpp)
-endif()
 
 # ---- gladocr_app ---------------------------------------------------------------
 qt_add_library(gladocr_app STATIC

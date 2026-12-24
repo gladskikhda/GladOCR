@@ -1,8 +1,8 @@
 #import <Metal/Metal.h>
 
-#include "runtime/HardwareInfo.h"
+#include "gladllm/HardwareInfo.h"
 
-namespace gladocr {
+namespace gladllm {
 
 // On unified memory the Metal working-set size is the share of RAM the GPU
 // may actually use — the honest VRAM analogue for a quantization budget.
@@ -19,4 +19,4 @@ QList<GpuAdapter> HardwareInfo::detectAdapters()
     return adapters;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -10,16 +10,9 @@
 
 #include <cstring>
 
-#if defined(Q_OS_WIN)
-#include <windows.h>
-#elif defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
-#include <unistd.h>
-#if defined(Q_OS_MACOS)
-#include <sys/sysctl.h>
-#endif
-#endif
-
 #include "runtime/ModelMemoryEstimator.h"
+
+#include "gladllm/HardwareInfo.h"
 
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
@@ -692,27 +685,7 @@ ModelMemoryEstimate estimateModelMemory(const QString &modelPath, int ctxSize, c
 
 qint64 systemPhysicalRamBytes()
 {
-#if defined(Q_OS_WIN)
-    MEMORYSTATUSEX st;
-    st.dwLength = sizeof(st);
-    if (GlobalMemoryStatusEx(&st))
-        return static_cast<qint64>(st.ullTotalPhys);
-    return 0;
-#elif defined(Q_OS_MACOS)
-    int64_t mem = 0;
-    size_t len = sizeof(mem);
-    if (sysctlbyname("hw.memsize", &mem, &len, nullptr, 0) == 0)
-        return static_cast<int64_t>(mem);
-    return 0;
-#elif defined(Q_OS_LINUX)
-    const long pages = sysconf(_SC_PHYS_PAGES);
-    const long pageSize = sysconf(_SC_PAGE_SIZE);
-    if (pages > 0 && pageSize > 0)
-        return static_cast<qint64>(pages) * pageSize;
-    return 0;
-#else
-    return 0;
-#endif
+    return gladllm::systemPhysicalRamBytes();
 }
 
 }  // namespace gladocr

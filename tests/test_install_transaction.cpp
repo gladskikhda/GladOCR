@@ -10,16 +10,22 @@
 
 #include <zlib.h>
 
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
+#include "gladllm/InstallTransaction.h"
+#include "gladllm/ReleaseAsset.h"
+#include "gladllm/ReleaseCatalog.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledState.h"
-#include "runtime/InstallTransaction.h"
-#include "runtime/ReleaseAsset.h"
-#include "runtime/ReleaseCatalog.h"
 #include "runtime/RuntimeInstaller.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::InstalledBuildInfo;
+using gladllm::InstallOutput;
+using gladllm::InstallTransaction;
+using gladllm::ReleaseAsset;
+using gladllm::ReleaseCatalog;
+using gladllm::RuntimePaths;
 
 // Path to the mock_llama_server test double, injected by tests/CMakeLists.txt
 // as a compile definition (GLADOCR_MOCK_SERVER).

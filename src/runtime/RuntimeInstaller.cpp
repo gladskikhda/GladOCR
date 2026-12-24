@@ -15,15 +15,26 @@
 #include "gladllm/DownloadGroup.h"
 #include "gladllm/DownloadManager.h"
 #include "gladllm/DownloadTask.h"
-#include "runtime/InstallTransaction.h"
-#include "runtime/ReleaseCatalog.h"
+#include "gladllm/InstallTransaction.h"
+#include "gladllm/ReleaseCatalog.h"
 #include "runtime/RuntimeInstaller.h"
 
 using gladllm::ArchiveExtractor;
 using gladllm::DownloadGroup;
 using gladllm::DownloadManager;
 using gladllm::DownloadTask;
+using gladllm::extractBuildNumberFromTag;
 using gladllm::ExtractResult;
+using gladllm::InstalledBuildInfo;
+using gladllm::InstallOutput;
+using gladllm::InstallTransaction;
+using gladllm::PlatformInfo;
+using gladllm::PlatformOs;
+using gladllm::ReleaseAsset;
+using gladllm::ReleaseCatalog;
+using gladllm::ReleaseFetch;
+using gladllm::ReleaseInfo;
+using gladllm::RuntimePaths;
 
 namespace gladocr {
 

@@ -3,9 +3,9 @@
 
 #include <algorithm>
 
-#include "runtime/HardwareInfo.h"
+#include "gladllm/HardwareInfo.h"
 
-namespace gladocr {
+namespace gladllm {
 
 // DXGI is loaded on demand: the app itself never renders with D3D, and a
 // missing dxgi.dll (stripped Windows builds) must not cost a startup crash.
@@ -50,4 +50,4 @@ QList<GpuAdapter> HardwareInfo::detectAdapters()
     return adapters;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -17,9 +17,9 @@ InstalledState::InstalledState(SettingsStore &settings, QObject *parent) : QObje
     });
 }
 
-RuntimePaths InstalledState::paths() const
+gladllm::RuntimePaths InstalledState::paths() const
 {
-    return RuntimePaths::fromSettings(m_settings);
+    return gladllm::RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir());
 }
 
 QLockFile &InstalledState::installLock()

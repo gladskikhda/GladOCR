@@ -3,8 +3,8 @@
 #include <memory>
 #include <QObject>
 
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
+#include "gladllm/RuntimePaths.h"
 
 class QLockFile;
 
@@ -16,7 +16,7 @@ class InstalledState : public QObject
 
 public:
     explicit InstalledState(SettingsStore &settings, QObject *parent = nullptr);
-    RuntimePaths paths() const;
+    gladllm::RuntimePaths paths() const;
     QLockFile &installLock();
     void ensureDirectories();
 

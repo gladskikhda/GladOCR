@@ -11,11 +11,11 @@
 
 #include "runtime/RuntimeState.h"
 
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
 #include "core/ModelProfiles.h"
-#include "runtime/HardwareInfo.h"
+#include "gladllm/HardwareInfo.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledFilesModel.h"
 #include "runtime/InstalledReconcile.h"
 #include "runtime/LaunchProfileStore.h"
@@ -23,6 +23,9 @@
 #include "runtime/ModelInstallTransaction.h"
 #include "runtime/ModelPresetCatalog.h"
 #include "runtime/RuntimeController.h"
+
+using gladllm::HardwareInfo;
+using gladllm::RuntimePaths;
 
 namespace gladocr {
 

@@ -3,6 +3,7 @@
 #include <QtTest>
 
 #include "config/SettingsStore.h"
+#include "gladllm/RuntimePaths.h"
 #include "gladllm/StagedInstall.h"
 #include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
@@ -12,6 +13,7 @@
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::RuntimePaths;
 
 namespace {
 

@@ -13,10 +13,10 @@
 
 #include "testsettings.h"
 
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/LaunchParametersModel.h"
 #include "runtime/LaunchProfileStore.h"
 
@@ -24,6 +24,7 @@ using namespace gladocr;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
 using gladllm::LaunchValueKind;
+using gladllm::RuntimePaths;
 
 namespace {
 

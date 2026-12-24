@@ -1,10 +1,9 @@
+#include "gladllm/RuntimePaths.h"
+
 #include <QDir>
 #include <QStandardPaths>
 
-#include "config/RuntimePaths.h"
-#include "config/SettingsStore.h"
-
-namespace gladocr {
+namespace gladllm {
 
 RuntimePaths::RuntimePaths(QString rootDir, QString modelsDir)
     : m_rootDir(rootDir.isEmpty() ? defaultRootDir() : rootDir), m_modelsDir(modelsDir.isEmpty() ? QDir(m_rootDir).filePath(QStringLiteral("models")) : modelsDir)
@@ -14,11 +13,6 @@ RuntimePaths::RuntimePaths(QString rootDir, QString modelsDir)
 QString RuntimePaths::defaultRootDir()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-}
-
-RuntimePaths RuntimePaths::fromSettings(const SettingsStore &settings)
-{
-    return RuntimePaths(settings.runtimeRootDir(), settings.runtimeModelsDir());
 }
 
 QString RuntimePaths::normalized(const QString &path)
@@ -91,4 +85,4 @@ QString RuntimePaths::ensureDirectories() const
     return QString();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

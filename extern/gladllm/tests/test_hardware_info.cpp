@@ -1,8 +1,8 @@
 #include <QtTest>
 
-#include "runtime/HardwareInfo.h"
+#include "gladllm/HardwareInfo.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 namespace {
 

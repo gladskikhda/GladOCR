@@ -15,15 +15,15 @@
 #include "app/VerificationPromptStore.h"
 #include "app/WindowPlacement.h"
 #include "config/RequestProfileStore.h"
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/HardwareInfo.h"
 #include "gladllm/HostInfo.h"
+#include "gladllm/InstallTransaction.h"
+#include "gladllm/RuntimePaths.h"
 #include "gladllm/SingleInstanceGuard.h"
 #include "runtime/ConnectionProbe.h"
-#include "runtime/HardwareInfo.h"
 #include "runtime/InstalledState.h"
-#include "runtime/InstallTransaction.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/RuntimeController.h"
@@ -72,13 +72,13 @@ void applyVisualStyle(QGuiApplication &app)
     applyUiFont(app);
 }
 
-void prepareRuntimeDirectories(const gladocr::RuntimePaths &paths)
+void prepareRuntimeDirectories(const gladllm::RuntimePaths &paths)
 {
     const QString dirError = paths.ensureDirectories();
     if (!dirError.isEmpty())
         qWarning().noquote() << dirError;
 
-    gladocr::InstallTransaction::cleanupStaging(paths);
+    gladllm::InstallTransaction::cleanupStaging(paths);
 }
 
 void connectShutdownHandlers(QGuiApplication &app,
@@ -170,13 +170,13 @@ int main(int argc, char *argv[])
     gladocr::RuntimeInstaller runtimeInstaller(settingsStore, installedState);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeInstaller", &runtimeInstaller);
 
-    gladocr::HardwareInfo hardwareInfo;
+    gladllm::HardwareInfo hardwareInfo;
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "HardwareInfo", &hardwareInfo);
 
     gladocr::ModelInstaller modelInstaller(settingsStore, runtimeController, installedState);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "ModelInstaller", &modelInstaller);
 
-    gladocr::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
+    gladllm::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
     prepareRuntimeDirectories(runtimePaths);
 
     gladllm::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());

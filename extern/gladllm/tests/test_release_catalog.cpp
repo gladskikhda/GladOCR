@@ -13,9 +13,9 @@
 #include <QTest>
 #include <QUrl>
 
-#include "runtime/ReleaseCatalog.h"
+#include "gladllm/ReleaseCatalog.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 namespace {
 

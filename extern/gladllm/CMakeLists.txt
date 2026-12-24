@@ -9,6 +9,9 @@ option(GLADLLM_BUILD_TESTS "Build the unit tests of gladllm" ON)
 # project() of its own inherits the host's value, which is true.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(GladLLM LANGUAGES CXX)
+    if(APPLE)
+        enable_language(OBJCXX)
+    endif()
 
     if(MSVC)
         add_compile_options(/utf-8)
@@ -51,21 +54,30 @@ qt_add_library(gladllm STATIC
     gladllm/DownloadTask.cpp
     gladllm/FileDigest.h
     gladllm/FileDigest.cpp
+    gladllm/HardwareInfo.h
+    gladllm/HardwareInfo.cpp
     gladllm/HostInfo.h
     gladllm/HostInfo.cpp
     gladllm/HttpClient.h
     gladllm/HttpClient.cpp
     gladllm/InstallLockGuard.h
     gladllm/InstallLockGuard.cpp
+    gladllm/InstallTransaction.h
+    gladllm/InstallTransaction.cpp
     gladllm/LaunchProfile.h
     gladllm/LaunchProfile.cpp
     gladllm/LlamaClient.h
     gladllm/LlamaClient.cpp
     gladllm/ProcessGuard.h
+    gladllm/ReleaseAsset.h
+    gladllm/ReleaseCatalog.h
+    gladllm/ReleaseCatalog.cpp
     gladllm/RequestJournal.h
     gladllm/RequestJournal.cpp
     gladllm/RuntimeLocator.h
     gladllm/RuntimeLocator.cpp
+    gladllm/RuntimePaths.h
+    gladllm/RuntimePaths.cpp
     gladllm/ServerCapabilities.h
     gladllm/ServerCapabilities.cpp
     gladllm/ServerOwner.h
@@ -79,11 +91,22 @@ qt_add_library(gladllm STATIC
 )
 
 if(WIN32)
-    target_sources(gladllm PRIVATE gladllm/ProcessGuard_win.cpp)
+    target_sources(gladllm PRIVATE
+        gladllm/ProcessGuard_win.cpp
+        gladllm/HardwareInfo_win.cpp
+    )
 elseif(APPLE)
-    target_sources(gladllm PRIVATE gladllm/ProcessGuard_mac.cpp)
+    target_sources(gladllm PRIVATE
+        gladllm/ProcessGuard_mac.cpp
+        gladllm/HardwareInfo_mac.mm
+    )
+    find_library(METAL_FRAMEWORK Metal REQUIRED)
+    target_link_libraries(gladllm PRIVATE ${METAL_FRAMEWORK})
 else()
-    target_sources(gladllm PRIVATE gladllm/ProcessGuard_linux.cpp)
+    target_sources(gladllm PRIVATE
+        gladllm/ProcessGuard_linux.cpp
+        gladllm/HardwareInfo_linux.cpp
+    )
 endif()
 
 target_include_directories(gladllm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

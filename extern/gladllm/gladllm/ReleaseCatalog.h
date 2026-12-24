@@ -10,11 +10,11 @@
 #include <QList>
 #include <QString>
 
-#include "runtime/ReleaseAsset.h"
+#include "gladllm/ReleaseAsset.h"
 
 class QNetworkAccessManager;
 
-namespace gladocr {
+namespace gladllm {
 
 enum class PlatformOs { Windows, Linux, macOS };
 
@@ -76,4 +76,4 @@ public:
 
 int extractBuildNumberFromTag(const QString &tagName);
 
-}  // namespace gladocr
+}  // namespace gladllm

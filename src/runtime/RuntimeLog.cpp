@@ -6,15 +6,16 @@
 #include <QQuickTextDocument>
 #include <QUrl>
 
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "gladllm/RequestJournal.h"
+#include "gladllm/RuntimePaths.h"
 #include "runtime/LlamaServerProcess.h"
 #include "runtime/RuntimeLog.h"
 
 namespace gladocr {
 
 using gladllm::RequestJournal;
+using gladllm::RuntimePaths;
 
 RuntimeLog::RuntimeLog(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings)
 {

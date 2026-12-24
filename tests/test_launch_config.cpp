@@ -6,10 +6,10 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
 #include "runtime/LaunchParametersModel.h"
 #include "runtime/LaunchProfileStore.h"
@@ -20,6 +20,7 @@ using namespace gladocr;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
 using gladllm::LaunchValueKind;
+using gladllm::RuntimePaths;
 using gladllm::ServerCapabilities;
 
 namespace {

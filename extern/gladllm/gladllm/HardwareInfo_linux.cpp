@@ -1,6 +1,6 @@
-#include "runtime/HardwareInfo.h"
+#include "gladllm/HardwareInfo.h"
 
-namespace gladocr {
+namespace gladllm {
 
 QList<GpuAdapter> HardwareInfo::detectAdapters()
 {
@@ -9,4 +9,4 @@ QList<GpuAdapter> HardwareInfo::detectAdapters()
     return {};
 }
 
-}  // namespace gladocr
+}  // namespace gladllm
