@@ -172,6 +172,8 @@ qt_add_library(gladocr_runtime STATIC
     runtime/InstalledFilesModel.h
     runtime/InstalledFilesModel.cpp
     runtime/ResolvedConnection.h
+    runtime/RuntimeSettingsAdapter.h
+    runtime/RuntimeSettingsAdapter.cpp
     runtime/RuntimeState.h
     runtime/ServerLaunchConfig.h
     runtime/ServerLaunchConfig.cpp

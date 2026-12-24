@@ -1238,6 +1238,15 @@ target_link_libraries(test_server_log_window_qml PRIVATE
 )
 add_test(NAME test_server_log_window_qml COMMAND test_server_log_window_qml)
 
+qt_add_executable(test_runtime_settings_adapter test_runtime_settings_adapter.cpp)
+
+target_link_libraries(test_runtime_settings_adapter PRIVATE
+    Qt6::Test
+    gladocr_runtime
+)
+gladocr_add_profile_resources(test_runtime_settings_adapter)
+add_test(NAME test_runtime_settings_adapter COMMAND test_runtime_settings_adapter)
+
 get_property(_gladocr_all_tests DIRECTORY PROPERTY TESTS)
 foreach(_gladocr_test IN LISTS _gladocr_all_tests)
     get_property(_gladocr_timeout TEST ${_gladocr_test} PROPERTY TIMEOUT)

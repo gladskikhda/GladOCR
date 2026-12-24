@@ -78,6 +78,7 @@ qt_add_library(gladllm STATIC
     gladllm/RuntimeLocator.cpp
     gladllm/RuntimePaths.h
     gladllm/RuntimePaths.cpp
+    gladllm/RuntimeSettings.h
     gladllm/ServerCapabilities.h
     gladllm/ServerCapabilities.cpp
     gladllm/ServerOwner.h

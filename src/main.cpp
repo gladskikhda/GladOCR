@@ -29,6 +29,7 @@
 #include "runtime/RuntimeController.h"
 #include "runtime/RuntimeInstaller.h"
 #include "runtime/RuntimeLog.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "runtime/SelfTestController.h"
 
 namespace {
@@ -119,6 +120,9 @@ int main(int argc, char *argv[])
 
     gladocr::SettingsStore settingsStore;
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", &settingsStore);
+
+    gladocr::RuntimeSettingsAdapter runtimeSettings(settingsStore);
+    Q_UNUSED(runtimeSettings);
 
     gladocr::I18n i18n(settingsStore);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "I18n", &i18n);
