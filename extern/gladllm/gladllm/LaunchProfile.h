@@ -33,7 +33,7 @@ struct LaunchProfile {
     QString backend;  // "cuda" | "metal" | "vulkan" | "cpu" | "" (any)
     QString description;
     QList<LaunchParameter> parameters;
-    static constexpr const char *kBuiltInPath = ":/profiles/serverLaunch.json";
+    static constexpr const char *kBuiltInPath = ":/gladllm/serverLaunch.json";
 
     static const QStringList &reservedArgNames();
     static bool isSecretLikeName(const QString &name);

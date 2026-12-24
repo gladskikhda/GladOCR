@@ -503,14 +503,8 @@ target_link_libraries(test_layout_controller PRIVATE
     Qt6::Test
     gladocr_app
 )
-# The launch catalog and the model profiles the stores read are fixtures of the
-# test binary, not of the library.
-qt_add_resources(test_layout_controller "layout_controller_profiles"
-    PREFIX "/profiles"
-    BASE "${CMAKE_SOURCE_DIR}/resources/profiles"
-    FILES
-        "${CMAKE_SOURCE_DIR}/resources/profiles/serverLaunch.json"
-)
+# The model profiles the stores read are fixtures of the test binary, not of
+# the library.
 gladocr_add_profile_resources(test_layout_controller)
 add_test(NAME test_layout_controller COMMAND test_layout_controller)
 
@@ -559,7 +553,6 @@ qt_add_resources(test_app_import "app_import_profiles"
     PREFIX "/profiles"
     BASE "${CMAKE_SOURCE_DIR}/resources/profiles"
     FILES
-        "${CMAKE_SOURCE_DIR}/resources/profiles/serverLaunch.json"
         "${CMAKE_SOURCE_DIR}/resources/profiles/labels.json"
 )
 gladocr_add_profile_resources(test_app_import)

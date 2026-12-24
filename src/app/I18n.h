@@ -36,6 +36,7 @@ private:
 private:
     const SettingsStore &m_settings;
     QTranslator *m_appTranslator = nullptr;
+    QTranslator *m_moduleTranslator = nullptr;
     QTranslator *m_qtTranslator = nullptr;
 };
 

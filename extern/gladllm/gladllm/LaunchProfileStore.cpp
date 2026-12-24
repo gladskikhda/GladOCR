@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QSet>
 
+#include "gladllm/ModuleResources.h"
 #include "gladllm/ProfileStore.h"
 #include "gladllm/ReleaseCatalog.h"
 #include "gladllm/RuntimePaths.h"
@@ -21,6 +22,7 @@ const QString kLegacyCheckFileName = QStringLiteral("serverLaunchValidate.json")
 
 QString resolvedBuiltInPath(const QString &builtInPath)
 {
+    gladllmInitResources();
     return builtInPath.isEmpty() ? QString::fromUtf8(LaunchProfile::kBuiltInPath) : builtInPath;
 }
 }  // namespace

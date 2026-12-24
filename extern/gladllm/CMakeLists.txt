@@ -28,7 +28,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     # Set before qt_standard_project_setup, which would default it elsewhere on Windows.
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-    set(GLADLLM_QT_COMPONENTS Core Gui Network Concurrent)
+    set(GLADLLM_QT_COMPONENTS Core Gui Network Concurrent LinguistTools)
     if(GLADLLM_BUILD_TESTS)
         list(APPEND GLADLLM_QT_COMPONENTS Test)
     endif()
@@ -104,6 +104,8 @@ qt_add_library(gladllm STATIC
     gladllm/ModelQuantModel.cpp
     gladllm/ModelRegistry.h
     gladllm/ModelRegistry.cpp
+    gladllm/ModuleResources.h
+    gladllm/ModuleResources.cpp
     gladllm/ProcessGuard.h
     gladllm/ProfileStorage.h
     gladllm/ProfileStorage.cpp
@@ -162,6 +164,24 @@ endif()
 
 target_include_directories(gladllm PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(gladllm PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent ZLIB::ZLIB)
+
+qt_add_resources(gladllm "gladllm_launch"
+    PREFIX "/gladllm"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources"
+    FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/serverLaunch.json"
+)
+
+qt_add_lrelease(gladllm
+    TS_FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/i18n/gladllm_ru.ts"
+    QM_FILES_OUTPUT_VARIABLE _gladllm_qm_files
+)
+qt_add_resources(gladllm "gladllm_translations"
+    PREFIX "/gladllm/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}"
+    FILES ${_gladllm_qm_files}
+)
 
 if(GLADLLM_BUILD_TESTS)
     if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)

@@ -39,6 +39,11 @@ void I18n::install(const QString &language)
         delete m_appTranslator;
         m_appTranslator = nullptr;
     }
+    if (m_moduleTranslator) {
+        QCoreApplication::removeTranslator(m_moduleTranslator);
+        delete m_moduleTranslator;
+        m_moduleTranslator = nullptr;
+    }
     if (m_qtTranslator) {
         QCoreApplication::removeTranslator(m_qtTranslator);
         delete m_qtTranslator;
@@ -58,6 +63,15 @@ void I18n::install(const QString &language)
         delete m_appTranslator;
         m_appTranslator = nullptr;
         emit catalogMissing();
+    }
+
+    m_moduleTranslator = new QTranslator(this);
+    if (m_moduleTranslator->load(QStringLiteral(":/gladllm/i18n/gladllm_ru.qm"))) {
+        QCoreApplication::installTranslator(m_moduleTranslator);
+    } else {
+        qWarning("The gladllm Russian catalog is missing (%s)", qPrintable(QStringLiteral(":/gladllm/i18n/gladllm_ru.qm")));
+        delete m_moduleTranslator;
+        m_moduleTranslator = nullptr;
     }
 
     m_qtTranslator = new QTranslator(this);

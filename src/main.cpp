@@ -25,6 +25,7 @@
 #include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelInstaller.h"
+#include "gladllm/ModuleResources.h"
 #include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
@@ -121,6 +122,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
 
     setApplicationIdentity();
+    gladllmInitResources();
     applyVisualStyle(app);
 
     gladocr::SettingsStore settingsStore;

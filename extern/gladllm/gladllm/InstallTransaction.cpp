@@ -171,7 +171,7 @@ void InstallTransaction::cleanupStaging(RuntimePaths paths, bool keepModelStagin
 QString InstallTransaction::cleanupUnusedBuilds(RuntimePaths paths, const QString &keepTag)
 {
     if (keepTag.isEmpty()) {
-        return QCoreApplication::translate("gladocr::InstallTransaction", "Cannot tell which build is in use — nothing was removed. Install or activate a build first.");
+        return QCoreApplication::translate("gladllm::InstallTransaction", "Cannot tell which build is in use — nothing was removed. Install or activate a build first.");
     }
     int removed = 0;
     const QDir runtime(paths.runtimeDir());
