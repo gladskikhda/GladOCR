@@ -11,20 +11,23 @@
 #include <zlib.h>
 
 #include "config/SettingsStore.h"
+#include "gladllm/InstalledState.h"
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ReleaseAsset.h"
 #include "gladllm/ReleaseCatalog.h"
+#include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/InstalledState.h"
-#include "runtime/RuntimeInstaller.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
 using gladllm::InstalledBuildInfo;
+using gladllm::InstalledState;
 using gladllm::InstallOutput;
 using gladllm::InstallTransaction;
 using gladllm::ReleaseAsset;
 using gladllm::ReleaseCatalog;
+using gladllm::RuntimeInstaller;
 using gladllm::RuntimePaths;
 
 // Path to the mock_llama_server test double, injected by tests/CMakeLists.txt
@@ -432,8 +435,9 @@ void TestInstallTransaction::installedBackendFollowsTheTagOnDisk()
     settings.setRuntimeBackend(QStringLiteral("cpu"));
     QCOMPARE(settings.runtimeBackend(), QStringLiteral("cpu"));
 
-    InstalledState state(settings);
-    RuntimeInstaller installer(settings, state);
+    RuntimeSettingsAdapter runtimeSettings(settings);
+    InstalledState state(runtimeSettings);
+    RuntimeInstaller installer(runtimeSettings, state);
 
     QCOMPARE(settings.runtimeBackend(), QStringLiteral("metal"));
 
@@ -462,8 +466,8 @@ void TestInstallTransaction::installedBackendFollowsTheTagOnDisk()
     linuxFile.close();
     settings.setServerPath(linuxServer);
 
-    InstalledState otherState(settings);
-    RuntimeInstaller other(settings, otherState);
+    InstalledState otherState(runtimeSettings);
+    RuntimeInstaller other(runtimeSettings, otherState);
     other.shutdown();
     QCOMPARE(settings.runtimeBackend(), QStringLiteral("cpu"));
 }

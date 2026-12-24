@@ -17,10 +17,13 @@
 
 #include "config/SecretStore.h"
 #include "config/SettingsStore.h"
-#include "runtime/ConnectionProbe.h"
+#include "gladllm/ConnectionProbe.h"
+#include "runtime/RuntimeHost.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::ConnectionProbe;
 
 #ifndef GLADOCR_MOCK_SERVER
 #define GLADOCR_MOCK_SERVER "mock_llama_server"
@@ -48,6 +51,7 @@ private:
     void stopServer();
 
     std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
     std::unique_ptr<ConnectionProbe> m_probe;
     QProcess m_server;
 };
@@ -55,7 +59,9 @@ private:
 void TestConnectionProbe::initTestCase()
 {
     m_settings = std::make_unique<SettingsStore>();
-    m_probe = std::make_unique<ConnectionProbe>(*m_settings);
+    m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+    m_probe = std::make_unique<ConnectionProbe>(*m_runtimeSettings);
+    m_probe->setSecretProvider(gladocr::secretProvider());
 }
 
 void TestConnectionProbe::cleanupTestCase()

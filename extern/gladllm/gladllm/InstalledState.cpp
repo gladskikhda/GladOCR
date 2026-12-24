@@ -1,25 +1,27 @@
-#include "runtime/InstalledState.h"
+#include "gladllm/InstalledState.h"
 
 #include <QLockFile>
 
-namespace gladocr {
+namespace gladllm {
 
-InstalledState::InstalledState(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings)
+InstalledState::InstalledState(RuntimeSettings &settings, QObject *parent) : QObject(parent), m_settings(settings), m_rootDir(settings.runtimeRootDir()), m_modelsDir(settings.runtimeModelsDir())
 {
     rebindLock();
-    connect(&m_settings, &SettingsStore::runtimeRootDirChanged, this, [this]() {
-        rebindLock();
-        emit pathsChanged();
-    });
-    connect(&m_settings, &SettingsStore::runtimeModelsDirChanged, this, [this]() {
+    connect(&m_settings, &RuntimeSettings::changed, this, [this]() {
+        const QString root = m_settings.runtimeRootDir();
+        const QString models = m_settings.runtimeModelsDir();
+        if (root == m_rootDir && models == m_modelsDir)
+            return;
+        m_rootDir = root;
+        m_modelsDir = models;
         rebindLock();
         emit pathsChanged();
     });
 }
 
-gladllm::RuntimePaths InstalledState::paths() const
+RuntimePaths InstalledState::paths() const
 {
-    return gladllm::RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir());
+    return RuntimePaths(m_settings.runtimeRootDir(), m_settings.runtimeModelsDir());
 }
 
 QLockFile &InstalledState::installLock()
@@ -50,4 +52,4 @@ void InstalledState::rebindLock()
     installLock();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

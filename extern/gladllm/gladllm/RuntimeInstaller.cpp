@@ -1,3 +1,5 @@
+#include "gladllm/RuntimeInstaller.h"
+
 #include <algorithm>
 #include <QDate>
 #include <QDesktopServices>
@@ -10,33 +12,16 @@
 
 #include <QtConcurrent>
 
-#include "config/SettingsStore.h"
 #include "gladllm/ArchiveExtractor.h"
 #include "gladllm/DownloadGroup.h"
 #include "gladllm/DownloadManager.h"
 #include "gladllm/DownloadTask.h"
+#include "gladllm/HostInfo.h"
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ReleaseCatalog.h"
-#include "runtime/RuntimeInstaller.h"
+#include "gladllm/RuntimeSettings.h"
 
-using gladllm::ArchiveExtractor;
-using gladllm::DownloadGroup;
-using gladllm::DownloadManager;
-using gladllm::DownloadTask;
-using gladllm::extractBuildNumberFromTag;
-using gladllm::ExtractResult;
-using gladllm::InstalledBuildInfo;
-using gladllm::InstallOutput;
-using gladllm::InstallTransaction;
-using gladllm::PlatformInfo;
-using gladllm::PlatformOs;
-using gladllm::ReleaseAsset;
-using gladllm::ReleaseCatalog;
-using gladllm::ReleaseFetch;
-using gladllm::ReleaseInfo;
-using gladllm::RuntimePaths;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -108,7 +93,7 @@ QString formatBytes(qint64 bytes)
 
 }  // namespace
 
-RuntimeInstaller::RuntimeInstaller(SettingsStore &settings, InstalledState &state, QObject *parent, const QString &catalogApiBase)
+RuntimeInstaller::RuntimeInstaller(RuntimeSettings &settings, InstalledState &state, QObject *parent, const QString &catalogApiBase)
     : QObject(parent), m_settings(settings), m_installState(state), m_channel(normalizedChannel(settings.runtimeChannel())), m_catalogApiBase(catalogApiBase),
       m_installedBuilds(new InstalledBuildsModel(settings, this)), m_downloads(new DownloadManager(this)), m_group(new DownloadGroup(m_downloads, this)),
       m_installLock([this]() -> QLockFile & { return m_installState.installLock(); })
@@ -130,7 +115,7 @@ RuntimeInstaller::RuntimeInstaller(SettingsStore &settings, InstalledState &stat
         }
     });
     connect(m_group, &DownloadGroup::allFinished, this, [this](bool) { maybeFinishDownloads(); });
-    connect(&m_settings, &SettingsStore::serverPathChanged, m_installedBuilds, &InstalledBuildsModel::settingsChanged);
+    connect(&m_settings, &RuntimeSettings::changed, m_installedBuilds, &InstalledBuildsModel::settingsChanged);
     connect(&m_installState, &InstalledState::pathsChanged, this, [this]() {
         rescanInstalledBuilds();
         recomputeHasUpdate();
@@ -565,8 +550,9 @@ bool RuntimeInstaller::acquireInstallLock(QString &error)
     if (m_installLock.held())
         return true;
     if (!m_installLock.tryLock()) {
-        error = tr("Another GladOCR instance is installing a runtime right now; "
-                   "try again in a moment.");
+        error = tr("Another %1 instance is installing a runtime right now; "
+                   "try again in a moment.")
+                    .arg(applicationName());
         return false;
     }
     return true;
@@ -638,7 +624,7 @@ void RuntimeInstaller::onInstallFinished(const InstallOutput &out, const QString
     const ReleaseInfo &rel = m_releases.at(m_selectedRelease);
     m_settings.setInstalledTag(rel.prerelease ? QString() : rel.tagName);
     m_settings.setRuntimeBackend(m_pendingBackend);
-    m_settings.forceSave();
+    m_settings.save();
     emit installedChanged();
 
     rescanInstalledBuilds();
@@ -730,7 +716,7 @@ void RuntimeInstaller::reconcileInstalledBackend()
             continue;
         if (!build.backend.isEmpty() && m_settings.runtimeBackend() != build.backend) {
             m_settings.setRuntimeBackend(build.backend);
-            m_settings.forceSave();
+            m_settings.save();
         }
         return;
     }
@@ -777,7 +763,7 @@ bool RuntimeInstaller::activateInstalledBuild(const InstalledBuildInfo &build)
     m_settings.setInstalledTag(QString());
     if (!build.backend.isEmpty())
         m_settings.setRuntimeBackend(build.backend);
-    m_settings.forceSave();
+    m_settings.save();
 
     const QString label = build.build.isEmpty() ? build.tag : build.build;
     const QString suffix = build.backend.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(backendDisplayName(build.backend));
@@ -854,4 +840,4 @@ ReleaseAsset RuntimeInstaller::pickAsset(const ReleaseInfo &release, const QStri
     return ReleaseAsset();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

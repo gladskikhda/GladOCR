@@ -17,17 +17,18 @@
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/ConnectionProbe.h"
 #include "gladllm/HardwareInfo.h"
 #include "gladllm/HostInfo.h"
+#include "gladllm/InstalledState.h"
 #include "gladllm/InstallTransaction.h"
+#include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/SingleInstanceGuard.h"
-#include "runtime/ConnectionProbe.h"
-#include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/RuntimeController.h"
-#include "runtime/RuntimeInstaller.h"
+#include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeLog.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "runtime/SelfTestController.h"
@@ -85,12 +86,12 @@ void prepareRuntimeDirectories(const gladllm::RuntimePaths &paths)
 void connectShutdownHandlers(QGuiApplication &app,
                              gladllm::SingleInstanceGuard &instanceGuard,
                              gladocr::RuntimeController &runtimeController,
-                             gladocr::RuntimeInstaller &runtimeInstaller,
+                             gladllm::RuntimeInstaller &runtimeInstaller,
                              gladocr::ModelInstaller &modelInstaller)
 {
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &instanceGuard, &gladllm::SingleInstanceGuard::release);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeController, &gladocr::RuntimeController::shutdownSync);
-    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeInstaller, &gladocr::RuntimeInstaller::shutdown);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &runtimeInstaller, &gladllm::RuntimeInstaller::shutdown);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &gladocr::ModelInstaller::shutdown);
 }
 
@@ -122,7 +123,6 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", &settingsStore);
 
     gladocr::RuntimeSettingsAdapter runtimeSettings(settingsStore);
-    Q_UNUSED(runtimeSettings);
 
     gladocr::I18n i18n(settingsStore);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "I18n", &i18n);
@@ -152,7 +152,7 @@ int main(int argc, char *argv[])
     launchProfiles.setModelProfiles(modelProfiles);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "LaunchProfiles", &launchProfiles);
 
-    gladocr::InstalledState installedState(settingsStore);
+    gladllm::InstalledState installedState(runtimeSettings);
 
     // Loggers outlive their owners by construction: declared first so the
     // owners' teardown cannot touch a dead log target.
@@ -165,13 +165,14 @@ int main(int argc, char *argv[])
 
     // The settings ask the server whether it answers: the check belongs to
     // the runtime layer, so the UI does not touch the network itself.
-    gladocr::ConnectionProbe connectionProbe(settingsStore);
+    gladllm::ConnectionProbe connectionProbe(runtimeSettings);
+    connectionProbe.setSecretProvider(gladocr::secretProvider());
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "ConnectionProbe", &connectionProbe);
 
     gladocr::SelfTestController selfTestController(settingsStore, runtimeController, requestProfilesBlock);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "SelfTest", &selfTestController);
 
-    gladocr::RuntimeInstaller runtimeInstaller(settingsStore, installedState);
+    gladllm::RuntimeInstaller runtimeInstaller(runtimeSettings, installedState);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeInstaller", &runtimeInstaller);
 
     gladllm::HardwareInfo hardwareInfo;
@@ -204,7 +205,7 @@ int main(int argc, char *argv[])
 
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &engine, [&engine]() { engine.retranslate(); });
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &runtimeController, &gladocr::RuntimeController::retranslate);
-    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &runtimeInstaller, &gladocr::RuntimeInstaller::retranslate);
+    QObject::connect(&i18n, &gladocr::I18n::languageApplied, &runtimeInstaller, &gladllm::RuntimeInstaller::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &modelInstaller, &gladocr::ModelInstaller::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &selfTestController, &gladocr::SelfTestController::retranslate);
     QObject::connect(&i18n, &gladocr::I18n::languageApplied, &appController, &gladocr::AppController::retranslate);

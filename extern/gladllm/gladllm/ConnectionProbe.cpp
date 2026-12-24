@@ -1,4 +1,4 @@
-#include "runtime/ConnectionProbe.h"
+#include "gladllm/ConnectionProbe.h"
 
 #include <QFutureWatcher>
 #include <QJsonArray>
@@ -9,12 +9,10 @@
 #include <QNetworkRequest>
 #include <QtConcurrent>
 
-#include "config/SettingsStore.h"
 #include "gladllm/HttpClient.h"
+#include "gladllm/RuntimeSettings.h"
 
-using gladllm::HttpClient;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -30,7 +28,12 @@ int countModels(const QByteArray &body)
 
 }  // namespace
 
-ConnectionProbe::ConnectionProbe(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings) {}
+ConnectionProbe::ConnectionProbe(RuntimeSettings &settings, QObject *parent) : QObject(parent), m_settings(settings) {}
+
+void ConnectionProbe::setSecretProvider(const SecretProvider &provider)
+{
+    m_secretProvider = provider;
+}
 
 void ConnectionProbe::probe(const QString &baseUrl, const QString &apiKey)
 {
@@ -60,15 +63,20 @@ void ConnectionProbe::probe(const QString &baseUrl, const QString &apiKey)
         return;
     }
 
+    if (!m_secretProvider) {
+        startRequest(url, QString());
+        return;
+    }
+
     // The stored key: the read can block (a locked keychain asks the user),
     // so it happens in a worker and the request follows its answer.
-    SettingsStore *settings = &m_settings;
-    auto *watcher = new QFutureWatcher<QString>(this);
-    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, url]() {
+    const SecretProvider provider = m_secretProvider;
+    auto *watcher = new QFutureWatcher<SecretValue>(this);
+    connect(watcher, &QFutureWatcher<SecretValue>::finished, this, [this, watcher, url]() {
         watcher->deleteLater();
-        startRequest(url, watcher->result());
+        startRequest(url, watcher->result().value);
     });
-    watcher->setFuture(QtConcurrent::run([settings]() { return settings->apiKey(); }));
+    watcher->setFuture(QtConcurrent::run([provider]() { return provider(SecretKind::EndpointKey, QString()); }));
 }
 
 void ConnectionProbe::reset()
@@ -127,4 +135,4 @@ void ConnectionProbe::finish(bool ok, const QString &error)
     emit probeFinished();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

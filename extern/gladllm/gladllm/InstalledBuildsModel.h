@@ -6,9 +6,9 @@
 
 #include "gladllm/InstallTransaction.h"
 
-namespace gladocr {
+namespace gladllm {
 
-class SettingsStore;
+class RuntimeSettings;
 
 class InstalledBuildsModel : public QAbstractListModel
 {
@@ -29,25 +29,25 @@ public:
     };
     Q_ENUM(Roles)
 
-    explicit InstalledBuildsModel(SettingsStore &settings, QObject *parent = nullptr);
+    explicit InstalledBuildsModel(RuntimeSettings &settings, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    void setBuilds(const QList<gladllm::InstalledBuildInfo> &builds);
+    void setBuilds(const QList<InstalledBuildInfo> &builds);
     void settingsChanged();
 
-    const QList<gladllm::InstalledBuildInfo> &builds() const { return m_builds; }
+    const QList<InstalledBuildInfo> &builds() const { return m_builds; }
 
 signals:
     void countChanged();
 
 private:
-    bool isActive(const gladllm::InstalledBuildInfo &build) const;
+    bool isActive(const InstalledBuildInfo &build) const;
 
-    SettingsStore &m_settings;
-    QList<gladllm::InstalledBuildInfo> m_builds;
+    RuntimeSettings &m_settings;
+    QList<InstalledBuildInfo> m_builds;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

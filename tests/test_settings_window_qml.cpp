@@ -36,10 +36,13 @@
 #include "app/VerificationPromptStore.h"
 #include "config/SettingsStore.h"
 #include "core/BlockRemedyAction.h"
-#include "runtime/ConnectionProbe.h"
+#include "gladllm/ConnectionProbe.h"
+#include "runtime/RuntimeHost.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::ConnectionProbe;
 
 namespace {
 
@@ -646,6 +649,7 @@ private:
     QQuickItem *findItemByType(QQuickItem *root, const QString &typeName);
 
     std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
     std::unique_ptr<UiController> m_uiController;
     std::unique_ptr<I18n> m_i18n;
     std::unique_ptr<VerificationPromptStore> m_verification;
@@ -676,10 +680,12 @@ void TestSettingsWindowQml::initTestCase()
     m_settings->setRuntimeRootDir(m_runtimeDir.path());
     m_settings->setRuntimeModelsDir(m_runtimeDir.path());
 
+    m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
     m_uiController = std::make_unique<UiController>(*m_settings);
     m_i18n = std::make_unique<I18n>(*m_settings);
     m_verification = std::make_unique<VerificationPromptStore>(*m_settings);
-    m_probe = std::make_unique<ConnectionProbe>(*m_settings);
+    m_probe = std::make_unique<ConnectionProbe>(*m_runtimeSettings);
+    m_probe->setSecretProvider(gladocr::secretProvider());
     m_modelInstaller = std::make_unique<FakeModelInstaller>();
     m_runtimeInstaller = std::make_unique<FakeRuntimeInstaller>();
     m_runtime = std::make_unique<FakeRuntime>();

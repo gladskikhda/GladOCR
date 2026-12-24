@@ -3,16 +3,18 @@
 #include <QtTest>
 
 #include "config/SettingsStore.h"
+#include "gladllm/InstalledState.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/StagedInstall.h"
-#include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelInstallTransaction.h"
 #include "runtime/ModelPreset.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::InstalledState;
 using gladllm::RuntimePaths;
 
 namespace {
@@ -226,7 +228,8 @@ private slots:
             f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }"));
         }
         LaunchProfileStore launchProfiles(settings, presetsPath);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
 
         const RuntimePaths paths(settings.runtimeRootDir(), settings.runtimeModelsDir());
         paths.ensureDirectories();
@@ -254,7 +257,8 @@ private slots:
         }
         LaunchProfileStore launchProfiles(settings, presetsPath);
 
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         ModelInstallTransaction tx(settings, installed);
         QCOMPARE(tx.state(), ModelInstallTransaction::State::Idle);
         QVERIFY(!tx.busy());

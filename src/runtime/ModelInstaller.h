@@ -7,8 +7,8 @@
 #include <QString>
 #include <QVariantMap>
 
+#include "gladllm/InstalledState.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/InstalledState.h"
 #include "runtime/ModelCatalog.h"
 #include "runtime/ModelPreset.h"
 #include "runtime/ModelQuantModel.h"
@@ -19,7 +19,6 @@ namespace gladocr {
 struct ReconcileResult;
 
 class InstalledFilesModel;
-class InstalledState;
 class ModelInstallTransaction;
 class RuntimeController;
 class SettingsStore;
@@ -62,7 +61,7 @@ public:
     };
     Q_ENUM(State)
 
-    explicit ModelInstaller(SettingsStore &settings, RuntimeController &runtime, InstalledState &state, QObject *parent = nullptr);
+    explicit ModelInstaller(SettingsStore &settings, RuntimeController &runtime, gladllm::InstalledState &state, QObject *parent = nullptr);
     ~ModelInstaller() override;
 
     void shutdown();
@@ -175,7 +174,7 @@ private:
     void publishInstalled();
 
     SettingsStore &m_settings;
-    InstalledState &m_installState;
+    gladllm::InstalledState &m_installState;
     RuntimeController &m_runtime;
     ModelInstallTransaction *m_transaction = nullptr;
 

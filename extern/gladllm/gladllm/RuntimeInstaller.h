@@ -4,26 +4,22 @@
 #include <QList>
 #include <QLockFile>
 #include <QObject>
-#include <QQmlEngine>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
 
+#include "gladllm/InstalledBuildsModel.h"
+#include "gladllm/InstalledState.h"
 #include "gladllm/InstallLockGuard.h"
 #include "gladllm/InstallTransaction.h"
 #include "gladllm/ReleaseCatalog.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/InstalledBuildsModel.h"
-#include "runtime/InstalledState.h"
 
 namespace gladllm {
+
 class DownloadGroup;
 class DownloadManager;
-}  // namespace gladllm
-
-namespace gladocr {
-
-class SettingsStore;
+class RuntimeSettings;
 
 class RuntimeInstaller : public QObject
 {
@@ -83,7 +79,7 @@ public:
     };
     Q_ENUM(State)
 
-    explicit RuntimeInstaller(SettingsStore &settings, InstalledState &state, QObject *parent = nullptr, const QString &catalogApiBase = QString());
+    explicit RuntimeInstaller(RuntimeSettings &settings, InstalledState &state, QObject *parent = nullptr, const QString &catalogApiBase = QString());
     ~RuntimeInstaller() override;
 
     void shutdown();
@@ -149,22 +145,22 @@ private:
     void setProgress(double p);
 
     void startCatalogFetch();
-    void onCatalogLoaded(const QList<gladllm::ReleaseInfo> &releases, const QString &error, const QString &note);
+    void onCatalogLoaded(const QList<ReleaseInfo> &releases, const QString &error, const QString &note);
     void recomputeHasUpdate();
     void reconcileInstalledBackend();
 
     void beginInstall(const QString &backend);
     void beginDownloads();
     void runInstallAsync();
-    void onInstallFinished(const gladllm::InstallOutput &out, const QString &warning);
+    void onInstallFinished(const InstallOutput &out, const QString &warning);
 
     // The installed build the candidate release resolves to — the same build
     // and the same backend. Null when the candidate is not on disk.
-    const gladllm::InstalledBuildInfo *installedCandidate() const;
+    const InstalledBuildInfo *installedCandidate() const;
     // The settings-only switch to an installed build (ADR 60).
-    bool activateInstalledBuild(const gladllm::InstalledBuildInfo &build);
+    bool activateInstalledBuild(const InstalledBuildInfo &build);
 
-    gladllm::ReleaseAsset pickAsset(const gladllm::ReleaseInfo &release, const QString &backend, bool wantCudart) const;
+    ReleaseAsset pickAsset(const ReleaseInfo &release, const QString &backend, bool wantCudart) const;
     void maybeFinishDownloads();
     bool acquireInstallLock(QString &error);
     void releaseInstallLock();
@@ -184,7 +180,7 @@ signals:
     void statusMessageChanged();
 
 private:
-    SettingsStore &m_settings;
+    RuntimeSettings &m_settings;
     InstalledState &m_installState;
 
     State m_state = State::Idle;
@@ -201,7 +197,7 @@ private:
     QStringList m_availableBackends;
     QString m_backend;
 
-    QList<gladllm::ReleaseInfo> m_releases;
+    QList<ReleaseInfo> m_releases;
     int m_selectedRelease = 0;
     // An install was asked for before the release list was fetched: it starts
     // as soon as the list is here.
@@ -213,15 +209,15 @@ private:
     InstalledBuildsModel *m_installedBuilds = nullptr;
 
     QString m_pendingBackend;
-    gladllm::ReleaseAsset m_pendingMain;
-    gladllm::ReleaseAsset m_pendingCudart;
+    ReleaseAsset m_pendingMain;
+    ReleaseAsset m_pendingCudart;
     bool m_pendingHasCudart = false;
     QString m_downloadedMainZip;
     QString m_downloadedCudartZip;
 
-    gladllm::DownloadManager *m_downloads = nullptr;
-    gladllm::DownloadGroup *m_group = nullptr;
-    gladllm::InstallLockGuard m_installLock;
+    DownloadManager *m_downloads = nullptr;
+    DownloadGroup *m_group = nullptr;
+    InstallLockGuard m_installLock;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

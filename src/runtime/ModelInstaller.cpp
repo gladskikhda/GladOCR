@@ -25,6 +25,7 @@
 #include "runtime/RuntimeController.h"
 
 using gladllm::HardwareInfo;
+using gladllm::InstalledState;
 using gladllm::RuntimePaths;
 
 namespace gladocr {

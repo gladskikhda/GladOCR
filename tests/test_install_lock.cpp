@@ -7,15 +7,19 @@
 #include <QVariantMap>
 
 #include "config/SettingsStore.h"
+#include "gladllm/InstalledBuildsModel.h"
+#include "gladllm/InstalledState.h"
 #include "gladllm/InstallLockGuard.h"
+#include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/InstalledBuildsModel.h"
-#include "runtime/InstalledState.h"
-#include "runtime/RuntimeInstaller.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::InstalledBuildsModel;
+using gladllm::InstalledState;
 using gladllm::InstallLockGuard;
+using gladllm::RuntimeInstaller;
 using gladllm::RuntimePaths;
 
 // §H.6 — separate install lock, plus the installed-builds scan/activation
@@ -98,8 +102,9 @@ private slots:
         QTemporaryDir root;
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
-        InstalledState installed(settings);
-        RuntimeInstaller installer(settings, installed);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
+        RuntimeInstaller installer(runtimeSettings, installed);
 
         // An active build must exist, otherwise cleanup is refused by the
         // no-active-build guard instead of taking the lock at all.
@@ -144,7 +149,8 @@ private slots:
         QTemporaryDir rootB;
         SettingsStore settings;
         pointAtTempDir(settings, rootA.path());
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         installed.ensureDirectories();  // QLockFile cannot create its parent dir
 
         InstallLockGuard guard([&installed]() -> QLockFile & { return installed.installLock(); });
@@ -177,8 +183,9 @@ private slots:
         QTemporaryDir rootB;
         SettingsStore settings;
         pointAtTempDir(settings, rootA.path());
-        InstalledState installed(settings);
-        RuntimeInstaller installer(settings, installed);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
+        RuntimeInstaller installer(runtimeSettings, installed);
 
         makeBuild(rootA.path(), QStringLiteral("llama.cpp-b100-cpu-win-x64"));
         settings.setInstalledBuild(QStringLiteral("b100"));
@@ -201,8 +208,9 @@ private slots:
         QTemporaryDir root;
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
-        InstalledState installed(settings);
-        RuntimeInstaller installer(settings, installed);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
+        RuntimeInstaller installer(runtimeSettings, installed);
 
         makeBuild(root.path(), QStringLiteral("llama.cpp-b100-cpu-win-x64"));
         makeBuild(root.path(), QStringLiteral("llama.cpp-b101-cuda-cu12-win-x64"));
@@ -266,8 +274,9 @@ private slots:
         QTemporaryDir root;
         SettingsStore settings;
         pointAtTempDir(settings, root.path());  // installedBuild left empty
-        InstalledState installed(settings);
-        RuntimeInstaller installer(settings, installed);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
+        RuntimeInstaller installer(runtimeSettings, installed);
 
         makeBuild(root.path(), QStringLiteral("llama.cpp-b100-cpu-win-x64"));
         installer.rescanInstalledBuilds();

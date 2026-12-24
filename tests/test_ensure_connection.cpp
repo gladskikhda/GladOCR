@@ -16,11 +16,12 @@
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
+#include "gladllm/InstalledState.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/ServerCapabilities.h"
-#include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/RuntimeController.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "runtime/RuntimeState.h"
 #include "runtime/SelfTestController.h"
 #include "testsettings.h"
@@ -29,6 +30,7 @@
 #include <functional>
 
 using namespace gladocr;
+using gladllm::InstalledState;
 using gladllm::LaunchParameter;
 using gladllm::LaunchValueKind;
 using gladllm::RuntimePaths;
@@ -923,7 +925,8 @@ private slots:
         SettingsStore settings;
         settings.setRuntimeRootDir(dir.filePath(QStringLiteral("runtime-a")));
         settings.setRuntimeModelsDir(dir.filePath(QStringLiteral("models")));
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
 
         const QString lockA = installed.paths().installLockPath();
         installed.ensureDirectories();  // the lock file needs its directory

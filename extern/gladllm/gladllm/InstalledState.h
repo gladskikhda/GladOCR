@@ -3,20 +3,20 @@
 #include <memory>
 #include <QObject>
 
-#include "config/SettingsStore.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/RuntimeSettings.h"
 
 class QLockFile;
 
-namespace gladocr {
+namespace gladllm {
 
 class InstalledState : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit InstalledState(SettingsStore &settings, QObject *parent = nullptr);
-    gladllm::RuntimePaths paths() const;
+    explicit InstalledState(RuntimeSettings &settings, QObject *parent = nullptr);
+    RuntimePaths paths() const;
     QLockFile &installLock();
     void ensureDirectories();
 
@@ -27,9 +27,11 @@ private:
     void rebindLock();
 
 private:
-    SettingsStore &m_settings;
+    RuntimeSettings &m_settings;
+    QString m_rootDir;
+    QString m_modelsDir;
     std::unique_ptr<QLockFile> m_installLock;
     QString m_lockPath;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

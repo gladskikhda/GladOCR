@@ -20,6 +20,7 @@
 #include "gladllm/ByteSize.h"
 #include "gladllm/HardwareInfo.h"
 #include "gladllm/HttpClient.h"
+#include "gladllm/InstalledState.h"
 #include "gladllm/LaunchProfile.h"
 #include "gladllm/ProcessGuard.h"
 #include "gladllm/RuntimeLocator.h"
@@ -27,7 +28,6 @@
 #include "gladllm/ServerCapabilities.h"
 #include "gladllm/ServerOwner.h"
 #include "gladllm/SingleInstanceGuard.h"
-#include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/LlamaServerProcess.h"
 #include "runtime/ModelMemoryEstimator.h"
@@ -40,6 +40,7 @@ using gladllm::formatBytes;
 using gladllm::HardwareInfo;
 using gladllm::HardwareReport;
 using gladllm::HttpClient;
+using gladllm::InstalledState;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
 using gladllm::LaunchValueKind;

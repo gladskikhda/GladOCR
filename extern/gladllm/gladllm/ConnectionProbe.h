@@ -5,11 +5,13 @@
 #include <QString>
 #include <QUrl>
 
+#include "gladllm/SecretProvider.h"
+
 class QNetworkAccessManager;
 
-namespace gladocr {
+namespace gladllm {
 
-class SettingsStore;
+class RuntimeSettings;
 
 // Asks an OpenAI-compatible server whether it answers: the settings take a
 // URL and a key, and this is what says whether they work. The stored key is
@@ -26,7 +28,9 @@ class ConnectionProbe : public QObject
     Q_PROPERTY(QString errorText READ errorText NOTIFY probeFinished)
 
 public:
-    explicit ConnectionProbe(SettingsStore &settings, QObject *parent = nullptr);
+    explicit ConnectionProbe(RuntimeSettings &settings, QObject *parent = nullptr);
+
+    void setSecretProvider(const SecretProvider &provider);
 
     // An empty key means the shared key of the settings.
     Q_INVOKABLE void probe(const QString &baseUrl, const QString &apiKey = QString());
@@ -49,7 +53,8 @@ private:
     void startRequest(const QUrl &url, const QString &apiKey);
     void finish(bool ok, const QString &error);
 
-    SettingsStore &m_settings;
+    [[maybe_unused]] RuntimeSettings &m_settings;
+    SecretProvider m_secretProvider;
     QNetworkAccessManager *m_network = nullptr;
     QElapsedTimer m_timer;
     bool m_running = false;
@@ -60,4 +65,4 @@ private:
     QString m_errorText;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -1,18 +1,15 @@
-#include "runtime/InstalledBuildsModel.h"
+#include "gladllm/InstalledBuildsModel.h"
 
 #include <QDir>
 #include <QFileInfo>
 
-#include "config/SettingsStore.h"
+#include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/RuntimeInstaller.h"
+#include "gladllm/RuntimeSettings.h"
 
-using gladllm::InstalledBuildInfo;
-using gladllm::RuntimePaths;
+namespace gladllm {
 
-namespace gladocr {
-
-InstalledBuildsModel::InstalledBuildsModel(SettingsStore &settings, QObject *parent) : QAbstractListModel(parent), m_settings(settings) {}
+InstalledBuildsModel::InstalledBuildsModel(RuntimeSettings &settings, QObject *parent) : QAbstractListModel(parent), m_settings(settings) {}
 
 int InstalledBuildsModel::rowCount(const QModelIndex &parent) const
 {
@@ -94,4 +91,4 @@ bool InstalledBuildsModel::isActive(const InstalledBuildInfo &build) const
     return RuntimePaths::normalized(build.serverPath) == RuntimePaths::normalized(m_settings.serverPath());
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

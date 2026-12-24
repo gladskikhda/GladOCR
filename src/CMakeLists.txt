@@ -163,15 +163,13 @@ target_link_libraries(gladocr_parsers PUBLIC gladocr_core Qt6::Core)
 qt_add_library(gladocr_runtime STATIC
     runtime/InstalledReconcile.h
     runtime/InstalledReconcile.cpp
-    runtime/InstalledState.h
-    runtime/InstalledState.cpp
-    runtime/InstalledBuildsModel.h
-    runtime/InstalledBuildsModel.cpp
     runtime/ModelQuantModel.h
     runtime/ModelQuantModel.cpp
     runtime/InstalledFilesModel.h
     runtime/InstalledFilesModel.cpp
     runtime/ResolvedConnection.h
+    runtime/RuntimeHost.h
+    runtime/RuntimeHost.cpp
     runtime/RuntimeSettingsAdapter.h
     runtime/RuntimeSettingsAdapter.cpp
     runtime/RuntimeState.h
@@ -181,14 +179,10 @@ qt_add_library(gladocr_runtime STATIC
     runtime/LlamaServerProcess.cpp
     runtime/RuntimeController.h
     runtime/RuntimeController.cpp
-    runtime/ConnectionProbe.h
-    runtime/ConnectionProbe.cpp
     runtime/RuntimeLog.h
     runtime/RuntimeLog.cpp
     runtime/SelfTestController.h
     runtime/SelfTestController.cpp
-    runtime/RuntimeInstaller.h
-    runtime/RuntimeInstaller.cpp
     runtime/ModelPreset.h
     runtime/ModelPreset.cpp
     runtime/ModelCatalog.h

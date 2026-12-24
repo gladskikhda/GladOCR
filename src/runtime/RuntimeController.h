@@ -24,13 +24,13 @@ class QNetworkAccessManager;
 class QNetworkReply;
 
 namespace gladllm {
+class InstalledState;
 class SingleInstanceGuard;
 }  // namespace gladllm
 
 namespace gladocr {
 
 class SettingsStore;
-class InstalledState;
 class LaunchProfileStore;
 class RuntimeLog;
 
@@ -51,7 +51,7 @@ class RuntimeController : public QObject
     Q_PROPERTY(QString orphanInfo READ orphanInfo NOTIFY orphanChanged)
 
 public:
-    explicit RuntimeController(SettingsStore &settings, LaunchProfileStore &launchProfiles, InstalledState *state = nullptr, QObject *parent = nullptr);
+    explicit RuntimeController(SettingsStore &settings, LaunchProfileStore &launchProfiles, gladllm::InstalledState *state = nullptr, QObject *parent = nullptr);
 
     enum class AppBusyState {
         Idle,
@@ -200,7 +200,7 @@ private:
     RuntimeLog *m_logTarget = nullptr;
     gladllm::SingleInstanceGuard *m_instanceGuard = nullptr;
     SettingsStore &m_settings;
-    InstalledState *m_installedState = nullptr;
+    gladllm::InstalledState *m_installedState = nullptr;
     LaunchProfileStore &m_launchProfiles;
     struct PendingResolve {
         QPointer<QObject> context;

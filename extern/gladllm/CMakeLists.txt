@@ -46,6 +46,8 @@ qt_add_library(gladllm STATIC
     gladllm/ChatExchange.h
     gladllm/ConnectionConfig.h
     gladllm/ConnectionMode.h
+    gladllm/ConnectionProbe.h
+    gladllm/ConnectionProbe.cpp
     gladllm/DownloadGroup.h
     gladllm/DownloadGroup.cpp
     gladllm/DownloadManager.h
@@ -64,6 +66,10 @@ qt_add_library(gladllm STATIC
     gladllm/InstallLockGuard.cpp
     gladllm/InstallTransaction.h
     gladllm/InstallTransaction.cpp
+    gladllm/InstalledBuildsModel.h
+    gladllm/InstalledBuildsModel.cpp
+    gladllm/InstalledState.h
+    gladllm/InstalledState.cpp
     gladllm/KnownModels.h
     gladllm/KnownModels.cpp
     gladllm/LaunchProfile.h
@@ -77,11 +83,14 @@ qt_add_library(gladllm STATIC
     gladllm/ReleaseCatalog.cpp
     gladllm/RequestJournal.h
     gladllm/RequestJournal.cpp
+    gladllm/RuntimeInstaller.h
+    gladllm/RuntimeInstaller.cpp
     gladllm/RuntimeLocator.h
     gladllm/RuntimeLocator.cpp
     gladllm/RuntimePaths.h
     gladllm/RuntimePaths.cpp
     gladllm/RuntimeSettings.h
+    gladllm/SecretProvider.h
     gladllm/ServerCapabilities.h
     gladllm/ServerCapabilities.cpp
     gladllm/ServerOwner.h

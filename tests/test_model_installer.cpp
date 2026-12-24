@@ -8,17 +8,19 @@
 
 #include "config/SettingsStore.h"
 #include "gladllm/ByteSize.h"
+#include "gladllm/InstalledState.h"
 #include "runtime/InstalledFilesModel.h"
-#include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelQuantModel.h"
 #include "runtime/ModelRegistry.h"
 #include "runtime/RuntimeController.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
 using gladllm::formatBytes;
+using gladllm::InstalledState;
 
 namespace {
 
@@ -54,8 +56,9 @@ private:
         // makeSetup()/the tests AFTER pointAtTempDir() — they read the runtime
         // dirs in their constructors.
         QScopedPointer<LaunchProfileStore> launchProfiles;
-        QScopedPointer<RuntimeController> runtime;
+        QScopedPointer<RuntimeSettingsAdapter> runtimeSettings;
         QScopedPointer<InstalledState> installed;
+        QScopedPointer<RuntimeController> runtime;
         QScopedPointer<ModelInstaller> installer;
     };
 
@@ -69,7 +72,8 @@ private:
                 f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }").constData());
         }
         s.launchProfiles.reset(new LaunchProfileStore(s.settings, presetsPath));
-        s.installed.reset(new InstalledState(s.settings));
+        s.runtimeSettings.reset(new RuntimeSettingsAdapter(s.settings));
+        s.installed.reset(new InstalledState(*s.runtimeSettings));
         s.runtime.reset(new RuntimeController(s.settings, *s.launchProfiles, s.installed.data()));
     }
 
@@ -313,7 +317,8 @@ private slots:
         }
         LaunchProfileStore launchProfiles(settings, presetsPath);
         RuntimeController runtime(settings, launchProfiles);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         ModelInstaller installer(settings, runtime, installed);
         const int idx = registryIndexOfQuant(installer, q4.quantization);
         QVERIFY(idx >= 0);
@@ -378,7 +383,8 @@ private slots:
         }
         LaunchProfileStore launchProfiles(settings, presetsPath);
         RuntimeController runtime(settings, launchProfiles);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         ModelInstaller installer(settings, runtime, installed);
 
         QCOMPARE(installer.installedCount(), 3);
@@ -964,7 +970,8 @@ private slots:
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
         LaunchProfileStore launchProfiles(settings);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
         ModelInstaller installer(settings, runtime, installed);
 
@@ -1098,7 +1105,8 @@ private slots:
         // selection now — that is the path the reconcile watches.
         settings.setCheckLaunchModelPath(modelPath);
         LaunchProfileStore launchProfiles(settings);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
         ModelInstaller installer(settings, runtime, installed);
         QVERIFY2(!installer.statusMessage().contains(QStringLiteral("no longer")), qPrintable(installer.statusMessage()));
@@ -1149,7 +1157,8 @@ private slots:
         settings.setFixRequestProfileId(QStringLiteral("gemma-4-e4b"));
         settings.setModelRecipeId(QStringLiteral("mineru"));
         LaunchProfileStore launchProfiles(settings);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
         ModelInstaller installer(settings, runtime, installed);
 
@@ -1203,7 +1212,8 @@ private slots:
         settings.setModelRecipeId(QStringLiteral("some-guf"));
         settings.setCheckLaunchModelPath(entry.modelPath);
         LaunchProfileStore launchProfiles(settings);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles, &installed);
 
         ModelInstaller installer(settings, runtime, installed);
@@ -1242,7 +1252,8 @@ private slots:
         settings.setModelRecipeId(QStringLiteral("some-guf"));
         settings.setCheckLaunchModelPath(entry.modelPath);
         LaunchProfileStore launchProfiles(settings);
-        InstalledState installed(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles, &installed);
         ModelInstaller installer(settings, runtime, installed);
         // The launch-path repair answers the block recognition task: the

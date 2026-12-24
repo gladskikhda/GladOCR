@@ -17,10 +17,13 @@
 
 #include "config/SecretStore.h"
 #include "config/SettingsStore.h"
-#include "runtime/ConnectionProbe.h"
+#include "gladllm/ConnectionProbe.h"
+#include "runtime/RuntimeHost.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::ConnectionProbe;
 
 namespace {
 
@@ -62,6 +65,7 @@ private:
 
     std::unique_ptr<FakeUiController> m_uiController;
     std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
     std::unique_ptr<ConnectionProbe> m_probe;
     std::unique_ptr<QQmlEngine> m_engine;
     QStringList m_warnings;
@@ -76,7 +80,9 @@ void TestRuntimeTabExternalQml::initTestCase()
 
     m_uiController = std::make_unique<FakeUiController>();
     m_settings = std::make_unique<SettingsStore>();
-    m_probe = std::make_unique<ConnectionProbe>(*m_settings);
+    m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+    m_probe = std::make_unique<ConnectionProbe>(*m_runtimeSettings);
+    m_probe->setSecretProvider(gladocr::secretProvider());
 
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settings.get());
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
