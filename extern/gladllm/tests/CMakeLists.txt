@@ -121,6 +121,14 @@ target_compile_definitions(test_server_process PRIVATE
 gladllm_add_test(NAME test_runtime_controller
     SOURCES test_runtime_controller.cpp
 )
+target_compile_definitions(test_runtime_controller PRIVATE
+    GLADLLM_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
+)
+
+gladllm_add_test(NAME test_runtime_lifetime
+    SOURCES test_runtime_lifetime.cpp
+    LIBS Qt6::Qml
+)
 
 gladllm_add_test(NAME test_model_installer_tasks
     SOURCES test_model_installer_tasks.cpp

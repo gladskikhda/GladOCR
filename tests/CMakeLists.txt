@@ -902,16 +902,8 @@ target_link_libraries(test_runtime_installer PRIVATE
     Qt6::Network
     gladocr_runtime
 )
-# --- Runtime installer and lifetime ---
+# --- Runtime installer ---
 add_test(NAME test_runtime_installer COMMAND test_runtime_installer)
-
-qt_add_executable(test_runtime_lifetime test_runtime_lifetime.cpp)
-
-target_link_libraries(test_runtime_lifetime PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_runtime_lifetime COMMAND test_runtime_lifetime)
 
 qt_add_executable(test_exporter test_exporter.cpp)
 
@@ -1025,25 +1017,19 @@ qt_add_resources(decision_pair_dump "decision_pair_dump_preview_res"
 )
 gladocr_add_profile_resources(decision_pair_dump)
 
-# ---- Stage G-core: connection readiness ----------------------------------
-qt_add_executable(test_ensure_connection test_ensure_connection.cpp)
+# ---- Stage G-core: check-stop and self-test over the runtime -------------
+qt_add_executable(test_runtime_selftest test_ensure_connection.cpp)
 
-target_compile_definitions(test_ensure_connection PRIVATE
+target_compile_definitions(test_runtime_selftest PRIVATE
     GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
-# minBuildIsComparedByNumber reads a model profile's minBuild, so the shipped
-# profiles have to be a resource of this binary too.
-gladocr_add_profile_resources(test_ensure_connection)
-
-# gladocr_app also carries CheckController: the check-stop contract is about what
-# a job must NOT do to the runtime, so it belongs next to the resolve tests.
-target_link_libraries(test_ensure_connection PRIVATE
+target_link_libraries(test_runtime_selftest PRIVATE
     Qt6::Test
     gladocr_runtime
     gladocr_app
 )
-add_test(NAME test_ensure_connection COMMAND test_ensure_connection)
+add_test(NAME test_runtime_selftest COMMAND test_runtime_selftest)
 
 # ---- §H.2: model memory estimator ---------------------------------------
 qt_add_executable(test_model_memory_estimator test_model_memory_estimator.cpp)

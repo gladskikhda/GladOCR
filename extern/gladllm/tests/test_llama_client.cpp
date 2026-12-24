@@ -1,5 +1,9 @@
 #include <QElapsedTimer>
+#include <QHash>
+#include <QList>
 #include <QProcess>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QtTest>
 
 #include <algorithm>
@@ -20,6 +24,62 @@ namespace {
 // assert; the reason is irrelevant.
 constexpr const char *kBlackHoleHost = "10.255.255.1";
 constexpr quint16 kBlackHolePort = 81;
+
+class QueueServer : public QObject
+{
+public:
+    QList<QByteArray> replies;
+    QList<int> statuses;
+
+    bool start()
+    {
+        connect(&m_server, &QTcpServer::newConnection, this, [this]() {
+            while (QTcpSocket *socket = m_server.nextPendingConnection()) {
+                m_buffers.insert(socket, QByteArray());
+                connect(socket, &QTcpSocket::readyRead, this, [this, socket]() {
+                    m_buffers[socket].append(socket->readAll());
+                    maybeRespond(socket);
+                });
+                connect(socket, &QTcpSocket::disconnected, socket, &QTcpSocket::deleteLater);
+            }
+        });
+        return m_server.listen(QHostAddress::LocalHost, 0);
+    }
+
+    quint16 port() const { return m_server.serverPort(); }
+
+private:
+    void maybeRespond(QTcpSocket *socket)
+    {
+        const QByteArray &raw = m_buffers.value(socket);
+        const int headerEnd = raw.indexOf("\r\n\r\n");
+        if (headerEnd < 0)
+            return;
+        int contentLength = 0;
+        const QList<QByteArray> lines = raw.left(headerEnd).split('\n');
+        for (const QByteArray &line : lines) {
+            if (line.toLower().startsWith("content-length:"))
+                contentLength = line.mid(15).trimmed().toInt();
+        }
+        if (raw.size() < headerEnd + 4 + contentLength)
+            return;
+        const QByteArray body = replies.isEmpty() ? QByteArrayLiteral("{}") : replies.takeFirst();
+        const int status = statuses.isEmpty() ? 200 : statuses.takeFirst();
+        const QByteArray reason = status == 401 ? QByteArrayLiteral("Unauthorized") : QByteArrayLiteral("OK");
+        socket->write("HTTP/1.1 " + QByteArray::number(status) + " " + reason +
+                      "\r\n"
+                      "Content-Type: application/json\r\n"
+                      "Content-Length: " +
+                      QByteArray::number(body.size()) +
+                      "\r\n"
+                      "Connection: close\r\n\r\n" +
+                      body);
+        socket->flush();
+    }
+
+    QTcpServer m_server;
+    QHash<QTcpSocket *, QByteArray> m_buffers;
+};
 }  // namespace
 
 class TestLlamaClient : public QObject
@@ -135,6 +195,46 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 90000);
         QVERIFY(!future.result().success);
         QVERIFY(future.result().error.contains(QStringLiteral("64 MB")));
+    }
+
+    void journalRecordsTheRequestAndTheReply()
+    {
+        QueueServer server;
+        server.replies << QByteArrayLiteral("{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}");
+        QVERIFY(server.start());
+        RequestJournal::instance().clear();
+
+        LlamaClient client;
+        const QUrl url = LlamaClient::endpointUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.port()));
+        const QFuture<HttpResponse> future = client.postJson(url, QByteArrayLiteral("{\"model\":\"m\"}"), QStringLiteral("s3cret"), QStringLiteral("m"), 5000, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 10000);
+        QVERIFY(future.result().success);
+        QCOMPARE(RequestJournal::instance().count(), 1);
+
+        const QString trace = RequestJournal::instance().lines().join(QLatin1Char('\n'));
+        QVERIFY(trace.contains(QStringLiteral("POST http://127.0.0.1:%1/v1/chat/completions").arg(server.port())));
+        QVERIFY(trace.contains(QStringLiteral("model m")));
+        QVERIFY(trace.contains(QStringLiteral("HTTP 200")));
+        QVERIFY(trace.contains(QStringLiteral("reply: OK")));
+        QVERIFY(!trace.contains(QStringLiteral("s3cret")));
+    }
+
+    void aRefusedRequestIsExplainedByTheApp()
+    {
+        QueueServer server;
+        server.statuses << 401;
+        server.replies << QByteArrayLiteral("{\"error\":{\"message\":\"API key required\"}}");
+        QVERIFY(server.start());
+
+        LlamaClient client;
+        const QUrl url = LlamaClient::endpointUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.port()));
+        const QFuture<HttpResponse> future = client.postJson(url, QByteArrayLiteral("{\"model\":\"m\"}"), QString(), QStringLiteral("m"), 5000, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 10000);
+        const HttpResponse response = future.result();
+        QVERIFY(!response.success);
+        QVERIFY2(response.error.contains(QStringLiteral("401")), qPrintable(response.error));
+        QVERIFY2(response.error.contains(QStringLiteral("API key")), qPrintable(response.error));
+        QVERIFY2(response.error.contains(QStringLiteral("API key required")), qPrintable(response.error));
     }
 
 private:

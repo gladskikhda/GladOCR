@@ -12,7 +12,6 @@
 #include "core/RequestProfile.h"
 #include "gladllm/ConnectionConfig.h"
 #include "gladllm/ConnectionMode.h"
-#include "gladllm/LlamaClient.h"
 #include "gladllm/RequestJournal.h"
 #include "models/FixModel.h"
 #include "runtime/RuntimeLog.h"
@@ -21,8 +20,6 @@
 using namespace gladocr;
 using gladllm::ConnectionConfig;
 using gladllm::ConnectionMode;
-using gladllm::HttpResponse;
-using gladllm::LlamaClient;
 using gladllm::RequestJournal;
 
 namespace {
@@ -123,53 +120,6 @@ class TestExternalRuntime : public QObject
     TestSettingsIsolation m_settingsIsolation;
 
 private slots:
-    // The client keeps its own trace of the requests: the external server
-    // writes no log the app could read (ADR 228).
-    void journalRecordsTheRequestAndTheReply()
-    {
-        QueueServer server;
-        server.replies << QByteArrayLiteral("{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}");
-        QVERIFY(server.start());
-        RequestJournal::instance().clear();
-
-        LlamaClient client;
-        const QUrl url = LlamaClient::endpointUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.port()));
-        const QFuture<HttpResponse> future = client.postJson(url, QByteArrayLiteral("{\"model\":\"m\"}"), QStringLiteral("s3cret"), QStringLiteral("m"), 5000, 5000);
-        QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 10000);
-        QVERIFY(future.result().success);
-        QCOMPARE(RequestJournal::instance().count(), 1);
-
-        const QString trace = RequestJournal::instance().lines().join(QLatin1Char('\n'));
-        QVERIFY(trace.contains(QStringLiteral("POST http://127.0.0.1:%1/v1/chat/completions").arg(server.port())));
-        QVERIFY(trace.contains(QStringLiteral("model m")));
-        QVERIFY(trace.contains(QStringLiteral("HTTP 200")));
-        QVERIFY(trace.contains(QStringLiteral("reply: OK")));
-        // The key lives in the Authorization header and never in the trace.
-        QVERIFY(!trace.contains(QStringLiteral("s3cret")));
-    }
-
-    // A server that wants a key answers 401. The app has to say that in its
-    // own words: "server replied: Unauthorized" leaves the user guessing what
-    // to do (ADR 233).
-    void aRefusedRequestIsExplainedByTheApp()
-    {
-        QueueServer server;
-        server.statuses << 401;
-        server.replies << QByteArrayLiteral("{\"error\":{\"message\":\"API key required\"}}");
-        QVERIFY(server.start());
-
-        LlamaClient client;
-        const QUrl url = LlamaClient::endpointUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.port()));
-        const QFuture<HttpResponse> future = client.postJson(url, QByteArrayLiteral("{\"model\":\"m\"}"), QString(), QStringLiteral("m"), 5000, 5000);
-        QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 10000);
-        const HttpResponse response = future.result();
-        QVERIFY(!response.success);
-        QVERIFY2(response.error.contains(QStringLiteral("401")), qPrintable(response.error));
-        QVERIFY2(response.error.contains(QStringLiteral("API key")), qPrintable(response.error));
-        // The server's own words stay in the message.
-        QVERIFY2(response.error.contains(QStringLiteral("API key required")), qPrintable(response.error));
-    }
-
     // A server that ignores the reasoning budget spends the whole budget on
     // the thinking and answers nothing: the fix task asks again, without the
     // thinking, and says so (ADR 230).

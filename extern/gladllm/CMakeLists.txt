@@ -30,7 +30,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 
     set(GLADLLM_QT_COMPONENTS Core Gui Network Concurrent LinguistTools)
     if(GLADLLM_BUILD_TESTS)
-        list(APPEND GLADLLM_QT_COMPONENTS Test)
+        list(APPEND GLADLLM_QT_COMPONENTS Test Qml)
     endif()
     find_package(Qt6 6.10 REQUIRED COMPONENTS ${GLADLLM_QT_COMPONENTS})
     find_package(ZLIB REQUIRED)
