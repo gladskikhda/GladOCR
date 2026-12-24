@@ -8,11 +8,11 @@
 
 #include <memory>
 
-#include "core/ConnectionConfig.h"
-#include "core/LlamaClient.h"
 #include "core/ModelProfiles.h"
 #include "core/OcrRequest.h"
 #include "core/OcrResult.h"
+#include "gladllm/ConnectionConfig.h"
+#include "gladllm/LlamaClient.h"
 
 namespace gladocr {
 
@@ -38,7 +38,7 @@ public:
     // (ADR 207).
     static QString defaultParserIdFor(const QString &modelId, const QString &role = {});
 
-    QFuture<OcrResult> recognize(const OcrRequest &request, const ConnectionConfig &config);
+    QFuture<OcrResult> recognize(const OcrRequest &request, const gladllm::ConnectionConfig &config);
     void abort();
 
 protected:
@@ -52,7 +52,7 @@ private:
     // One client (and its QNAM) for the model's lifetime: the per-request
     // client dropped the HTTP keep-alive, so every page/block opened a fresh
     // TCP connection. Requests on one model are serial (busy-gated).
-    std::shared_ptr<LlamaClient> m_activeClient = std::make_shared<LlamaClient>();
+    std::shared_ptr<gladllm::LlamaClient> m_activeClient = std::make_shared<gladllm::LlamaClient>();
 };
 
 }  // namespace gladocr

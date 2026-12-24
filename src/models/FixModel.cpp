@@ -11,12 +11,15 @@
 
 #include "core/ModelProfiles.h"
 #include "core/RequestProfile.h"
-#include "models/ChatExchange.h"
+#include "gladllm/ChatExchange.h"
 #include "models/CropScaling.h"
 #include "models/FixDiffGate.h"
 #include "models/ImageDataUrl.h"
 
 namespace gladocr {
+
+using gladllm::ConnectionConfig;
+using gladllm::runChatExchange;
 
 namespace {
 

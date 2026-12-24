@@ -8,11 +8,13 @@
 
 #include "config/RuntimePaths.h"
 #include "config/SettingsStore.h"
-#include "core/RequestJournal.h"
+#include "gladllm/RequestJournal.h"
 #include "runtime/LlamaServerProcess.h"
 #include "runtime/RuntimeLog.h"
 
 namespace gladocr {
+
+using gladllm::RequestJournal;
 
 RuntimeLog::RuntimeLog(SettingsStore &settings, QObject *parent) : QObject(parent), m_settings(settings)
 {

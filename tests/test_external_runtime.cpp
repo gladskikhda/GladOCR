@@ -9,17 +9,21 @@
 #include "config/SettingsStore.h"
 #include "core/CheckRequest.h"
 #include "core/CheckResult.h"
-#include "core/ConnectionConfig.h"
-#include "core/LlamaClient.h"
-#include "core/RequestJournal.h"
 #include "core/RequestProfile.h"
+#include "gladllm/ConnectionConfig.h"
 #include "gladllm/ConnectionMode.h"
+#include "gladllm/LlamaClient.h"
+#include "gladllm/RequestJournal.h"
 #include "models/FixModel.h"
 #include "runtime/RuntimeLog.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::ConnectionConfig;
 using gladllm::ConnectionMode;
+using gladllm::HttpResponse;
+using gladllm::LlamaClient;
+using gladllm::RequestJournal;
 
 namespace {
 

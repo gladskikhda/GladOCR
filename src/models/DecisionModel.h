@@ -7,10 +7,10 @@
 
 #include <memory>
 
-#include "core/ConnectionConfig.h"
 #include "core/DecisionRequest.h"
 #include "core/DecisionResult.h"
-#include "core/LlamaClient.h"
+#include "gladllm/ConnectionConfig.h"
+#include "gladllm/LlamaClient.h"
 
 namespace gladocr {
 
@@ -25,7 +25,7 @@ public:
     DecisionModel() = default;
     ~DecisionModel() = default;
 
-    QFuture<DecisionResult> judge(const DecisionRequest &request, const ConnectionConfig &config);
+    QFuture<DecisionResult> judge(const DecisionRequest &request, const gladllm::ConnectionConfig &config);
 
     void abort();
 
@@ -37,7 +37,7 @@ private:
     // One client (and its QNAM) for the model's lifetime: the per-request
     // client dropped the HTTP keep-alive, so every block opened a fresh
     // TCP connection. Requests on one model are serial (busy-gated).
-    std::shared_ptr<LlamaClient> m_activeClient = std::make_shared<LlamaClient>();
+    std::shared_ptr<gladllm::LlamaClient> m_activeClient = std::make_shared<gladllm::LlamaClient>();
 };
 
 }  // namespace gladocr

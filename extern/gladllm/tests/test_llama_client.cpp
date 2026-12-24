@@ -4,13 +4,13 @@
 
 #include <algorithm>
 
-#include "core/LlamaClient.h"
-#include "core/RequestJournal.h"
+#include "gladllm/LlamaClient.h"
+#include "gladllm/RequestJournal.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
-#ifndef GLADOCR_MOCK_SERVER
-#define GLADOCR_MOCK_SERVER "mock_llama_server"
+#ifndef GLADLLM_MOCK_SERVER
+#define GLADLLM_MOCK_SERVER "mock_llama_server"
 #endif
 
 namespace {
@@ -73,7 +73,7 @@ private slots:
     // be followed and the Bearer's fate on the next hop would not be ours.
     void redirectIsRefusedWithoutFollowing()
     {
-        QVERIFY2(startMock({QStringLiteral("GLADOCR_MOCK_CHAT_REDIRECT=1")}) != 0, "the mock did not report a listening port");
+        QVERIFY2(startMock({QStringLiteral("GLADLLM_MOCK_CHAT_REDIRECT=1")}) != 0, "the mock did not report a listening port");
         LlamaClient client;
         const QUrl url(QStringLiteral("http://127.0.0.1:%1/v1/chat/completions").arg(m_mockPort));
         QFuture<HttpResponse> future = client.postJson(url, "{}", QStringLiteral("secret-key"), {}, 5000, 15000);
@@ -128,7 +128,7 @@ private slots:
 
     void hugeResponseIsCapped()
     {
-        QVERIFY2(startMock({QStringLiteral("GLADOCR_MOCK_CHAT_HUGE_BODY=70")}) != 0, "the mock did not report a listening port");
+        QVERIFY2(startMock({QStringLiteral("GLADLLM_MOCK_CHAT_HUGE_BODY=70")}) != 0, "the mock did not report a listening port");
         LlamaClient client;
         const QUrl url(QStringLiteral("http://127.0.0.1:%1/v1/chat/completions").arg(m_mockPort));
         QFuture<HttpResponse> future = client.postJson(url, "{}", {}, {}, 5000, 60000);
@@ -150,7 +150,7 @@ private:
             environment.insert(entry.left(eq), entry.mid(eq + 1));
         }
         m_mock.setProcessEnvironment(environment);
-        m_mock.start(QString::fromUtf8(GLADOCR_MOCK_SERVER), {QStringLiteral("--port"), QStringLiteral("0")});
+        m_mock.start(QString::fromUtf8(GLADLLM_MOCK_SERVER), {QStringLiteral("--port"), QStringLiteral("0")});
         if (!m_mock.waitForStarted())
             return 0;
         const QByteArray listening = QByteArrayLiteral("llama server listening on http://127.0.0.1:");

@@ -1,6 +1,6 @@
 #include "models/DecisionModel.h"
 
-#include "models/ChatExchange.h"
+#include "gladllm/ChatExchange.h"
 #include "models/ImageDataUrl.h"
 
 #include <algorithm>
@@ -12,6 +12,9 @@
 #include <memory>
 
 namespace gladocr {
+
+using gladllm::ConnectionConfig;
+using gladllm::runChatExchange;
 
 QByteArray DecisionModel::buildRequestBody(const DecisionRequest &request, const QByteArray &imageDataUrl, const QByteArray &renderImageDataUrl, const QString &modelId)
 {

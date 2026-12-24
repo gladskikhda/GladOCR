@@ -40,6 +40,8 @@ qt_add_library(gladllm STATIC
     gladllm/ArchiveExtractor.cpp
     gladllm/ByteSize.h
     gladllm/ByteSize.cpp
+    gladllm/ChatExchange.h
+    gladllm/ConnectionConfig.h
     gladllm/ConnectionMode.h
     gladllm/DownloadGroup.h
     gladllm/DownloadGroup.cpp
@@ -53,6 +55,10 @@ qt_add_library(gladllm STATIC
     gladllm/HttpClient.cpp
     gladllm/InstallLockGuard.h
     gladllm/InstallLockGuard.cpp
+    gladllm/LlamaClient.h
+    gladllm/LlamaClient.cpp
+    gladllm/RequestJournal.h
+    gladllm/RequestJournal.cpp
     gladllm/StagedInstall.h
     gladllm/StagedInstall.cpp
     gladllm/ZipWriter.h

@@ -5,9 +5,9 @@
 
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
-#include "core/ConnectionConfig.h"
 #include "core/ConnectionRole.h"
 #include "core/OcrResult.h"
+#include "gladllm/ConnectionConfig.h"
 #include "models/OcrModel.h"
 #include "runtime/RuntimeController.h"
 #include "runtime/SelfTestController.h"

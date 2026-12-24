@@ -3,8 +3,8 @@
 #include <QString>
 
 #include "core/CheckFailure.h"
-#include "core/ConnectionConfig.h"
 #include "core/ConnectionRole.h"
+#include "gladllm/ConnectionConfig.h"
 
 namespace gladocr {
 
@@ -19,9 +19,9 @@ struct ResolvedConnection {
     QString error;
     CheckFailure failure = CheckFailure::None;  // what the error means, for the UI
 
-    ConnectionConfig toConnectionConfig() const
+    gladllm::ConnectionConfig toConnectionConfig() const
     {
-        ConnectionConfig config;
+        gladllm::ConnectionConfig config;
         config.apiKey = apiKey;
         config.baseUrl = baseUrl;
         config.modelId = modelId;

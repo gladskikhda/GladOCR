@@ -23,7 +23,7 @@ public:
     FixModel() = default;
     ~FixModel() = default;
 
-    QFuture<CheckResult> check(const CheckRequest &request, const ConnectionConfig &config);
+    QFuture<CheckResult> check(const CheckRequest &request, const gladllm::ConnectionConfig &config);
 
 protected:
     static QByteArray buildRequest(const CheckRequest &request);
@@ -33,7 +33,7 @@ protected:
 private:
     // One exchange with the fix protocol; the raw reply is kept when the
     // caller has to look at it (the thinking may have eaten the answer).
-    QFuture<CheckResult> exchange(const CheckRequest &request, const ConnectionConfig &config, const std::shared_ptr<QByteArray> &rawBody);
+    QFuture<CheckResult> exchange(const CheckRequest &request, const gladllm::ConnectionConfig &config, const std::shared_ptr<QByteArray> &rawBody);
 
     // The servers that spent the thinking budget on the thinking instead of
     // answering, with the budget they ignored: the next requests to such a

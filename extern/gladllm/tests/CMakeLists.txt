@@ -30,6 +30,14 @@ function(gladllm_add_test)
     endif()
 endfunction()
 
+# Test double: a local llama-server stand-in. It is NOT registered via add_test;
+# the transport and runtime tests spawn it as a real child process.
+qt_add_executable(mock_llama_server mock_llama_server.cpp)
+target_link_libraries(mock_llama_server PRIVATE
+    Qt6::Core
+    Qt6::Network
+)
+
 # The test builds ZIP fixtures with crc32 and includes <zlib.h> directly, so
 # it links zlib itself rather than through gladllm.
 gladllm_add_test(NAME test_archive_extractor
@@ -47,6 +55,13 @@ gladllm_add_test(NAME test_http_client
 
 gladllm_add_test(NAME test_download_manager
     SOURCES test_download_manager.cpp
+)
+
+gladllm_add_test(NAME test_llama_client
+    SOURCES test_llama_client.cpp
+)
+target_compile_definitions(test_llama_client PRIVATE
+    GLADLLM_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
 )
 
 # A test without an explicit TIMEOUT gets 300 s and a headless platform, so a

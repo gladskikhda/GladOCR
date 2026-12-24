@@ -16,7 +16,7 @@ public:
     LayoutModel() = default;
     ~LayoutModel() = default;
 
-    QFuture<CheckResult> check(const CheckRequest &request, const ConnectionConfig &config);
+    QFuture<CheckResult> check(const CheckRequest &request, const gladllm::ConnectionConfig &config);
 
 protected:
     static QByteArray buildRequestBody(const CheckRequest &request, const QByteArray &imageDataUrl);

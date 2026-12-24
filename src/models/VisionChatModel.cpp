@@ -5,9 +5,9 @@
 
 #include <algorithm>
 
-#include "core/LlamaClient.h"
 #include "core/RequestProfile.h"
 #include "core/ServiceMarkers.h"
+#include "gladllm/LlamaClient.h"
 
 namespace gladocr {
 

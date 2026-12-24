@@ -1,4 +1,4 @@
-#include "core/LlamaClient.h"
+#include "gladllm/LlamaClient.h"
 
 #include <memory>
 
@@ -12,7 +12,7 @@
 #include <QTcpSocket>
 #include <QTimer>
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 constexpr qint64 kMaxResponseBytes = 64 * 1024 * 1024;
@@ -194,4 +194,4 @@ QString LlamaClient::extractServerError(const QByteArray &responseData)
     return QString();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

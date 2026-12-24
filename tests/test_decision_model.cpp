@@ -6,10 +6,11 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-#include "core/ConnectionConfig.h"
+#include "gladllm/ConnectionConfig.h"
 #include "models/DecisionModel.h"
 
 using namespace gladocr;
+using gladllm::ConnectionConfig;
 
 namespace {
 

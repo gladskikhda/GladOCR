@@ -5,11 +5,12 @@
 #include <QTcpSocket>
 #include <QTest>
 
-#include "core/ConnectionConfig.h"
+#include "gladllm/ConnectionConfig.h"
 #include "models/LayoutModel.h"
 #include "parsers/MinerULayoutParser.h"
 
 using namespace gladocr;
+using gladllm::ConnectionConfig;
 
 namespace {
 

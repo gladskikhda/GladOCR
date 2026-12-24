@@ -8,12 +8,12 @@
 #include <QString>
 #include <QUrl>
 
-#include "core/RequestJournal.h"
+#include "gladllm/RequestJournal.h"
 
 class QNetworkReply;
 class QTcpSocket;
 
-namespace gladocr {
+namespace gladllm {
 
 struct HttpResponse {
     bool success = false;
@@ -64,4 +64,4 @@ private:
     std::weak_ptr<QPromise<HttpResponse>> m_connectPromise;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

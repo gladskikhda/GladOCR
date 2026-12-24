@@ -47,13 +47,8 @@ qt_add_library(gladocr_core STATIC
     core/CheckResult.h
     core/DecisionRequest.h
     core/DecisionResult.h
-    core/ConnectionConfig.h
     core/ConnectionRole.h
     core/CheckFailure.h
-    core/LlamaClient.h
-    core/LlamaClient.cpp
-    core/RequestJournal.h
-    core/RequestJournal.cpp
     core/ServiceMarkers.h
     core/ServiceLabels.h
     core/RequestProfile.h
@@ -119,7 +114,6 @@ endif()
 
 # ---- gladocr_models ------------------------------------------------------------
 qt_add_library(gladocr_models STATIC
-    models/ChatExchange.h
     models/OcrModel.h
     models/OcrModel.cpp
     models/ImageDataUrl.h

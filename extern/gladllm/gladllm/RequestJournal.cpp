@@ -1,11 +1,11 @@
-#include "core/RequestJournal.h"
+#include "gladllm/RequestJournal.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -135,4 +135,4 @@ QStringList RequestJournal::format(const Record &record)
     return out;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

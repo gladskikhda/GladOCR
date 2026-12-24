@@ -13,14 +13,16 @@
 
 #include "core/CheckRequest.h"
 #include "core/CheckResult.h"
-#include "core/ConnectionConfig.h"
 #include "core/ModelProfiles.h"
 #include "core/OcrRequest.h"
+#include "gladllm/ConnectionConfig.h"
 #include "models/BlockRecognitionModel.h"
 #include "models/OcrModel.h"
 #include "parsers/ParserFactory.h"
 
 using namespace gladocr;
+using gladllm::ConnectionConfig;
+using gladllm::LlamaClient;
 
 namespace {
 

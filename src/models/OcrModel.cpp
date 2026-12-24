@@ -1,6 +1,6 @@
 #include "models/OcrModel.h"
 
-#include "models/ChatExchange.h"
+#include "gladllm/ChatExchange.h"
 #include "models/ImageDataUrl.h"
 #include "models/VisionChatModel.h"
 
@@ -23,6 +23,9 @@
 #include <algorithm>
 
 namespace gladocr {
+
+using gladllm::ConnectionConfig;
+using gladllm::runChatExchange;
 
 namespace {
 

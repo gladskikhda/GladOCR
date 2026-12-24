@@ -8,8 +8,8 @@
 
 #include "core/CheckRequest.h"
 #include "core/CheckResult.h"
-#include "core/ConnectionConfig.h"
-#include "core/LlamaClient.h"
+#include "gladllm/ConnectionConfig.h"
+#include "gladllm/LlamaClient.h"
 
 namespace gladocr {
 
@@ -60,7 +60,7 @@ protected:
     static QString stripControlTokens(const QString &text);
     static QString stripOuterCodeFence(const QString &text);
 
-    std::shared_ptr<LlamaClient> m_activeClient = std::make_shared<LlamaClient>();
+    std::shared_ptr<gladllm::LlamaClient> m_activeClient = std::make_shared<gladllm::LlamaClient>();
 };
 
 }  // namespace gladocr

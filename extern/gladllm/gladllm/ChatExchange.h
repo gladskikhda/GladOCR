@@ -7,13 +7,13 @@
 #include <QString>
 #include <QtConcurrent/QtConcurrentRun>
 
-#include "core/ConnectionConfig.h"
-#include "core/LlamaClient.h"
+#include "gladllm/ConnectionConfig.h"
+#include "gladllm/LlamaClient.h"
 
 #include <memory>
 #include <utility>
 
-namespace gladocr {
+namespace gladllm {
 
 template <typename Result, typename BuildBody, typename ParseResponse>
 QFuture<Result> runChatExchange(BuildBody buildBody,
@@ -50,4 +50,4 @@ QFuture<Result> runChatExchange(BuildBody buildBody,
     return future;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

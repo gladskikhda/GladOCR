@@ -76,17 +76,6 @@ function(gladocr_add_ui_icons target)
     )
 endfunction()
 
-# Test double: a local llama-server stand-in. It is NOT registered via add_test;
-# the runtime tests spawn it as a real child process to exercise probe/health.
-qt_add_executable(mock_llama_server mock_llama_server.cpp)
-
-target_include_directories(mock_llama_server PRIVATE ${CMAKE_SOURCE_DIR}/src)
-
-target_link_libraries(mock_llama_server PRIVATE
-    Qt6::Core
-    Qt6::Network
-)
-
 qt_add_executable(test_block_box_map test_block_box_map.cpp)
 
 target_link_libraries(test_block_box_map PRIVATE
@@ -1222,20 +1211,6 @@ add_test(NAME test_install_lock COMMAND test_install_lock)
 # A test without an explicit TIMEOUT gets 300 s and a headless platform, so a
 # hung waitForStarted() fails the run instead of blocking ctest forever. An
 # explicit entry wins: the loop only appends a platform that is not set yet.
-# ---- Core transport: LlamaClient reentrancy (C++-I4) ------------------------
-qt_add_executable(test_llama_client test_llama_client.cpp)
-
-target_compile_definitions(test_llama_client PRIVATE
-    GLADOCR_MOCK_SERVER="$<TARGET_FILE:mock_llama_server>"
-)
-
-target_link_libraries(test_llama_client PRIVATE
-    Qt6::Test
-    gladocr_core
-)
-# --- Core: llama client, box transitions, text diff, latex ---
-add_test(NAME test_llama_client COMMAND test_llama_client)
-
 # ---- The block state machine (ADR 164): two layers, pure transitions -------
 qt_add_executable(test_box_transitions test_box_transitions.cpp)
 

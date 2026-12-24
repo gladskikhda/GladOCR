@@ -6,11 +6,14 @@
 #include <utility>
 
 #include "core/ModelProfiles.h"
-#include "models/ChatExchange.h"
+#include "gladllm/ChatExchange.h"
 #include "models/CropScaling.h"
 #include "models/ImageDataUrl.h"
 
 namespace gladocr {
+
+using gladllm::ConnectionConfig;
+using gladllm::runChatExchange;
 
 QFuture<CheckResult> BlockRecognitionModel::check(const CheckRequest &request, const ConnectionConfig &config)
 {

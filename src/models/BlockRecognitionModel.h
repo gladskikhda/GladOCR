@@ -15,7 +15,7 @@ public:
     BlockRecognitionModel() = default;
     ~BlockRecognitionModel() = default;
 
-    QFuture<CheckResult> check(const CheckRequest &request, const ConnectionConfig &config);
+    QFuture<CheckResult> check(const CheckRequest &request, const gladllm::ConnectionConfig &config);
 
 protected:
     static QByteArray buildRequest(const CheckRequest &request);

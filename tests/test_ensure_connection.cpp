@@ -974,7 +974,7 @@ private slots:
         store.setServerPath(serverCopy);
 
         constexpr int kVersionDelayMs = 800;
-        ::qputenv("GLADOCR_MOCK_VERSION_DELAY_MS", QByteArray::number(kVersionDelayMs));
+        ::qputenv("GLADLLM_MOCK_VERSION_DELAY_MS", QByteArray::number(kVersionDelayMs));
 
         int ticks = 0;
         qint64 maxGapMs = 0;
@@ -1003,7 +1003,7 @@ private slots:
         });
 
         QTRY_VERIFY_WITH_TIMEOUT(finished == 1, 20000);
-        ::qunsetenv("GLADOCR_MOCK_VERSION_DELAY_MS");
+        ::qunsetenv("GLADLLM_MOCK_VERSION_DELAY_MS");
         QVERIFY2(resolved.error.isEmpty(), qPrintable(resolved.error));
         QCOMPARE(runtime.state(), RuntimeState::Ready);
         QVERIFY2(ticks > 0, "the timer never fired");
@@ -1083,7 +1083,7 @@ private slots:
         LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
-        ::qputenv("GLADOCR_MOCK_REQUIRE_BEARER", "argv");
+        ::qputenv("GLADLLM_MOCK_REQUIRE_BEARER", "argv");
         int done = 0;
         ResolvedConnection resolved;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) {
@@ -1091,7 +1091,7 @@ private slots:
             ++done;
         });
         QTRY_VERIFY_WITH_TIMEOUT(done == 1, 20000);
-        ::qunsetenv("GLADOCR_MOCK_REQUIRE_BEARER");
+        ::qunsetenv("GLADLLM_MOCK_REQUIRE_BEARER");
         QVERIFY2(resolved.error.isEmpty(), qPrintable(resolved.error));
         QCOMPARE(resolved.modelId, QStringLiteral("gladocr-local"));
         QVERIFY(!resolved.apiKey.isEmpty());
@@ -1122,7 +1122,7 @@ private slots:
         LaunchProfileStore launchProfiles(store, writeTestLaunchCatalog(dir));
         RuntimeController runtime(store, launchProfiles);
 
-        ::qputenv("GLADOCR_MOCK_REQUIRE_BEARER", "not-the-app-token");
+        ::qputenv("GLADLLM_MOCK_REQUIRE_BEARER", "not-the-app-token");
         int done = 0;
         ResolvedConnection resolved;
         runtime.ensureConnectionReady([&](const ResolvedConnection &c) {
@@ -1130,7 +1130,7 @@ private slots:
             ++done;
         });
         QTRY_VERIFY_WITH_TIMEOUT(done == 1, 20000);
-        ::qunsetenv("GLADOCR_MOCK_REQUIRE_BEARER");
+        ::qunsetenv("GLADLLM_MOCK_REQUIRE_BEARER");
         QVERIFY(resolved.baseUrl.isEmpty());
         QVERIFY2(!resolved.error.isEmpty(), "a rejected client must surface an error");
 
