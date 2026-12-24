@@ -4,15 +4,15 @@
 #include <QList>
 #include <QString>
 
-#include "core/ModelProfiles.h"
-#include "runtime/ModelPreset.h"
+#include "gladllm/ModelDescriptor.h"
+#include "gladllm/ModelPreset.h"
 
-namespace gladocr {
+namespace gladllm {
 
 class ModelPresetCatalog
 {
 public:
-    static QList<ModelPreset> expand(const QList<ModelProfiles::Profile> &profiles);
+    static QList<ModelPreset> expand(const QList<ModelDescriptor> &models);
 
     static QList<ModelPreset> load(const QList<ModelPreset> &builtIn, const QString &userCatalogPath, QString &error);
     static QList<ModelPreset> parse(const QJsonArray &arr, QString &error);
@@ -20,7 +20,7 @@ public:
     static bool save(const QString &userCatalogPath, const QList<ModelPreset> &presets, QString &error);
     static bool resetUserCatalog(const QString &userCatalogPath, QString &error);
 
-    static QString entryId(const QString &profileId, const QString &quantId);
+    static QString entryId(const QString &modelId, const QString &quantId);
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

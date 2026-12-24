@@ -10,15 +10,11 @@
 
 #include <cstring>
 
-#include "runtime/ModelMemoryEstimator.h"
+#include "gladllm/ModelMemoryEstimator.h"
 
 #include "gladllm/HardwareInfo.h"
 
-using gladllm::LaunchParameter;
-using gladllm::LaunchProfile;
-using gladllm::LaunchValueKind;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -561,30 +557,30 @@ ModelMemoryEstimate estimateMemory(const ModelMemoryShape &shape, const ModelMem
     return e;
 }
 
-ModelMemoryShape shapeFromProfile(const ModelProfiles::Memory &memory)
+ModelMemoryShape shapeFromCard(const ModelMemoryCard &card)
 {
     ModelMemoryShape shape;
-    shape.nLayer = memory.nLayer;
-    shape.nKvLayers = memory.nKvLayers;
-    shape.nHead = memory.nHead;
-    shape.nKvHead = memory.nKvHead;
-    shape.headDim = memory.headDim;
-    shape.nEmbd = memory.nEmbd;
-    shape.nFf = memory.nFf;
-    shape.nMoeLayers = memory.nMoeLayers;
-    shape.nExpertUsed = memory.nExpertUsed;
-    shape.nExpertFf = memory.nExpertFf;
-    shape.visionBytesPerToken = memory.visionBytesPerToken;
-    shape.kvBytesFixed = memory.kvBytesFixed;
-    shape.draftBytes = memory.draftBytes;
-    shape.draftKvBytesPerToken = memory.draftKvBytesPerToken;
-    shape.draftContextBytes = memory.draftContextBytes;
-    shape.visionBufferBytes = memory.visionBufferBytes;
-    shape.workingSetBytesPerToken = memory.workingSetBytesPerToken;
-    shape.workingSetContextBytes = memory.workingSetContextBytes;
-    shape.kvBytesPerToken = memory.kvBytesPerToken;
-    shape.cpuOffload = memory.cpuOffload;
-    shape.ramHeadroomBytes = memory.ramHeadroomBytes;
+    shape.nLayer = card.nLayer;
+    shape.nKvLayers = card.nKvLayers;
+    shape.nHead = card.nHead;
+    shape.nKvHead = card.nKvHead;
+    shape.headDim = card.headDim;
+    shape.nEmbd = card.nEmbd;
+    shape.nFf = card.nFf;
+    shape.nMoeLayers = card.nMoeLayers;
+    shape.nExpertUsed = card.nExpertUsed;
+    shape.nExpertFf = card.nExpertFf;
+    shape.visionBytesPerToken = card.visionBytesPerToken;
+    shape.kvBytesFixed = card.kvBytesFixed;
+    shape.draftBytes = card.draftBytes;
+    shape.draftKvBytesPerToken = card.draftKvBytesPerToken;
+    shape.draftContextBytes = card.draftContextBytes;
+    shape.visionBufferBytes = card.visionBufferBytes;
+    shape.workingSetBytesPerToken = card.workingSetBytesPerToken;
+    shape.workingSetContextBytes = card.workingSetContextBytes;
+    shape.kvBytesPerToken = card.kvBytesPerToken;
+    shape.cpuOffload = card.cpuOffload;
+    shape.ramHeadroomBytes = card.ramHeadroomBytes;
     return shape;
 }
 
@@ -683,9 +679,4 @@ ModelMemoryEstimate estimateModelMemory(const QString &modelPath, int ctxSize, c
     return e;
 }
 
-qint64 systemPhysicalRamBytes()
-{
-    return gladllm::systemPhysicalRamBytes();
-}
-
-}  // namespace gladocr
+}  // namespace gladllm

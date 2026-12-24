@@ -6,12 +6,30 @@
 
 #include <cstring>
 
-#include "runtime/ModelMemoryEstimator.h"
+#include "core/ModelProfiles.h"
+#include "gladllm/HardwareInfo.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelMemoryEstimator.h"
+#include "runtime/ModelDescriptors.h"
 
 using namespace gladocr;
+using gladllm::budgetFromLaunch;
+using gladllm::estimateMemory;
+using gladllm::estimateModelMemory;
+using gladllm::KnownModels;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
 using gladllm::LaunchValueKind;
+using gladllm::MemorySplit;
+using gladllm::ModelDescriptor;
+using gladllm::ModelMemoryBudget;
+using gladllm::ModelMemoryEstimate;
+using gladllm::ModelMemoryShape;
+using gladllm::ramFloorLabelBytes;
+using gladllm::shapeFromCard;
+using gladllm::shapeFromFile;
+using gladllm::splitForVramBudget;
+using gladllm::systemPhysicalRamBytes;
 
 // Minimal GGUF v3 header writer for a few integer hyperparameters.
 // Layout: "GGUF", version(u32), tensor_count(u64), metadata_kv_count(u64),
@@ -380,7 +398,11 @@ void TestModelMemoryEstimator::aDraftOfItsOwnHoldsAContext()
     QVERIFY(gemma->memory.draftKvBytesPerToken > 0);
     QVERIFY(gemma->memory.draftContextBytes > 0);
 
-    const ModelMemoryShape shape = shapeFromProfile(gemma->memory);
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(profiles));
+    const ModelDescriptor *gemmaDesc = models.find(QStringLiteral("gemma-4-e4b"));
+    QVERIFY(gemmaDesc);
+    const ModelMemoryShape shape = shapeFromCard(gemmaDesc->memory);
     QCOMPARE(shape.draftBytes, gemma->memory.draftBytes);
 
     ModelMemoryBudget budget;
@@ -407,7 +429,11 @@ void TestModelMemoryEstimator::aSlidingWindowCacheHasAFixedPart()
     QVERIFY(gemma);
     QVERIFY(gemma->memory.kvBytesFixed > 0);
 
-    const ModelMemoryShape shape = shapeFromProfile(gemma->memory);
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(profiles));
+    const ModelDescriptor *gemmaDesc = models.find(QStringLiteral("gemma-4-12b"));
+    QVERIFY(gemmaDesc);
+    const ModelMemoryShape shape = shapeFromCard(gemmaDesc->memory);
     ModelMemoryBudget budget;
     budget.ctxSize = 16384;
     const ModelMemoryEstimate e = estimateMemory(shape, budget);
@@ -432,7 +458,11 @@ void TestModelMemoryEstimator::aFlatVisionCostDoesNotFollowTheTokenCount()
     QVERIFY(e4b);
     QVERIFY(e4b->memory.visionBufferBytes > 0);
 
-    const ModelMemoryShape shape = shapeFromProfile(e4b->memory);
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(profiles));
+    const ModelDescriptor *e4bDesc = models.find(QStringLiteral("gemma-4-e4b"));
+    QVERIFY(e4bDesc);
+    const ModelMemoryShape shape = shapeFromCard(e4bDesc->memory);
     ModelMemoryBudget budget;
     budget.visionTokens = 1120;
     const ModelMemoryEstimate e = estimateMemory(shape, budget);
@@ -464,7 +494,11 @@ void TestModelMemoryEstimator::everyProfileCarriesItsArchitecture()
     const ModelProfiles::Profile *jev = ModelProfiles::find(profiles, QStringLiteral("minicpm-jev"));
     QVERIFY(jev);
     QCOMPARE(jev->memory.nKvLayers, 6);
-    const ModelMemoryShape shape = shapeFromProfile(jev->memory);
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(profiles));
+    const ModelDescriptor *jevDesc = models.find(QStringLiteral("minicpm-jev"));
+    QVERIFY(jevDesc);
+    const ModelMemoryShape shape = shapeFromCard(jevDesc->memory);
     QCOMPARE(shape.nKvLayers, 6);
     QCOMPARE(shape.nEmbd, 2048);
 }
@@ -479,7 +513,11 @@ void TestModelMemoryEstimator::theRequirementFollowsTheMeasuredNumbers()
 
     const ModelProfiles::Profile *jev = ModelProfiles::find(profiles, QStringLiteral("minicpm-jev"));
     QVERIFY(jev);
-    ModelMemoryShape jevShape = shapeFromProfile(jev->memory);
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(profiles));
+    const ModelDescriptor *jevDesc = models.find(QStringLiteral("minicpm-jev"));
+    QVERIFY(jevDesc);
+    ModelMemoryShape jevShape = shapeFromCard(jevDesc->memory);
     jevShape.weightsBytes = 2012021120;  // the curated Q8_0
     jevShape.projectorBytes = jev->files.mmproj.sizeBytes;
     jevShape.draftBytes = jev->memory.draftBytes;
@@ -499,7 +537,9 @@ void TestModelMemoryEstimator::theRequirementFollowsTheMeasuredNumbers()
 
     const ModelProfiles::Profile *glm = ModelProfiles::find(profiles, QStringLiteral("glm-ocr"));
     QVERIFY(glm);
-    ModelMemoryShape glmShape = shapeFromProfile(glm->memory);
+    const ModelDescriptor *glmDesc = models.find(QStringLiteral("glm-ocr"));
+    QVERIFY(glmDesc);
+    ModelMemoryShape glmShape = shapeFromCard(glmDesc->memory);
     glmShape.weightsBytes = 950433408;  // the curated Q8_0
     glmShape.projectorBytes = glm->files.mmproj.sizeBytes;
     ModelMemoryBudget glmBudget;

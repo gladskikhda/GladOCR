@@ -1,19 +1,23 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
 
 #include <functional>
 
-namespace gladocr {
+#include "gladllm/KnownModels.h"
 
+namespace gladllm {
+
+class TaskRegistry;
 struct ReconcileResult;
 struct ReconcileSelections;
 
 enum class ModelOrigin {
     External,  // a user-provided GGUF somewhere outside modelsDir
-    Managed,   // downloaded by GladOCR into modelsDir/<org>__<repo>
+    Managed,   // downloaded by the application into modelsDir/<org>__<repo>
 };
 
 struct ModelEntry {
@@ -31,19 +35,19 @@ struct ModelEntry {
     QString quantization;
     QString license;
     QString sha256;  // digest of the main file (from lfs.oid / preset)
-    QString parser;
     int ctxSize = 8192;
     bool ctxSizeSet = false;
     QString addedAt;  // ISO timestamp
     QString repoId;
-    QStringList roles;  // task ids ("blockRecognition", …); empty = legacy entry (shown in both)
+    QStringList tasks;  // task ids ("blockRecognition", …); empty = legacy entry
+    QJsonObject appFields;
 
     bool operator==(const ModelEntry &other) const
     {
         return id == other.id && title == other.title && repo == other.repo && revision == other.revision && modelPath == other.modelPath && parts == other.parts && mmprojPath == other.mmprojPath &&
                draftPath == other.draftPath && dir == other.dir && origin == other.origin && byteSize == other.byteSize && quantization == other.quantization && license == other.license &&
-               sha256 == other.sha256 && parser == other.parser && ctxSize == other.ctxSize && ctxSizeSet == other.ctxSizeSet && addedAt == other.addedAt && repoId == other.repoId &&
-               roles == other.roles;
+               sha256 == other.sha256 && ctxSize == other.ctxSize && ctxSizeSet == other.ctxSizeSet && addedAt == other.addedAt && repoId == other.repoId && tasks == other.tasks &&
+               appFields == other.appFields;
     }
     bool operator!=(const ModelEntry &other) const { return !(*this == other); }
 };
@@ -54,22 +58,28 @@ public:
     static QString indexPathFor(const QString &modelsDir);
     static QString lockPathFor(const QString &modelsDir);
 
-    static QList<ModelEntry> load(const QString &modelsDir, bool &rebuilt, QString &error);
-    static QList<ModelEntry> load(const QString &modelsDir, bool &rebuilt, QString &error, ReconcileResult *report, const ReconcileSelections &selections);
+    static QList<ModelEntry> load(const TaskRegistry &tasks, const QString &modelsDir, bool &rebuilt, QString &error, const KnownModels &models = KnownModels());
+    static QList<ModelEntry>
+    load(const TaskRegistry &tasks, const QString &modelsDir, bool &rebuilt, QString &error, ReconcileResult *report, const ReconcileSelections &selections, const KnownModels &models = KnownModels());
 
-    static bool save(const QString &modelsDir, const QList<ModelEntry> &entries, QString &error);
+    static bool save(const TaskRegistry &tasks, const QString &modelsDir, const QList<ModelEntry> &entries, QString &error);
 
     // `rebuilt` reports that the index on disk was unusable and was rebuilt
     // from the models directory instead of being overwritten from an empty
     // list (ADR 198).
-    static bool update(const QString &modelsDir, const std::function<QList<ModelEntry>(QList<ModelEntry> &)> &mutate, QString &error, bool *rebuilt = nullptr);
+    static bool update(const TaskRegistry &tasks,
+                       const QString &modelsDir,
+                       const std::function<QList<ModelEntry>(QList<ModelEntry> &)> &mutate,
+                       QString &error,
+                       bool *rebuilt = nullptr,
+                       const KnownModels &models = KnownModels());
 
 private:
-    static QList<ModelEntry> readIndex(const QString &modelsDir, QString &error);
-    static bool writeIndex(const QString &modelsDir, const QList<ModelEntry> &entries, QString &error);
+    static QList<ModelEntry> readIndex(const TaskRegistry &tasks, const QString &modelsDir, QString &error);
+    static bool writeIndex(const TaskRegistry &tasks, const QString &modelsDir, const QList<ModelEntry> &entries, QString &error);
 
 public:
-    static QList<ModelEntry> scanModelsDir(const QString &modelsDir);
+    static QList<ModelEntry> scanModelsDir(const QString &modelsDir, const KnownModels &models = KnownModels());
 
     static QString removalError(const ModelEntry &e, const QString &modelsDir, bool active, bool runtimeReady);
 
@@ -83,4 +93,4 @@ public:
     static constexpr int kSchemaVersion = 1;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

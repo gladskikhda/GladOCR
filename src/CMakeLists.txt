@@ -161,8 +161,6 @@ target_link_libraries(gladocr_parsers PUBLIC gladocr_core Qt6::Core)
 
 # ---- gladocr_runtime -----------------------------------------------------------
 qt_add_library(gladocr_runtime STATIC
-    runtime/InstalledReconcile.h
-    runtime/InstalledReconcile.cpp
     runtime/ModelQuantModel.h
     runtime/ModelQuantModel.cpp
     runtime/InstalledFilesModel.h
@@ -183,22 +181,10 @@ qt_add_library(gladocr_runtime STATIC
     runtime/RuntimeLog.cpp
     runtime/SelfTestController.h
     runtime/SelfTestController.cpp
-    runtime/ModelPreset.h
-    runtime/ModelPreset.cpp
-    runtime/ModelCatalog.h
-    runtime/ModelCatalog.cpp
     runtime/ModelDescriptors.h
     runtime/ModelDescriptors.cpp
-    runtime/ModelInstallTransaction.h
-    runtime/ModelInstallTransaction.cpp
-    runtime/ModelPresetCatalog.h
-    runtime/ModelPresetCatalog.cpp
-    runtime/ModelRegistry.h
-    runtime/ModelRegistry.cpp
     runtime/ModelInstaller.h
     runtime/ModelInstaller.cpp
-    runtime/ModelMemoryEstimator.h
-    runtime/ModelMemoryEstimator.cpp
     runtime/LaunchProfileStore.h
     runtime/LaunchProfileStore.cpp
     runtime/LaunchParametersModel.h

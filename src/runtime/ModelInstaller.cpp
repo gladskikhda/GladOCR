@@ -11,30 +11,42 @@
 
 #include "runtime/RuntimeState.h"
 
-#include "config/SettingsStore.h"
 #include "core/ConnectionRole.h"
-#include "core/ModelProfiles.h"
 #include "gladllm/HardwareInfo.h"
+#include "gladllm/InstalledReconcile.h"
+#include "gladllm/ModelInstallTransaction.h"
+#include "gladllm/ModelPresetCatalog.h"
 #include "gladllm/RuntimePaths.h"
 #include "runtime/InstalledFilesModel.h"
-#include "runtime/InstalledReconcile.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/ModelInstaller.h"
-#include "runtime/ModelInstallTransaction.h"
-#include "runtime/ModelPresetCatalog.h"
 #include "runtime/RuntimeController.h"
 
 using gladllm::HardwareInfo;
 using gladllm::InstalledState;
+using gladllm::KnownModels;
+using gladllm::ModelDescriptor;
+using gladllm::ModelEntry;
+using gladllm::ModelInstallTransaction;
+using gladllm::ModelPreset;
+using gladllm::ModelPresetCatalog;
+using gladllm::ModelQuantization;
+using gladllm::ModelRegistry;
+using gladllm::ReconcileResult;
+using gladllm::ReconcileSelections;
 using gladllm::RuntimePaths;
+using gladllm::RuntimeSettings;
+using gladllm::SecretProvider;
+using gladllm::TaskRegistry;
 
 namespace gladocr {
 
-ModelInstaller::ModelInstaller(SettingsStore &settings, RuntimeController &runtime, InstalledState &state, QObject *parent)
-    : QObject(parent), m_settings(settings), m_installState(state), m_runtime(runtime), m_transaction(new ModelInstallTransaction(settings, m_installState, this)),
-      m_installedFiles(new InstalledFilesModel(*this, this)), m_allModels(new ModelQuantModel(*this, settings, QStringLiteral("all"), this)),
-      m_checkModels(new ModelQuantModel(*this, settings, QStringLiteral("blockRecognition"), this)), m_decisionModels(new ModelQuantModel(*this, settings, QStringLiteral("decision"), this)),
-      m_layoutModels(new ModelQuantModel(*this, settings, QStringLiteral("layout"), this)), m_fixModels(new ModelQuantModel(*this, settings, QStringLiteral("fix"), this))
+ModelInstaller::ModelInstaller(RuntimeSettings &settings, RuntimeController &runtime, InstalledState &state, const TaskRegistry &tasks, const KnownModels &models, QObject *parent)
+    : QObject(parent), m_settings(settings), m_installState(state), m_tasks(tasks), m_models(models), m_runtime(runtime),
+      m_transaction(new ModelInstallTransaction(settings, m_installState, m_models, m_tasks, this)), m_installedFiles(new InstalledFilesModel(*this, this)),
+      m_allModels(new ModelQuantModel(*this, settings, QStringLiteral("all"), this)), m_checkModels(new ModelQuantModel(*this, settings, QStringLiteral("blockRecognition"), this)),
+      m_decisionModels(new ModelQuantModel(*this, settings, QStringLiteral("decision"), this)), m_layoutModels(new ModelQuantModel(*this, settings, QStringLiteral("layout"), this)),
+      m_fixModels(new ModelQuantModel(*this, settings, QStringLiteral("fix"), this))
 {
     connect(m_transaction, &ModelInstallTransaction::stateChanged, this, [this](int state) { setState(static_cast<State>(state)); });
     connect(m_transaction, &ModelInstallTransaction::busyChanged, this, [this](bool busy) { setBusy(busy); });
@@ -44,13 +56,7 @@ ModelInstaller::ModelInstaller(SettingsStore &settings, RuntimeController &runti
         m_installed = installed;
         publishInstalled();
     });
-    connect(&m_settings, &SettingsStore::checkLaunchModelPathChanged, this, &ModelInstaller::publishInstalled);
-    connect(&m_settings, &SettingsStore::decisionLaunchModelPathChanged, this, &ModelInstaller::publishInstalled);
-    connect(&m_settings, &SettingsStore::layoutLaunchModelPathChanged, this, &ModelInstaller::publishInstalled);
-    connect(&m_settings, &SettingsStore::fixLaunchModelPathChanged, this, &ModelInstaller::publishInstalled);
-    // The runtime of a task decides whether the file on this disk is its
-    // (ADR 318): the disk block's counts follow it.
-    connect(&m_settings, &SettingsStore::taskRuntimeModesChanged, this, &ModelInstaller::publishInstalled);
+    connect(&m_settings, &RuntimeSettings::changed, this, &ModelInstaller::publishInstalled);
     // The removal guard refuses files of a Ready server, so the disk block's
     // delete buttons follow the runtime state too.
     connect(&m_runtime, &RuntimeController::stateChanged, this, [this] { m_installedFiles->refresh(); });
@@ -134,6 +140,11 @@ QObject *ModelInstaller::installedFiles() const
 
 ModelInstaller::~ModelInstaller() = default;
 
+void ModelInstaller::setSecretProvider(const SecretProvider &provider)
+{
+    m_transaction->setSecretProvider(provider);
+}
+
 void ModelInstaller::shutdown()
 {
     m_transaction->shutdown();
@@ -203,7 +214,7 @@ void ModelInstaller::reloadPresetsInternal()
     const QString modelsDir = m_installState.paths().modelsDir();
 
     QString err;
-    const QList<ModelPreset> all = ModelPresetCatalog::load(ModelPresetCatalog::expand(ModelProfiles::instance()), QDir(modelsDir).filePath(QStringLiteral("catalog.json")), err);
+    const QList<ModelPreset> all = ModelPresetCatalog::load(ModelPresetCatalog::expand(m_models.all()), QDir(modelsDir).filePath(QStringLiteral("catalog.json")), err);
     if (!err.isEmpty())
         setStatusMessage(err);
 
@@ -213,14 +224,14 @@ void ModelInstaller::reloadPresetsInternal()
     m_presetsLayout.clear();
     m_presetsFix.clear();
     for (const ModelPreset &preset : all) {
-        const QString profileId = preset.profileId.isEmpty() ? preset.id : preset.profileId;
-        if (ModelProfiles::roleFor(profileId, QStringLiteral("blockRecognition")))
+        const QString modelId = preset.modelId.isEmpty() ? preset.id : preset.modelId;
+        if (m_models.binding(modelId, QStringLiteral("blockRecognition")))
             m_presetsValidate.append(preset);
-        if (ModelProfiles::roleFor(profileId, QStringLiteral("decision")))
+        if (m_models.binding(modelId, QStringLiteral("decision")))
             m_presetsDecision.append(preset);
-        if (ModelProfiles::roleFor(profileId, QStringLiteral("layout")))
+        if (m_models.binding(modelId, QStringLiteral("layout")))
             m_presetsLayout.append(preset);
-        if (ModelProfiles::roleFor(profileId, QStringLiteral("fix")))
+        if (m_models.binding(modelId, QStringLiteral("fix")))
             m_presetsFix.append(preset);
     }
 
@@ -234,13 +245,14 @@ void ModelInstaller::refreshInstalled()
     bool rebuilt = false;
     ReconcileResult report;
     ReconcileSelections selections;
-    selections.modelPath = m_settings.checkLaunchModelPath();
-    selections.checkModelPath = m_settings.checkLaunchModelPath();
-    selections.decisionModelPath = m_settings.decisionLaunchModelPath();
-    selections.layoutModelPath = m_settings.layoutLaunchModelPath();
+    for (const QString &task : m_tasks.taskIds()) {
+        const QString path = m_settings.modelPathForTask(task);
+        if (!path.isEmpty() && !selections.modelPaths.contains(path))
+            selections.modelPaths.append(path);
+    }
     selections.serverPath = m_settings.serverPath();
     selections.serverExists = QFileInfo::exists(m_settings.serverPath());
-    m_installed = ModelRegistry::load(m_installState.paths().modelsDir(), rebuilt, err, &report, selections);
+    m_installed = ModelRegistry::load(m_tasks, m_installState.paths().modelsDir(), rebuilt, err, &report, selections, m_models);
     if (!err.isEmpty() && !rebuilt)
         setStatusMessage(err);
     syncProfileToActiveModel();
@@ -251,11 +263,12 @@ void ModelInstaller::refreshInstalled()
 
 void ModelInstaller::syncProfileToActiveModel()
 {
-    const QString active = m_settings.checkLaunchModelPath();
+    const QString defaultTask = m_tasks.defaultTask();
+    const QString active = m_settings.modelPathForTask(defaultTask);
     for (const ModelEntry &e : m_installed) {
         if (e.modelPath.isEmpty() || e.modelPath != active || e.repo.isEmpty())
             continue;
-        m_settings.selectModelProfile(e.repo, QStringLiteral("blockRecognition"));
+        m_settings.activateRepository(e.repo, defaultTask);
         break;
     }
 }
@@ -276,8 +289,8 @@ void ModelInstaller::rescanRegistry()
 {
     QString err;
     const QString modelsDir = m_installState.paths().modelsDir();
-    m_installed = ModelRegistry::scanModelsDir(modelsDir);
-    ModelRegistry::save(modelsDir, m_installed, err);
+    m_installed = ModelRegistry::scanModelsDir(modelsDir, m_models);
+    ModelRegistry::save(m_tasks, modelsDir, m_installed, err);
     m_transaction->setInstalled(m_installed);
     refreshInstalled();
 }
@@ -290,12 +303,12 @@ QString ModelInstaller::setActiveModel(int index, const QString &role)
     if (e.modelPath.isEmpty())
         return tr("This model has no model file selected");
 
-    m_settings.setLaunchModelPathForRole(role, e.modelPath);
+    m_settings.setModelPathForTask(role, e.modelPath);
     if (!e.mmprojPath.isEmpty())
-        m_settings.setLaunchMmprojPathForRole(role, e.mmprojPath);
-    m_settings.setLaunchDraftPathForRole(role, e.draftPath);
-    m_settings.selectModelProfile(e.repo, role);
-    m_settings.forceSave();
+        m_settings.setProjectorPathForTask(role, e.mmprojPath);
+    m_settings.setDraftPathForTask(role, e.draftPath);
+    m_settings.activateRepository(e.repo, role);
+    m_settings.save();
     publishInstalled();
     return QString();
 }
@@ -322,13 +335,12 @@ int ModelInstaller::activeTaskCount(const ModelEntry &entry) const
     if (entry.modelPath.isEmpty())
         return 0;
     int count = 0;
-    for (const ConnectionRole role : connectionRoles) {
-        const QString name = connectionRoleName(role);
+    for (const QString &name : m_tasks.taskIds()) {
         // A task that runs externally has its model on the other server: the
         // file on this disk is not its.
         if (!taskRunsLocally(name))
             continue;
-        if (entry.modelPath == m_settings.launchModelPathForRole(name))
+        if (entry.modelPath == m_settings.modelPathForTask(name))
             ++count;
     }
     return count;
@@ -337,8 +349,8 @@ int ModelInstaller::activeTaskCount(const ModelEntry &entry) const
 bool ModelInstaller::taskRunsLocally(const QString &task) const
 {
     if (m_draftRuntimeModes.contains(task))
-        return m_draftRuntimeModes.value(task).toString() != QLatin1String(SettingsStore::kModeExternal);
-    return m_settings.isManagedRole(task);
+        return m_draftRuntimeModes.value(task).toString() != QLatin1String("external");
+    return m_settings.isManagedTask(task);
 }
 
 void ModelInstaller::setDraftRuntimeModes(const QVariantMap &modes)
@@ -516,13 +528,16 @@ QString ModelInstaller::removeModel(int index)
     QString saveErr;
     QList<ModelEntry> updated;
     if (!ModelRegistry::update(
+            m_tasks,
             currentPaths.modelsDir(),
             [&updated, &e](QList<ModelEntry> &entries) {
                 entries.removeIf([&](const ModelEntry &x) { return x.id == e.id; });
                 updated = entries;
                 return entries;
             },
-            saveErr)) {
+            saveErr,
+            nullptr,
+            m_models)) {
         refreshInstalled();
         return tr("Model files removed, but the registry could not be saved: %1").arg(saveErr);
     }
@@ -570,7 +585,7 @@ QVariantList ModelInstaller::applyTaskChoices(const QVariantList &choices)
         const QString task = choice.value(QStringLiteral("task")).toString();
         // An unknown id would silently become a surviving task; only the real
         // ones pass this round-trip.
-        if (task != connectionRoleName(connectionRoleFromName(task)))
+        if (!m_tasks.contains(task))
             continue;
         const QString key = choice.value(QStringLiteral("key")).toString();
         const QString quantId = choice.value(QStringLiteral("quantId")).toString();
@@ -595,15 +610,15 @@ QVariantList ModelInstaller::applyTaskChoices(const QVariantList &choices)
         const QList<ModelPreset> &presets = presetsForRole(task);
         const int preset = model->presetIndexFor(key, quantId);
         if (preset >= 0 && preset < presets.size()) {
-            m_settings.selectModelProfile(presets.at(preset).repo, task);
+            m_settings.activateRepository(presets.at(preset).repo, task);
             m_settings.setSelectedQuant(key, quantId);
-            const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn(key);
-            if (profile) {
-                for (const ModelProfiles::Quant &q : profile->files.quants) {
+            const ModelDescriptor *descriptor = m_models.find(key);
+            if (descriptor) {
+                for (const ModelQuantization &q : descriptor->files.quants) {
                     if (q.id.compare(quantId, Qt::CaseInsensitive) != 0)
                         continue;
                     const QString dir = QDir(m_installState.paths().modelsDir()).filePath(ModelInstallTransaction::repoDirName(presets.at(preset).repo));
-                    m_settings.setLaunchModelPathForRole(task, QDir(dir).filePath(q.file));
+                    m_settings.setModelPathForTask(task, QDir(dir).filePath(q.file));
                     break;
                 }
             }
@@ -635,7 +650,7 @@ QVariantList ModelInstaller::applyTaskChoices(const QVariantList &choices)
         item.insert(QStringLiteral("size"), size);
         missing.append(item);
     }
-    m_settings.forceSave();
+    m_settings.save();
     publishInstalled();
     return missing;
 }
@@ -647,8 +662,8 @@ QVariantList ModelInstaller::defaultTaskChoices(qint64 budgetBytes)
 {
     const qint64 budget = budgetBytes >= 0 ? budgetBytes : HardwareInfo::detect().memoryBudgetBytes();
     QVariantList choices;
-    for (const QString &task : connectionRoleIds()) {
-        const QString key = ModelProfiles::defaultIdForRole(ModelProfiles::instance(), task);
+    for (const QString &task : m_tasks.taskIds()) {
+        const QString key = m_models.defaultIdForTask(task);
         ModelQuantModel *model = quantModel(task);
         if (key.isEmpty() || !model || model->rowIndexOf(key) < 0)
             continue;
@@ -706,7 +721,7 @@ void ModelInstaller::queueTaskInstalls(const QVariantList &choices)
             tasks << t.toString();
         if (tasks.isEmpty())
             tasks << choice.value(QStringLiteral("task")).toString();
-        tasks.removeIf([](const QString &task) { return task != connectionRoleName(connectionRoleFromName(task)); });
+        tasks.removeIf([this](const QString &task) { return !m_tasks.contains(task); });
         const QString key = choice.value(QStringLiteral("key")).toString();
         const QString quantId = choice.value(QStringLiteral("quantId")).toString();
         if (tasks.isEmpty() || key.isEmpty() || quantId.isEmpty())

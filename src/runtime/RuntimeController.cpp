@@ -21,7 +21,9 @@
 #include "gladllm/HardwareInfo.h"
 #include "gladllm/HttpClient.h"
 #include "gladllm/InstalledState.h"
+#include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/ModelMemoryEstimator.h"
 #include "gladllm/ProcessGuard.h"
 #include "gladllm/RuntimeLocator.h"
 #include "gladllm/RuntimePaths.h"
@@ -30,7 +32,7 @@
 #include "gladllm/SingleInstanceGuard.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/LlamaServerProcess.h"
-#include "runtime/ModelMemoryEstimator.h"
+#include "runtime/ModelDescriptors.h"
 #include "runtime/RuntimeController.h"
 #include "runtime/RuntimeLog.h"
 #include "runtime/ServerLaunchConfig.h"
@@ -1176,22 +1178,24 @@ QVariantMap RuntimeController::estimateModelMemory(const QString &modelPath, con
 
     // A model of the catalog carries the numbers measured against llama.cpp
     // (ADR 191); anything else is read from its own header.
-    const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn(modelId);
-    ModelMemoryShape shape;
+    gladllm::KnownModels knownModels;
+    knownModels.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+    const gladllm::ModelDescriptor *descriptor = knownModels.find(modelId);
+    gladllm::ModelMemoryShape shape;
     bool valid = false;
     QString error;
-    if (profile && profile->memory.valid) {
-        shape = shapeFromProfile(profile->memory);
+    if (descriptor && descriptor->memory.valid) {
+        shape = gladllm::shapeFromCard(descriptor->memory);
         valid = true;
     } else {
-        shape = shapeFromFile(modelPath, &valid, &error);
+        shape = gladllm::shapeFromFile(modelPath, &valid, &error);
     }
     shape.weightsBytes = QFileInfo(modelPath).size();
     shape.projectorBytes = mmprojPath.isEmpty() ? 0 : QFileInfo(mmprojPath).size();
 
-    const int visionTokens = profile ? ModelProfiles::visionTokensFor(*profile, role) : 0;
-    const ModelMemoryBudget budget = budgetFromLaunch(launch, visionTokens);
-    const ModelMemoryEstimate e = estimateMemory(shape, budget);
+    const int visionTokens = descriptor ? knownModels.visionTokensFor(*descriptor, role) : 0;
+    const gladllm::ModelMemoryBudget budget = gladllm::budgetFromLaunch(launch, visionTokens);
+    const gladllm::ModelMemoryEstimate e = gladllm::estimateMemory(shape, budget);
 
     out.insert(QStringLiteral("modelBytes"), e.modelBytes);
     out.insert(QStringLiteral("mmprojBytes"), e.mmprojBytes);
@@ -1227,14 +1231,14 @@ QVariantMap RuntimeController::estimateModelMemory(const QString &modelPath, con
     out.insert(QStringLiteral("overheadLabel"), formatBytes(e.overheadBytes));
     out.insert(QStringLiteral("vramLabel"), formatBytes(hardware.primaryGpuMemoryBytes()));
 
-    const bool cpuOffload = profile && profile->memory.valid && profile->memory.cpuOffload;
+    const bool cpuOffload = descriptor && descriptor->memory.valid && descriptor->memory.cpuOffload;
     out.insert(QStringLiteral("cpuOffload"), cpuOffload);
     const qint64 vramBudget = hardware.primaryGpuMemoryBytes() > 0 ? hardware.memoryBudgetBytes() : 0;
-    const gladocr::MemorySplit s = splitForVramBudget(e, vramBudget);
+    const gladllm::MemorySplit s = gladllm::splitForVramBudget(e, vramBudget);
     out.insert(QStringLiteral("splitInVramLabel"), cpuOffload ? (s.weightsInVramBytes > 0 ? formatBytes(s.weightsInVramBytes) : QStringLiteral("0 B")) : QString());
     out.insert(QStringLiteral("splitInRamLabel"), cpuOffload ? formatBytes(s.weightsInRamBytes) : QString());
     out.insert(QStringLiteral("vramFloorLabel"), cpuOffload ? formatBytes(e.vramFloorBytes) : QString());
-    out.insert(QStringLiteral("requiredRamLabel"), cpuOffload ? formatBytes(ramFloorLabelBytes(e.requiredRamBytes)) : QString());
+    out.insert(QStringLiteral("requiredRamLabel"), cpuOffload ? formatBytes(gladllm::ramFloorLabelBytes(e.requiredRamBytes)) : QString());
     out.insert(QStringLiteral("ramLabel"), formatBytes(e.systemRamBytes));
     out.insert(QStringLiteral("overRamBudget"), cpuOffload && valid && e.systemRamBytes > 0 && e.requiredRamBytes > e.systemRamBytes);
     return out;

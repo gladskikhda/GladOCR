@@ -7,12 +7,39 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-#include "runtime/InstalledReconcile.h"
-#include "runtime/ModelRegistry.h"
+#include "core/ModelProfiles.h"
+#include "gladllm/InstalledReconcile.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelRegistry.h"
+#include "gladllm/TaskRegistry.h"
+#include "runtime/ModelDescriptors.h"
+#include "runtime/RuntimeHost.h"
 
 using namespace gladocr;
+using gladllm::KnownModels;
+using gladllm::ModelEntry;
+using gladllm::ModelOrigin;
+using gladllm::ModelRegistry;
+using gladllm::ReconcileInput;
+using gladllm::reconcileInstalled;
+using gladllm::ReconcileResult;
+using gladllm::TaskRegistry;
 
 namespace {
+
+TaskRegistry makeTasks()
+{
+    TaskRegistry tasks;
+    registerTasks(tasks);
+    return tasks;
+}
+
+KnownModels makeModels()
+{
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+    return models;
+}
 
 QString makeRepoDir(const QString &modelsDir, const QString &name)
 {
@@ -106,7 +133,7 @@ void TestModelRegistry::rescansWhenIndexMissing()
 
     bool rebuilt = false;
     QString err;
-    const QList<ModelEntry> entries = ModelRegistry::load(dir.path(), rebuilt, err);
+    const QList<ModelEntry> entries = ModelRegistry::load(makeTasks(), dir.path(), rebuilt, err);
     QVERIFY(rebuilt);
     QVERIFY(err.isEmpty());
     QCOMPARE(entries.size(), 1);
@@ -130,7 +157,7 @@ void TestModelRegistry::scansAQuantNamedByTheProfile()
     f.write("GGUF placeholder");
     f.close();
 
-    const QList<ModelEntry> entries = ModelRegistry::scanModelsDir(dir.path());
+    const QList<ModelEntry> entries = ModelRegistry::scanModelsDir(dir.path(), makeModels());
     QCOMPARE(entries.size(), 1);
     QCOMPARE(entries.first().quantization, QStringLiteral("Q4_K_XL"));
     QCOMPARE(entries.first().id, QStringLiteral("unsloth__gemma-4-12B-it-qat-GGUF_Q4_K_XL"));
@@ -154,7 +181,7 @@ void TestModelRegistry::scansMultiQuantAsSeparateEntries()
     writeFile(QStringLiteral("model-Q8_0-00002-of-00002.gguf"));
     writeFile(QStringLiteral("mmproj-model-F16.gguf"));
 
-    const QList<ModelEntry> entries = ModelRegistry::scanModelsDir(dir.path());
+    const QList<ModelEntry> entries = ModelRegistry::scanModelsDir(dir.path(), makeModels());
     QCOMPARE(entries.size(), 2);
 
     bool sawQ4 = false;
@@ -189,7 +216,7 @@ void TestModelRegistry::rebuildsOnCorruptIndex()
 
     bool rebuilt = false;
     QString err;
-    const QList<ModelEntry> entries = ModelRegistry::load(dir.path(), rebuilt, err);
+    const QList<ModelEntry> entries = ModelRegistry::load(makeTasks(), dir.path(), rebuilt, err);
     QVERIFY(rebuilt);
     QVERIFY(!err.isEmpty());  // "corrupt; rescanning"
     QCOMPARE(entries.size(), 1);
@@ -216,6 +243,7 @@ void TestModelRegistry::updateKeepsTheModelsOfABrokenIndex()
     QString err;
     bool rebuilt = false;
     QVERIFY2(ModelRegistry::update(
+                 makeTasks(),
                  dir.path(),
                  [&fresh](QList<ModelEntry> &entries) {
                      entries.append(fresh);
@@ -244,7 +272,7 @@ void TestModelRegistry::updateKeepsTheModelsOfAVersionMismatch()
 
     QString err;
     bool rebuilt = false;
-    QVERIFY2(ModelRegistry::update(dir.path(), [](QList<ModelEntry> &entries) { return entries; }, err, &rebuilt), qPrintable(err));
+    QVERIFY2(ModelRegistry::update(makeTasks(), dir.path(), [](QList<ModelEntry> &entries) { return entries; }, err, &rebuilt), qPrintable(err));
     QVERIFY(rebuilt);
     QCOMPARE(readIndexModels(dir.path()), 1);
 }
@@ -261,17 +289,18 @@ void TestModelRegistry::persistsRoles()
     e.dir = makeRepoDir(dir.path(), QStringLiteral("org__repo"));
     e.modelPath = QDir(e.dir).filePath(QStringLiteral("model-Q4_K_M.gguf"));
     e.origin = ModelOrigin::Managed;
-    e.roles = {QStringLiteral("blockRecognition"), QStringLiteral("fix")};
+    e.tasks = {QStringLiteral("blockRecognition"), QStringLiteral("fix")};
 
+    const TaskRegistry tasks = makeTasks();
     QString err;
-    QVERIFY(ModelRegistry::save(dir.path(), {e}, err));
+    QVERIFY(ModelRegistry::save(tasks, dir.path(), {e}, err));
     QVERIFY(err.isEmpty());
 
     bool rebuilt = false;
-    const QList<ModelEntry> loaded = ModelRegistry::load(dir.path(), rebuilt, err);
+    const QList<ModelEntry> loaded = ModelRegistry::load(tasks, dir.path(), rebuilt, err);
     QVERIFY(!rebuilt);
     QCOMPARE(loaded.size(), 1);
-    QCOMPARE(loaded.at(0).roles, QStringList({QStringLiteral("blockRecognition"), QStringLiteral("fix")}));
+    QCOMPARE(loaded.at(0).tasks, QStringList({QStringLiteral("blockRecognition"), QStringLiteral("fix")}));
 
     // A legacy entry without roles stays empty (visible in both lists). Its
     // file has to exist: the reconciliation drops an entry whose files are gone
@@ -287,14 +316,14 @@ void TestModelRegistry::persistsRoles()
     legacy.modelPath = old.fileName();
     legacy.modelPath = QDir(e.dir).filePath(QStringLiteral("old-Q4_K_M.gguf"));
     legacy.origin = ModelOrigin::Managed;
-    QVERIFY2(ModelRegistry::save(dir.path(), {e, legacy}, err), qPrintable(err));
-    const QList<ModelEntry> reloaded = ModelRegistry::load(dir.path(), rebuilt, err);
+    QVERIFY2(ModelRegistry::save(tasks, dir.path(), {e, legacy}, err), qPrintable(err));
+    const QList<ModelEntry> reloaded = ModelRegistry::load(tasks, dir.path(), rebuilt, err);
     QCOMPARE(reloaded.size(), 2);
     for (const ModelEntry &x : reloaded) {
         if (x.id == QStringLiteral("legacy"))
-            QVERIFY(x.roles.isEmpty());
+            QVERIFY(x.tasks.isEmpty());
         else
-            QCOMPARE(x.roles, QStringList({QStringLiteral("blockRecognition"), QStringLiteral("fix")}));
+            QCOMPARE(x.tasks, QStringList({QStringLiteral("blockRecognition"), QStringLiteral("fix")}));
     }
 }
 
@@ -327,11 +356,11 @@ void TestModelRegistry::migratesLegacyCheckRole()
 
     bool rebuilt = false;
     QString err;
-    const QList<ModelEntry> loaded = ModelRegistry::load(dir.path(), rebuilt, err);
+    const QList<ModelEntry> loaded = ModelRegistry::load(makeTasks(), dir.path(), rebuilt, err);
     QVERIFY2(err.isEmpty(), qPrintable(err));
     QVERIFY(!rebuilt);
     QCOMPARE(loaded.size(), 1);
-    QCOMPARE(loaded.at(0).roles, QStringList({QStringLiteral("blockRecognition")}));
+    QCOMPARE(loaded.at(0).tasks, QStringList({QStringLiteral("blockRecognition")}));
 }
 
 void TestModelRegistry::atomicWriteRoundtrip()
@@ -347,12 +376,13 @@ void TestModelRegistry::atomicWriteRoundtrip()
     e.origin = ModelOrigin::Managed;
     e.byteSize = 1024;
 
+    const TaskRegistry tasks = makeTasks();
     QString err;
-    QVERIFY(ModelRegistry::save(dir.path(), {e}, err));
+    QVERIFY(ModelRegistry::save(tasks, dir.path(), {e}, err));
     QVERIFY(err.isEmpty());
 
     bool rebuilt = false;
-    const QList<ModelEntry> loaded = ModelRegistry::load(dir.path(), rebuilt, err);
+    const QList<ModelEntry> loaded = ModelRegistry::load(tasks, dir.path(), rebuilt, err);
     QVERIFY(!rebuilt);
     QCOMPARE(loaded.size(), 1);
     QCOMPARE(loaded.at(0).id, QStringLiteral("org__repo"));
@@ -379,8 +409,9 @@ void TestModelRegistry::persistsExplicitDefaultCtxSize()
     e.ctxSize = 8192;
     e.ctxSizeSet = true;
 
+    const TaskRegistry tasks = makeTasks();
     QString err;
-    QVERIFY(ModelRegistry::save(dir.path(), {e}, err));
+    QVERIFY(ModelRegistry::save(tasks, dir.path(), {e}, err));
     QVERIFY(err.isEmpty());
 
     // The explicit value (which equals the default) is written, not skipped.
@@ -396,7 +427,7 @@ void TestModelRegistry::persistsExplicitDefaultCtxSize()
     }
 
     bool rebuilt = false;
-    const QList<ModelEntry> loaded = ModelRegistry::load(dir.path(), rebuilt, err);
+    const QList<ModelEntry> loaded = ModelRegistry::load(tasks, dir.path(), rebuilt, err);
     QVERIFY(!rebuilt);
     QVERIFY(err.isEmpty());
     QCOMPARE(loaded.size(), 1);
@@ -419,7 +450,7 @@ void TestModelRegistry::recoversFromTruncatedIndex()
 
     bool rebuilt = false;
     QString err;
-    const QList<ModelEntry> entries = ModelRegistry::load(dir.path(), rebuilt, err);
+    const QList<ModelEntry> entries = ModelRegistry::load(makeTasks(), dir.path(), rebuilt, err);
     QVERIFY(rebuilt);
     QVERIFY(!err.isEmpty());
     QCOMPARE(entries.size(), 1);
@@ -440,7 +471,7 @@ void TestModelRegistry::assertsRegistryLock()
     e.title = QStringLiteral("Repo");
     e.dir = QDir(dir.path()).filePath(QStringLiteral("org__repo"));
     QString err;
-    QVERIFY(!ModelRegistry::save(dir.path(), {e}, err));
+    QVERIFY(!ModelRegistry::save(makeTasks(), dir.path(), {e}, err));
     QVERIFY(!err.isEmpty());
 }
 
@@ -666,10 +697,11 @@ void TestModelRegistry::dropsEntriesWhoseFilesAreGone()
     QVERIFY(result.indexChanged);
 
     // …and the index is rewritten, so the drop is not repeated forever.
+    const TaskRegistry tasks = makeTasks();
     QString err;
-    QVERIFY2(ModelRegistry::save(dir.path(), result.models, err), qPrintable(err));
+    QVERIFY2(ModelRegistry::save(tasks, dir.path(), result.models, err), qPrintable(err));
     bool rebuilt = false;
-    QCOMPARE(ModelRegistry::load(dir.path(), rebuilt, err).size(), 1);
+    QCOMPARE(ModelRegistry::load(tasks, dir.path(), rebuilt, err).size(), 1);
 }
 
 // Two sources for one entry: the index knows the curated values, the filesystem
@@ -689,8 +721,8 @@ void TestModelRegistry::keepsIndexMetadataAndRefreshesFileFacts()
     recorded.dir = dir.path();
     recorded.revision = QStringLiteral("deadbeef");
     recorded.license = QStringLiteral("apache-2.0");
-    recorded.roles = {QStringLiteral("blockRecognition")};
-    recorded.parser = QStringLiteral("det_tokens");
+    recorded.tasks = {QStringLiteral("blockRecognition")};
+    recorded.appFields = QJsonObject{{QStringLiteral("parser"), QStringLiteral("det_tokens")}};
     recorded.addedAt = QStringLiteral("2026-01-01T00:00:00Z");
     recorded.byteSize = 999999;  // stale on purpose
 
@@ -710,8 +742,8 @@ void TestModelRegistry::keepsIndexMetadataAndRefreshesFileFacts()
     // …and only for what it can actually know.
     QCOMPARE(merged.revision, QStringLiteral("deadbeef"));
     QCOMPARE(merged.license, QStringLiteral("apache-2.0"));
-    QCOMPARE(merged.roles, QStringList({QStringLiteral("blockRecognition")}));
-    QCOMPARE(merged.parser, QStringLiteral("det_tokens"));
+    QCOMPARE(merged.tasks, QStringList({QStringLiteral("blockRecognition")}));
+    QCOMPARE(merged.appFields.value(QStringLiteral("parser")).toString(), QStringLiteral("det_tokens"));
     QCOMPARE(merged.addedAt, QStringLiteral("2026-01-01T00:00:00Z"));
     QCOMPARE(result.refreshed, 1);
 }
@@ -812,8 +844,7 @@ void TestModelRegistry::reportsStaleSelectionsWithoutDroppingThem()
     ReconcileInput input;
     input.index = {entry};
     input.disk = ModelRegistry::scanModelsDir(dir.path());
-    input.selectedModelPath = model;
-    input.selectedCheckModelPath = QDir(repo).filePath(QStringLiteral("gone.gguf"));
+    input.selectedModelPaths = {model, QDir(repo).filePath(QStringLiteral("gone.gguf"))};
     input.selectedServerPath = QDir(dir.path()).filePath(QStringLiteral("llama-server"));
     input.selectedServerExists = false;
 
@@ -841,7 +872,7 @@ void TestModelRegistry::anUnreadableModelsDirectoryIsNotAnEmptyOne()
     ReconcileInput input;
     input.index = {entry};
     input.diskAvailable = false;
-    input.selectedModelPath = QStringLiteral("/gone/model.gguf");
+    input.selectedModelPaths = {QStringLiteral("/gone/model.gguf")};
 
     const ReconcileResult result = reconcileInstalled(input);
     QVERIFY(result.diskUnavailable);

@@ -1,35 +1,28 @@
+#include "gladllm/ModelInstallTransaction.h"
+
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <QRegularExpression>
-
-#include <algorithm>
 #include <QSet>
 #include <QtConcurrent>
+
+#include <algorithm>
 #include <utility>
 
-#include "config/SettingsStore.h"
-#include "core/ModelProfiles.h"
 #include "gladllm/DownloadGroup.h"
 #include "gladllm/DownloadManager.h"
 #include "gladllm/FileDigest.h"
-#include "runtime/ModelInstallTransaction.h"
-
+#include "gladllm/HostInfo.h"
 #include "gladllm/InstalledState.h"
+#include "gladllm/KnownModels.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/RuntimeSettings.h"
+#include "gladllm/TaskRegistry.h"
 
-using gladllm::DownloadGroup;
-using gladllm::DownloadManager;
-using gladllm::DownloadTask;
-using gladllm::InstalledState;
-using gladllm::InstallLockGuard;
-using gladllm::RuntimePaths;
-using gladllm::sha256File;
-using gladllm::StagedInstall;
-
-namespace gladocr {
+namespace gladllm {
 
 QString ModelInstallTransaction::repoDirName(const QString &repo)
 {
@@ -141,12 +134,25 @@ void ModelInstallTransaction::selectModelFiles(const QList<HfFile> &tree, const 
         *modelPaths = {largestSingle};
 }
 
-ModelInstallTransaction::ModelInstallTransaction(SettingsStore &settings, InstalledState &state, QObject *parent)
-    : QObject(parent), m_settings(settings), m_installState(state), m_downloads(new DownloadManager(this))
+ModelInstallTransaction::ModelInstallTransaction(RuntimeSettings &settings, InstalledState &state, const KnownModels &models, const TaskRegistry &tasks, QObject *parent)
+    : QObject(parent), m_settings(settings), m_installState(state), m_models(models), m_tasks(tasks), m_downloads(new DownloadManager(this)), m_pendingRole(tasks.defaultTask())
 {
     m_group = new DownloadGroup(m_downloads, this);
     connect(m_group, &DownloadGroup::progressChanged, this, [this]() { setProgress(m_group->progress()); });
     connect(m_group, &DownloadGroup::allFinished, this, [this](bool) { maybeFinishDownloads(); });
+}
+
+void ModelInstallTransaction::setSecretProvider(const SecretProvider &provider)
+{
+    m_secretProvider = provider;
+}
+
+QString ModelInstallTransaction::hubToken() const
+{
+    if (!m_secretProvider)
+        return QString();
+    const SecretValue secret = m_secretProvider(SecretKind::ModelHubToken, QString());
+    return secret.status == SecretStatus::Ok ? secret.value : QString();
 }
 
 ModelInstallTransaction::~ModelInstallTransaction()
@@ -217,7 +223,7 @@ void ModelInstallTransaction::prepare(const ModelPreset &preset, const QString &
 {
     if (m_busy)
         return;
-    m_pendingRole = role;
+    m_pendingRole = role.isEmpty() ? QString() : m_tasks.canonical(role);
     beginPrepare(preset);
 }
 
@@ -232,11 +238,12 @@ void ModelInstallTransaction::beginPrepare(const ModelPreset &preset)
     const QString prefer = preset.model;
     const QString preferMmproj = preset.mmproj;
 
-    const QString token = m_settings.hfToken();
+    const QString token = hubToken();
     const QString modelsDir = m_installState.paths().modelsDir();
-    const QString parser = preset.parserFor(m_pendingRole);
+    const ModelTaskBinding *binding = m_models.binding(preset.modelId, m_pendingRole);
+    const QJsonObject appFields = binding ? binding->appFields : QJsonObject();
 
-    QFuture<std::pair<InstallPlan, QString>> future = QtConcurrent::run([repo, pin, prefer, preferMmproj, preset, parser, token, modelsDir]() -> std::pair<InstallPlan, QString> {
+    QFuture<std::pair<InstallPlan, QString>> future = QtConcurrent::run([repo, pin, prefer, preferMmproj, preset, appFields, token, modelsDir]() -> std::pair<InstallPlan, QString> {
         QNetworkAccessManager nam;
         QString err;
         QByteArray auth;
@@ -293,7 +300,7 @@ void ModelInstallTransaction::beginPrepare(const ModelPreset &preset)
         p.revision = rev;
         p.title = preset.title.isEmpty() ? repo : preset.title;
         p.license = preset.license;
-        p.parser = parser;
+        p.appFields = appFields;
         p.ctxSize = preset.ctxSize;
         p.presetId = preset.id;
         p.dir = QDir(modelsDir).filePath(repoDirName(repo));
@@ -359,8 +366,9 @@ void ModelInstallTransaction::beginDownload()
             m_lock = std::make_unique<InstallLockGuard>([this]() -> QLockFile & { return m_installState.installLock(); });
         if (!m_lock->tryLock()) {
             setBusy(false);
-            setStatusMessage(tr("Another GladOCR instance is installing a model right "
-                                "now; try again in a moment."));
+            setStatusMessage(tr("Another %1 instance is installing a model right "
+                                "now; try again in a moment.")
+                                 .arg(applicationName()));
             setState(State::Error);
             m_staging.reset();
             m_lock.reset();
@@ -438,7 +446,7 @@ void ModelInstallTransaction::enqueueFile(const QString &repoPath, const QString
     const QString leaf = ModelCatalog::leafName(repoPath);
     const QUrl url = ModelCatalog::resolveUrl(repo, commitSha, repoPath);
     QString auth;
-    const QString token = m_settings.hfToken();
+    const QString token = hubToken();
     if (!token.isEmpty())
         auth = QStringLiteral("Bearer %1").arg(token);
 
@@ -592,7 +600,7 @@ void ModelInstallTransaction::completeInstall()
     ModelEntry e;
     {
         const QString baseId = repoDirName(m_pending.repo);
-        const QString quant = ModelCatalog::quantizationForFile(m_pending.repo, ModelCatalog::leafName(m_pending.modelNames.first()));
+        const QString quant = ModelCatalog::quantizationForFile(m_models, m_pending.repo, ModelCatalog::leafName(m_pending.modelNames.first()));
         e.id = quant.isEmpty() ? baseId : baseId + QLatin1Char('_') + quant;
     }
     e.title = m_pending.title;
@@ -610,9 +618,9 @@ void ModelInstallTransaction::completeInstall()
         e.mmprojPath = installedPath(m_pending.mmprojRel);
     if (!m_pending.mtpRel.isEmpty())
         e.draftPath = installedPath(m_pending.mtpRel);
-    e.quantization = ModelCatalog::quantizationForFile(m_pending.repo, ModelCatalog::leafName(m_pending.modelNames.first()));
+    e.quantization = ModelCatalog::quantizationForFile(m_models, m_pending.repo, ModelCatalog::leafName(m_pending.modelNames.first()));
     e.license = m_pending.license;
-    e.parser = m_pending.parser;
+    e.appFields = m_pending.appFields;
     e.ctxSize = m_pending.ctxSize;
     e.ctxSizeSet = m_pending.ctxSize > 0;
     e.addedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
@@ -620,13 +628,13 @@ void ModelInstallTransaction::completeInstall()
     for (const ModelEntry &x : std::as_const(m_installed)) {
         if (x.id != e.id)
             continue;
-        for (const QString &r : x.roles)
-            if (!e.roles.contains(r))
-                e.roles.append(r);
+        for (const QString &t : x.tasks)
+            if (!e.tasks.contains(t))
+                e.tasks.append(t);
     }
     const QString installRole = m_pendingRole;
-    if (!installRole.isEmpty() && !e.roles.contains(installRole))
-        e.roles.append(installRole);
+    if (!installRole.isEmpty() && !e.tasks.contains(installRole))
+        e.tasks.append(installRole);
 
     qint64 total = 0;
     for (const QString &path : std::as_const(m_pending.modelNames))
@@ -654,18 +662,21 @@ void ModelInstallTransaction::completeInstall()
     // Atomic read-modify-write: a second instance installing its own model must
     // not have its entry dropped by a first-writer-wins save.
     const bool saved = ModelRegistry::update(
+        m_tasks,
         pendingModelsDir,
         [&updated, &e](QList<ModelEntry> &entries) {
             // The model file is the identity of an installed model: an entry
             // pointing at the same file is the same model, whatever its id
             // (the id carries the quant, and the quant of a file whose name
-            // carries no token is only known from the model profile).
+            // carries no token is only known from the model descriptor).
             entries.removeIf([&](const ModelEntry &x) { return x.id == e.id || (!e.modelPath.isEmpty() && x.modelPath == e.modelPath); });
             entries.append(e);
             updated = entries;
             return entries;
         },
-        saveErr);
+        saveErr,
+        nullptr,
+        m_models);
     if (!saved) {
         setBusy(false);
         setStatusMessage(tr("Model downloaded, but the registry could not be "
@@ -679,13 +690,13 @@ void ModelInstallTransaction::completeInstall()
     // An empty role is a management-window download: the model lands in the
     // registry unassigned, the task window decides what uses it.
     if (!m_pendingRole.isEmpty()) {
-        m_settings.setLaunchModelPathForRole(m_pendingRole, e.modelPath);
+        m_settings.setModelPathForTask(m_pendingRole, e.modelPath);
         if (!e.mmprojPath.isEmpty())
-            m_settings.setLaunchMmprojPathForRole(m_pendingRole, e.mmprojPath);
-        m_settings.setLaunchDraftPathForRole(m_pendingRole, e.draftPath);
-        m_settings.selectModelProfile(m_pending.repo, m_pendingRole);
+            m_settings.setProjectorPathForTask(m_pendingRole, e.mmprojPath);
+        m_settings.setDraftPathForTask(m_pendingRole, e.draftPath);
+        m_settings.activateRepository(m_pending.repo, m_pendingRole);
     }
-    m_settings.forceSave();
+    m_settings.save();
 
     setBusy(false);
     setStatusMessage(tr("Installed %1").arg(e.title));
@@ -704,4 +715,4 @@ void ModelInstallTransaction::cancel()
     setState(State::Idle);
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -5,13 +5,19 @@
 
 #include "core/DecisionRequest.h"
 #include "core/ModelProfiles.h"
-#include "runtime/ModelCatalog.h"
-#include "runtime/ModelPreset.h"
-#include "runtime/ModelPresetCatalog.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelPreset.h"
+#include "gladllm/ModelPresetCatalog.h"
+#include "runtime/ModelDescriptors.h"
 
 using namespace gladocr;
+using gladllm::KnownModels;
 using gladllm::LaunchParameter;
 using gladllm::LaunchValueKind;
+using gladllm::ModelCatalog;
+using gladllm::ModelPreset;
+using gladllm::ModelPresetCatalog;
 
 // Covers §4.6 (ModelPresetCatalog was untested) and the §4.1 schema test:
 // the shipped built-in catalog must always parse and carry the fields the
@@ -53,7 +59,7 @@ void TestModelPresetCatalog::builtInCatalogParses()
     // load() with an empty user path exercises just the built-in resource,
     // which must always be present and parse cleanly.
     QString err;
-    const QList<ModelPreset> presets = ModelPresetCatalog::load(ModelPresetCatalog::expand(ModelProfiles::instance()), QString(), err);
+    const QList<ModelPreset> presets = ModelPresetCatalog::load(ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance())), QString(), err);
     QVERIFY2(err.isEmpty(), qPrintable(err));
     QVERIFY(presets.size() >= 2);  // the shipped presets
 
@@ -69,10 +75,10 @@ void TestModelPresetCatalog::builtInCatalogParses()
         QVERIFY(!p.license.isEmpty());
         // Every entry names a model profile, and that profile answers at least
         // one role — otherwise the entry could never be offered in a window.
-        QVERIFY(!p.profileId.isEmpty());
-        const ModelProfiles::Profile *profile = ModelProfiles::find(ModelProfiles::instance(), p.profileId);
-        QVERIFY2(profile, qPrintable(QStringLiteral("preset %1 names unknown profile %2").arg(p.id, p.profileId)));
-        QVERIFY2(!profile->roles.isEmpty(), qPrintable(QStringLiteral("preset %1 names profile %2 with no task").arg(p.id, p.profileId)));
+        QVERIFY(!p.modelId.isEmpty());
+        const ModelProfiles::Profile *profile = ModelProfiles::find(ModelProfiles::instance(), p.modelId);
+        QVERIFY2(profile, qPrintable(QStringLiteral("preset %1 names unknown profile %2").arg(p.id, p.modelId)));
+        QVERIFY2(!profile->roles.isEmpty(), qPrintable(QStringLiteral("preset %1 names profile %2 with no task").arg(p.id, p.modelId)));
     }
 
     // A model that serves one role is offered only there, and the catalog does
@@ -300,9 +306,11 @@ void TestModelPresetCatalog::paddleOcrShipsTheTrainedElementPrompts()
 // unnamed.
 void TestModelPresetCatalog::everyShippedQuantResolvesToItsName()
 {
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
     for (const ModelProfiles::Profile &profile : ModelProfiles::instance()) {
         for (const ModelProfiles::Quant &quant : profile.files.quants) {
-            const QString resolved = ModelCatalog::quantizationForFile(profile.files.repo, quant.file);
+            const QString resolved = ModelCatalog::quantizationForFile(models, profile.files.repo, quant.file);
             QVERIFY2(!resolved.isEmpty(), qPrintable(QStringLiteral("%1: quant %2 (%3) resolves to no name").arg(profile.id, quant.id, quant.file)));
             QCOMPARE(resolved, quant.id.toUpper());
         }
@@ -349,11 +357,11 @@ void TestModelPresetCatalog::everyShippedProfilePinsItsArtifact()
 // substitution.
 void TestModelPresetCatalog::draftModuleReachesThePresets()
 {
-    const QList<ModelPreset> presets = ModelPresetCatalog::expand(ModelProfiles::instance());
+    const QList<ModelPreset> presets = ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance()));
 
     const ModelPreset *gemma = nullptr;
     for (const ModelPreset &p : presets) {
-        if (p.profileId == QStringLiteral("gemma-4-e4b")) {
+        if (p.modelId == QStringLiteral("gemma-4-e4b")) {
             gemma = &p;
             break;
         }
@@ -916,7 +924,7 @@ void TestModelPresetCatalog::mergeByUserPrecedence()
     QVERIFY(ModelPresetCatalog::save(userPath, user, err));
     QVERIFY(err.isEmpty());
 
-    const QList<ModelPreset> merged = ModelPresetCatalog::load(ModelPresetCatalog::expand(ModelProfiles::instance()), userPath, err);
+    const QList<ModelPreset> merged = ModelPresetCatalog::load(ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance())), userPath, err);
     QVERIFY(err.isEmpty());
 
     // The overridden id now carries the user's title/repo.
@@ -978,7 +986,7 @@ void TestModelPresetCatalog::saveThenReset()
     QVERIFY(QFile::exists(userPath));
 
     // The file round-trips: load() reads the two sources and returns `one`.
-    const QList<ModelPreset> loaded = ModelPresetCatalog::load(ModelPresetCatalog::expand(ModelProfiles::instance()), userPath, err);
+    const QList<ModelPreset> loaded = ModelPresetCatalog::load(ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance())), userPath, err);
     QVERIFY(err.isEmpty());
     bool sawSaved = false;
     for (const ModelPreset &pp : loaded)
@@ -991,7 +999,7 @@ void TestModelPresetCatalog::saveThenReset()
     QVERIFY(!QFile::exists(userPath));
     err.clear();
     // After reset the user catalog is gone: load() only yields built-ins.
-    const QList<ModelPreset> afterReset = ModelPresetCatalog::load(ModelPresetCatalog::expand(ModelProfiles::instance()), userPath, err);
+    const QList<ModelPreset> afterReset = ModelPresetCatalog::load(ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance())), userPath, err);
     QVERIFY(err.isEmpty());
     bool hasOne = false;
     for (const ModelPreset &pp : afterReset)

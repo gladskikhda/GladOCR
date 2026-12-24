@@ -2,10 +2,10 @@
 
 #include <QString>
 
-#include "core/ModelProfiles.h"
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/ModelDescriptor.h"
 
-namespace gladocr {
+namespace gladllm {
 
 // What the model is: its weights, its projector, and the architecture the
 // server reserves the KV cache and the working set for. The shape comes from
@@ -109,16 +109,14 @@ ModelMemoryShape shapeFromFile(const QString &modelPath, bool *ok = nullptr, QSt
 
 ModelMemoryEstimate estimateModelMemory(const QString &modelPath, int ctxSize, const QString &cacheTypeK, const QString &cacheTypeV, const QString &mmprojPath = QString(), int ubatchTokens = 0);
 
-// The shape of a profile's model: the architecture the profile ships plus the
+// The shape of a model card: the architecture the card ships plus the
 // numbers measured against llama.cpp (ADR 191). The caller adds the sizes of
 // the files it knows.
-ModelMemoryShape shapeFromProfile(const ModelProfiles::Memory &memory);
+ModelMemoryShape shapeFromCard(const ModelMemoryCard &card);
 
 // The budget the launch profile asks for: the context window, the ubatch and
 // the cache types. A profile that says nothing about the ubatch gets
 // llama.cpp's own default.
-ModelMemoryBudget budgetFromLaunch(const gladllm::LaunchProfile &launch, int visionTokens);
+ModelMemoryBudget budgetFromLaunch(const LaunchProfile &launch, int visionTokens);
 
-qint64 systemPhysicalRamBytes();
-
-}  // namespace gladocr
+}  // namespace gladllm

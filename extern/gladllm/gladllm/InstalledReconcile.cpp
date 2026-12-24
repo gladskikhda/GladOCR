@@ -1,4 +1,4 @@
-#include "runtime/InstalledReconcile.h"
+#include "gladllm/InstalledReconcile.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -8,9 +8,7 @@
 
 #include "gladllm/RuntimePaths.h"
 
-using gladllm::RuntimePaths;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -115,11 +113,11 @@ ReconcileResult reconcileInstalled(const ReconcileInput &input)
     result.models = merged;
     result.indexChanged = merged != input.index;
 
-    for (const QString &selected : {input.selectedModelPath, input.selectedCheckModelPath, input.selectedDecisionModelPath, input.selectedLayoutModelPath}) {
+    for (const QString &selected : input.selectedModelPaths) {
         if (selected.isEmpty())
             continue;
         const bool resolved = std::any_of(merged.cbegin(), merged.cend(), [&](const ModelEntry &entry) { return selectsPath(entry, selected); });
-        if (!resolved)
+        if (!resolved && !result.staleModelSelections.contains(selected))
             result.staleModelSelections.append(selected);
     }
 
@@ -127,4 +125,4 @@ ReconcileResult reconcileInstalled(const ReconcileInput &input)
     return result;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

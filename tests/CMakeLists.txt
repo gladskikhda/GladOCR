@@ -1111,14 +1111,14 @@ gladocr_add_profile_resources(test_model_catalog)
 add_test(NAME test_model_catalog COMMAND test_model_catalog)
 
 # ---- Stage E: model registry -----------------------------------------
-qt_add_executable(test_model_registry test_model_registry.cpp)
+qt_add_executable(test_model_registry_app test_model_registry.cpp)
 
-target_link_libraries(test_model_registry PRIVATE
+target_link_libraries(test_model_registry_app PRIVATE
     Qt6::Test
     gladocr_runtime
 )
-gladocr_add_profile_resources(test_model_registry)
-add_test(NAME test_model_registry COMMAND test_model_registry)
+gladocr_add_profile_resources(test_model_registry_app)
+add_test(NAME test_model_registry_app COMMAND test_model_registry_app)
 
 # ---- Stage E: model installer (removeModel / multi-quant) ----------------
 qt_add_executable(test_model_installer test_model_installer.cpp)

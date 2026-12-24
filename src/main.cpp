@@ -22,10 +22,13 @@
 #include "gladllm/HostInfo.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/InstallTransaction.h"
+#include "gladllm/KnownModels.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/SingleInstanceGuard.h"
+#include "gladllm/TaskRegistry.h"
 #include "runtime/LaunchProfileStore.h"
+#include "runtime/ModelDescriptors.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/RuntimeController.h"
 #include "runtime/RuntimeHost.h"
@@ -178,7 +181,14 @@ int main(int argc, char *argv[])
     gladllm::HardwareInfo hardwareInfo;
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "HardwareInfo", &hardwareInfo);
 
-    gladocr::ModelInstaller modelInstaller(settingsStore, runtimeController, installedState);
+    gladllm::TaskRegistry taskRegistry;
+    gladocr::registerTasks(taskRegistry);
+
+    gladllm::KnownModels knownModels;
+    knownModels.set(gladocr::modelDescriptorsFromProfiles(modelProfiles));
+
+    gladocr::ModelInstaller modelInstaller(runtimeSettings, runtimeController, installedState, taskRegistry, knownModels);
+    modelInstaller.setSecretProvider(gladocr::secretProvider());
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "ModelInstaller", &modelInstaller);
 
     gladllm::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());

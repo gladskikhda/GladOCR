@@ -3,19 +3,30 @@
 #include <QtTest>
 
 #include "config/SettingsStore.h"
+#include "core/ModelProfiles.h"
 #include "gladllm/InstalledState.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelInstallTransaction.h"
+#include "gladllm/ModelPreset.h"
 #include "gladllm/RuntimePaths.h"
 #include "gladllm/StagedInstall.h"
+#include "gladllm/TaskRegistry.h"
 #include "runtime/LaunchProfileStore.h"
-#include "runtime/ModelCatalog.h"
-#include "runtime/ModelInstallTransaction.h"
-#include "runtime/ModelPreset.h"
+#include "runtime/ModelDescriptors.h"
+#include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
+using gladllm::HfFile;
 using gladllm::InstalledState;
+using gladllm::KnownModels;
+using gladllm::ModelCatalog;
+using gladllm::ModelInstallTransaction;
+using gladllm::ModelRegistry;
 using gladllm::RuntimePaths;
+using gladllm::TaskRegistry;
 
 namespace {
 
@@ -234,7 +245,11 @@ private slots:
         const RuntimePaths paths(settings.runtimeRootDir(), settings.runtimeModelsDir());
         paths.ensureDirectories();
 
-        ModelInstallTransaction tx(settings, installed);
+        TaskRegistry tasks;
+        registerTasks(tasks);
+        KnownModels models;
+        models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+        ModelInstallTransaction tx(runtimeSettings, installed, models, tasks);
         tx.cancel();
 
         // Nothing appeared in <modelsDir>, and the lock is free again.
@@ -259,7 +274,11 @@ private slots:
 
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
-        ModelInstallTransaction tx(settings, installed);
+        TaskRegistry tasks;
+        registerTasks(tasks);
+        KnownModels models;
+        models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+        ModelInstallTransaction tx(runtimeSettings, installed, models, tasks);
         QCOMPARE(tx.state(), ModelInstallTransaction::State::Idle);
         QVERIFY(!tx.busy());
 

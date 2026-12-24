@@ -6,10 +6,10 @@
 #include <QJsonObject>
 #include <QSaveFile>
 
-#include "runtime/ModelCatalog.h"
-#include "runtime/ModelPresetCatalog.h"
+#include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelPresetCatalog.h"
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -81,38 +81,38 @@ QJsonArray ModelPresetCatalog::toArray(const QList<ModelPreset> &presets)
     return arr;
 }
 
-QString ModelPresetCatalog::entryId(const QString &profileId, const QString &quantId)
+QString ModelPresetCatalog::entryId(const QString &modelId, const QString &quantId)
 {
-    return quantId.isEmpty() ? profileId : profileId + QLatin1Char('-') + quantId;
+    return quantId.isEmpty() ? modelId : modelId + QLatin1Char('-') + quantId;
 }
 
-QList<ModelPreset> ModelPresetCatalog::expand(const QList<ModelProfiles::Profile> &profiles)
+QList<ModelPreset> ModelPresetCatalog::expand(const QList<ModelDescriptor> &models)
 {
     QList<ModelPreset> out;
-    for (const ModelProfiles::Profile &profile : profiles) {
-        for (const ModelProfiles::Quant &quant : profile.files.quants) {
+    for (const ModelDescriptor &model : models) {
+        for (const ModelQuantization &quant : model.files.quants) {
             ModelPreset preset;
-            preset.id = entryId(profile.id, quant.id);
-            preset.profileId = profile.id;
-            preset.title = QStringLiteral("%1 (%2)").arg(profile.title, quant.id);
-            preset.repo = profile.files.repo;
-            preset.revision = profile.files.revision;
+            preset.id = entryId(model.id, quant.id);
+            preset.modelId = model.id;
+            preset.title = QStringLiteral("%1 (%2)").arg(model.title, quant.id);
+            preset.repo = model.files.repo;
+            preset.revision = model.files.revision;
             preset.model = quant.file;
-            preset.mmproj = profile.files.mmproj.file;
-            if (!profile.files.mtp.file.isEmpty()) {
-                preset.mtp = profile.files.mtp.file;
-                preset.mtpRepo = profile.files.mtp.repo.isEmpty() ? profile.files.repo : profile.files.mtp.repo;
-                preset.mtpRevision = profile.files.mtp.revision;
+            preset.mmproj = model.files.projector.file;
+            if (!model.files.draft.file.isEmpty()) {
+                preset.mtp = model.files.draft.file;
+                preset.mtpRepo = model.files.draft.repo.isEmpty() ? model.files.repo : model.files.draft.repo;
+                preset.mtpRevision = model.files.draft.revision;
             }
-            preset.minBuild = profile.minBuild;
-            preset.license = profile.license;
+            preset.minBuild = model.minBuild;
+            preset.license = model.license;
             preset.ctxSize = 8192;
             if (!quant.sha256.isEmpty())
                 preset.sha256.insert(ModelCatalog::leafName(quant.file).toLower(), quant.sha256);
-            if (!profile.files.mmproj.sha256.isEmpty())
-                preset.sha256.insert(ModelCatalog::leafName(profile.files.mmproj.file).toLower(), profile.files.mmproj.sha256);
-            if (!profile.files.mtp.sha256.isEmpty())
-                preset.sha256.insert(ModelCatalog::leafName(profile.files.mtp.file).toLower(), profile.files.mtp.sha256);
+            if (!model.files.projector.sha256.isEmpty())
+                preset.sha256.insert(ModelCatalog::leafName(model.files.projector.file).toLower(), model.files.projector.sha256);
+            if (!model.files.draft.sha256.isEmpty())
+                preset.sha256.insert(ModelCatalog::leafName(model.files.draft.file).toLower(), model.files.draft.sha256);
             out.append(preset);
         }
     }
@@ -177,4 +177,4 @@ bool ModelPresetCatalog::resetUserCatalog(const QString &userCatalogPath, QStrin
     return true;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

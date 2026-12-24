@@ -3,7 +3,7 @@
 #include <QAbstractListModel>
 #include <QList>
 
-#include "runtime/ModelRegistry.h"
+#include "gladllm/ModelRegistry.h"
 
 namespace gladocr {
 
@@ -36,14 +36,14 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    void setSource(QList<ModelEntry> entries);
+    void setSource(QList<gladllm::ModelEntry> entries);
     // Usage counts and removal guards changed (settings or runtime state);
     // the entry list itself is unchanged.
     void refresh();
 
 private:
     ModelInstaller &m_installer;
-    QList<ModelEntry> m_entries;
+    QList<gladllm::ModelEntry> m_entries;
 };
 
 }  // namespace gladocr

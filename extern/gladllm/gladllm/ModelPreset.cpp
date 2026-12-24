@@ -1,21 +1,13 @@
-#include "runtime/ModelPreset.h"
+#include "gladllm/ModelPreset.h"
 
-#include "core/ModelProfiles.h"
-
-namespace gladocr {
-
-QString ModelPreset::parserFor(const QString &role) const
-{
-    const ModelProfiles::Role *modelRole = ModelProfiles::roleFor(profileId, role);
-    return modelRole ? modelRole->parser : QString();
-}
+namespace gladllm {
 
 ModelPreset ModelPreset::fromJson(const QJsonObject &o)
 {
     ModelPreset p;
     p.id = o.value(QStringLiteral("id")).toString();
     p.title = o.value(QStringLiteral("title")).toString();
-    p.profileId = o.value(QStringLiteral("profileId")).toString();
+    p.modelId = o.value(QStringLiteral("profileId")).toString();
     p.repo = o.value(QStringLiteral("repo")).toString();
     p.revision = o.value(QStringLiteral("revision")).toString();
     p.model = o.value(QStringLiteral("model")).toString();
@@ -39,8 +31,8 @@ QJsonObject ModelPreset::toJson() const
     o.insert(QStringLiteral("id"), id);
     if (!title.isEmpty())
         o.insert(QStringLiteral("title"), title);
-    if (!profileId.isEmpty())
-        o.insert(QStringLiteral("profileId"), profileId);
+    if (!modelId.isEmpty())
+        o.insert(QStringLiteral("profileId"), modelId);
     if (!repo.isEmpty())
         o.insert(QStringLiteral("repo"), repo);
     if (!revision.isEmpty())
@@ -69,4 +61,4 @@ QJsonObject ModelPreset::toJson() const
     return o;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -8,22 +9,20 @@
 #include <memory>
 
 #include "gladllm/InstallLockGuard.h"
+#include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelPreset.h"
+#include "gladllm/ModelRegistry.h"
+#include "gladllm/SecretProvider.h"
 #include "gladllm/StagedInstall.h"
-#include "runtime/ModelCatalog.h"
-#include "runtime/ModelPreset.h"
-#include "runtime/ModelRegistry.h"
-
-class QJsonObject;
 
 namespace gladllm {
+
 class DownloadGroup;
 class DownloadManager;
 class InstalledState;
-}  // namespace gladllm
-
-namespace gladocr {
-
-class SettingsStore;
+class KnownModels;
+class RuntimeSettings;
+class TaskRegistry;
 
 class ModelInstallTransaction : public QObject
 {
@@ -33,9 +32,10 @@ public:
     enum State : int { Idle = 0, Fetching = 1, ReadyToDownload = 2, Downloading = 3, Error = 4 };
     Q_ENUM(State)
 
-    explicit ModelInstallTransaction(SettingsStore &settings, gladllm::InstalledState &state, QObject *parent = nullptr);
+    explicit ModelInstallTransaction(RuntimeSettings &settings, InstalledState &state, const KnownModels &models, const TaskRegistry &tasks, QObject *parent = nullptr);
     ~ModelInstallTransaction() override;
 
+    void setSecretProvider(const SecretProvider &provider);
     void shutdown();
 
     State state() const { return m_state; }
@@ -60,7 +60,7 @@ signals:
     void busyChanged(bool busy);
     void progressChanged(double progress);
     void statusMessageChanged(const QString &message);
-    void installedListReplaced(const QList<gladocr::ModelEntry> &installed);
+    void installedListReplaced(const QList<gladllm::ModelEntry> &installed);
 
 private:
     struct InstallPlan {
@@ -68,7 +68,7 @@ private:
         QString revision;
         QString title;
         QString license;
-        QString parser;
+        QJsonObject appFields;
         int ctxSize = 0;
         QString presetId;
         QString dir;                         // <modelsDir>/<org>__<repo>
@@ -95,13 +95,17 @@ private:
     QString expectedShaFor(const QString &repoPath) const;
     bool preservePendingFiles(QString *error);
     void maybeFinishDownloads();
+    QString hubToken() const;
     void completeInstall();
     void releaseInstallLock();
 
-    SettingsStore &m_settings;
-    gladllm::InstalledState &m_installState;
-    gladllm::DownloadManager *m_downloads = nullptr;
-    gladllm::DownloadGroup *m_group = nullptr;
+    RuntimeSettings &m_settings;
+    InstalledState &m_installState;
+    const KnownModels &m_models;
+    const TaskRegistry &m_tasks;
+    SecretProvider m_secretProvider;
+    DownloadManager *m_downloads = nullptr;
+    DownloadGroup *m_group = nullptr;
 
     State m_state = Idle;
     bool m_busy = false;
@@ -110,11 +114,11 @@ private:
 
     InstallPlan m_pending;
     QString m_installDir;
-    std::unique_ptr<gladllm::StagedInstall> m_staging;
-    std::unique_ptr<gladllm::InstallLockGuard> m_lock;
-    QString m_pendingRole = QStringLiteral("blockRecognition");  // install auto-activates this task
+    std::unique_ptr<StagedInstall> m_staging;
+    std::unique_ptr<InstallLockGuard> m_lock;
+    QString m_pendingRole;  // install auto-activates this task
     int m_prepareGeneration = 0;
     QList<ModelEntry> m_installed;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

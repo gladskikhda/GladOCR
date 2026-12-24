@@ -8,7 +8,9 @@
 
 class QNetworkAccessManager;
 
-namespace gladocr {
+namespace gladllm {
+
+class KnownModels;
 
 struct HfFile {
     QString path;  // repo-relative path, may contain '/'
@@ -46,7 +48,7 @@ public:
     // The quantization of a file in a repo: the token in its name, else the id
     // the model profile declares for that file (some repos name their file
     // without a quant token at all).
-    static QString quantizationForFile(const QString &repo, const QString &fileName);
+    static QString quantizationForFile(const KnownModels &models, const QString &repo, const QString &fileName);
 
     static QString encodePath(const QString &path);
 
@@ -63,4 +65,4 @@ public:
                                    const QUrl &baseUrl = QUrl());
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

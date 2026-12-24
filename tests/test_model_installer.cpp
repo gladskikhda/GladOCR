@@ -7,22 +7,52 @@
 #include <memory>
 
 #include "config/SettingsStore.h"
+#include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
 #include "gladllm/InstalledState.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelRegistry.h"
+#include "gladllm/TaskRegistry.h"
 #include "runtime/InstalledFilesModel.h"
 #include "runtime/LaunchProfileStore.h"
+#include "runtime/ModelDescriptors.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelQuantModel.h"
-#include "runtime/ModelRegistry.h"
 #include "runtime/RuntimeController.h"
+#include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
 using gladllm::formatBytes;
 using gladllm::InstalledState;
+using gladllm::KnownModels;
+using gladllm::ModelEntry;
+using gladllm::ModelOrigin;
+using gladllm::ModelRegistry;
+using gladllm::TaskRegistry;
 
 namespace {
+
+const TaskRegistry &testTasks()
+{
+    static const TaskRegistry tasks = []() {
+        TaskRegistry t;
+        registerTasks(t);
+        return t;
+    }();
+    return tasks;
+}
+
+const KnownModels &testModels()
+{
+    static const KnownModels models = []() {
+        KnownModels m;
+        m.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+        return m;
+    }();
+    return models;
+}
 
 QString writeGguf(const QString &dir, const QString &name)
 {
@@ -119,11 +149,11 @@ private:
         q8.quantization = QStringLiteral("Q8_0");
 
         QString err;
-        if (!ModelRegistry::save(modelsDir, {q4, q8}, err))
+        if (!ModelRegistry::save(testTasks(), modelsDir, {q4, q8}, err))
             return nullptr;
 
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         return s;
     }
 
@@ -209,7 +239,7 @@ private slots:
         QVERIFY(!model.isEmpty());
 
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         // The registry names the quantization from the model profile.
         const QList<ModelEntry> &entries = s->installer->installedEntries();
@@ -248,7 +278,7 @@ private slots:
 
         QString err;
         bool rebuilt = false;
-        const QList<ModelEntry> entries = ModelRegistry::load(s->settings.runtimeModelsDir(), rebuilt, err);
+        const QList<ModelEntry> entries = ModelRegistry::load(testTasks(), s->settings.runtimeModelsDir(), rebuilt, err);
         QCOMPARE(entries.size(), 1);
         QCOMPARE(entries.at(0).quantization, QStringLiteral("Q8_0"));
         QCOMPARE(entries.at(0).modelPath, q8Path);
@@ -306,7 +336,7 @@ private slots:
         q8.quantization = QStringLiteral("Q8_0");
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {q4, q8}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {q4, q8}, err), qPrintable(err));
 
         // An empty built-in catalog (test binaries embed no resources).
         const QString presetsPath = QDir(root.path()).filePath(QStringLiteral("launch-presets.json"));
@@ -319,7 +349,7 @@ private slots:
         RuntimeController runtime(settings, launchProfiles);
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
-        ModelInstaller installer(settings, runtime, installed);
+        ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         const int idx = registryIndexOfQuant(installer, q4.quantization);
         QVERIFY(idx >= 0);
         QVERIFY(installer.removeModel(idx).isEmpty());
@@ -372,7 +402,7 @@ private slots:
         forgedPart.parts = {victimFile};
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {forgedDir, forgedMmproj, forgedPart}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {forgedDir, forgedMmproj, forgedPart}, err), qPrintable(err));
 
         // An empty built-in catalog (test binaries embed no resources).
         const QString presetsPath = QDir(root.path()).filePath(QStringLiteral("launch-presets.json"));
@@ -385,7 +415,7 @@ private slots:
         RuntimeController runtime(settings, launchProfiles);
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
-        ModelInstaller installer(settings, runtime, installed);
+        ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
 
         QCOMPARE(installer.installedCount(), 3);
         QVERIFY2(!installer.removeModel(0).isEmpty(), "removal of the entry with a forged dir was not refused");
@@ -425,10 +455,10 @@ private slots:
         q8.byteSize = 1024;
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {q8}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {q8}, err), qPrintable(err));
 
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         ModelInstaller &mi = *s->installer;
 
         auto *models = checkModels(mi);
@@ -474,7 +504,7 @@ private slots:
         // stays out (ADR 336).
         s->settings.setRuntimeModeForRole(QStringLiteral("fix"), QStringLiteral("managed"));
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         auto *check = checkModels(*s->installer);
         auto *decision = qobject_cast<ModelQuantModel *>(s->installer->decisionQuantModels());
@@ -533,7 +563,7 @@ private slots:
         // test starts from.
         s->settings.setRuntimeModeForRole(QStringLiteral("fix"), QStringLiteral("managed"));
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         ModelInstaller &mi = *s->installer;
 
         auto *fix = quantModel(qobject_cast<QAbstractItemModel *>(mi.fixQuantModels()));
@@ -586,13 +616,13 @@ private slots:
         odd.modelPath = oddPath;
         odd.origin = ModelOrigin::Managed;
         odd.quantization = QStringLiteral("Q4_0");
-        odd.roles = {QStringLiteral("blockRecognition")};
+        odd.tasks = {QStringLiteral("blockRecognition")};
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {odd}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {odd}, err), qPrintable(err));
 
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         auto *models = checkModels(*s->installer);
         const int row = rowOfKey(models, QStringLiteral("glm-ocr"));
@@ -614,8 +644,8 @@ private slots:
         external.modelPath = externalPath;
         external.dir = elsewhere;
         external.origin = ModelOrigin::External;
-        external.roles = {QStringLiteral("blockRecognition")};
-        QVERIFY2(ModelRegistry::save(modelsDir, {odd, external}, err), qPrintable(err));
+        external.tasks = {QStringLiteral("blockRecognition")};
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {odd, external}, err), qPrintable(err));
 
         s->installer->refreshInstalled();
         const int externalRow = rowOfKey(models, QStringLiteral("outside_model"));
@@ -640,7 +670,7 @@ private slots:
         QVERIFY(QDir().mkpath(sub));
 
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         ModelInstaller &mi = *s->installer;
         auto *models = checkModels(mi);
         const int row = rowOfKey(models, QStringLiteral("glm-ocr"));
@@ -661,10 +691,10 @@ private slots:
         entry.modelPath = writeGguf(sub, QStringLiteral("GLM-OCR-f16.gguf"));
         entry.origin = ModelOrigin::Managed;
         entry.quantization = QStringLiteral("F16");
-        entry.roles = {QStringLiteral("blockRecognition")};
+        entry.tasks = {QStringLiteral("blockRecognition")};
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {entry}, err), qPrintable(err));
         mi.refreshInstalled();
 
         // With a quantization on disk and nothing chosen, that one is shown.
@@ -711,9 +741,9 @@ private slots:
         QVERIFY(!entry.modelPath.isEmpty() && !entry.mmprojPath.isEmpty());
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {entry}, err), qPrintable(err));
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         ModelInstaller &mi = *s->installer;
 
         s->settings.setSelectedQuant(QStringLiteral("glm-ocr"), QStringLiteral("F16"));
@@ -733,7 +763,7 @@ private slots:
         auto s = std::make_unique<Setup>();
         pointAtTempDir(s->settings, s->root.path());
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         const QVariantList choices = s->installer->defaultTaskChoices(16LL << 40);
         // The four tasks, each with its role-default model.
@@ -758,7 +788,7 @@ private slots:
         auto s = std::make_unique<Setup>();
         pointAtTempDir(s->settings, s->root.path());
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         const QVariantList choices = s->installer->defaultTaskChoices(2LL << 30);
         QCOMPARE(choiceFor(choices, QStringLiteral("blockRecognition")).value(QStringLiteral("quantId")).toString(), QStringLiteral("Q8_0"));
@@ -791,9 +821,9 @@ private slots:
         QVERIFY(!entry.modelPath.isEmpty() && !entry.mmprojPath.isEmpty());
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {entry}, err), qPrintable(err));
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         const QVariantList choices = s->installer->defaultTaskChoices(16LL << 40);
         QCOMPARE(choiceFor(choices, QStringLiteral("blockRecognition")).value(QStringLiteral("quantId")).toString(), QStringLiteral("Q4_K_M"));
@@ -826,7 +856,7 @@ private slots:
         q8.mmprojPath = mmproj;
         q8.origin = ModelOrigin::Managed;
         q8.quantization = QStringLiteral("Q8_0");
-        q8.roles = {QStringLiteral("blockRecognition")};
+        q8.tasks = {QStringLiteral("blockRecognition")};
 
         ModelEntry f16 = q8;
         f16.id = QStringLiteral("ggml-org__GLM-OCR-GGUF_F16");
@@ -834,10 +864,10 @@ private slots:
         f16.quantization = QStringLiteral("F16");
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {q8, f16}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {q8, f16}, err), qPrintable(err));
 
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         ModelInstaller &mi = *s->installer;
         auto *models = checkModels(mi);
         const int row = rowOfKey(models, QStringLiteral("glm-ocr"));
@@ -895,7 +925,7 @@ private slots:
         text.modelPath = textPath;
         text.mmprojPath.clear();
         text.quantization = QStringLiteral("chat");
-        text.parser = QStringLiteral("det_tokens");
+        text.appFields = QJsonObject{{QStringLiteral("parser"), QStringLiteral("det_tokens")}};
 
         // A vision-capable model used as the verifier (legacy, no roles).
         ModelEntry verifier = ocr;
@@ -904,11 +934,11 @@ private slots:
         verifier.quantization = QStringLiteral("verify");
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {ocr, text, verifier}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {ocr, text, verifier}, err), qPrintable(err));
         settings.setCheckLaunchModelPath(verifierPath);
 
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
         ModelInstaller &mi = *s->installer;
 
         // Check list: the parser-carrying text model and the verifier (active
@@ -965,7 +995,7 @@ private slots:
         entry.quantization = QStringLiteral("Q4_K_M");
         entry.byteSize = 4096;
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {entry}, err), qPrintable(err));
 
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
@@ -973,7 +1003,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
-        ModelInstaller installer(settings, runtime, installed);
+        ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
 
         auto *models = qobject_cast<ModelQuantModel *>(installer.allModels());
         QVERIFY(models);
@@ -1041,11 +1071,11 @@ private slots:
         QList<ModelEntry> tagged;
         for (const ModelEntry &e : installed) {
             ModelEntry copy = e;
-            copy.roles = {QStringLiteral("blockRecognition")};
+            copy.tasks = {QStringLiteral("blockRecognition")};
             tagged.append(copy);
         }
         QString tagErr;
-        QVERIFY2(ModelRegistry::save(s->settings.runtimeModelsDir(), tagged, tagErr), qPrintable(tagErr));
+        QVERIFY2(ModelRegistry::save(testTasks(), s->settings.runtimeModelsDir(), tagged, tagErr), qPrintable(tagErr));
         s->installer->refreshInstalled();
 
         auto *models = checkModels(*s->installer);
@@ -1095,7 +1125,7 @@ private slots:
         entry.mmprojPath = mmproj;
         entry.origin = ModelOrigin::Managed;
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {entry}, err), qPrintable(err));
 
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
@@ -1108,7 +1138,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
-        ModelInstaller installer(settings, runtime, installed);
+        ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         QVERIFY2(!installer.statusMessage().contains(QStringLiteral("no longer")), qPrintable(installer.statusMessage()));
 
         QVERIFY(QDir(sub).removeRecursively());
@@ -1150,7 +1180,7 @@ private slots:
 
         QVERIFY(!qwen.modelPath.isEmpty() && !glm.modelPath.isEmpty());
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {qwen, glm}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {qwen, glm}, err), qPrintable(err));
 
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
@@ -1160,7 +1190,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles);
-        ModelInstaller installer(settings, runtime, installed);
+        ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
 
         QVERIFY(installer.setActiveModel(0, QStringLiteral("fix")).isEmpty());
         QCOMPARE(settings.fixRequestProfileId(), QStringLiteral("qwen3.5-4b"));
@@ -1201,7 +1231,7 @@ private slots:
         QVERIFY(!entry.modelPath.isEmpty());
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {entry}, err), qPrintable(err));
 
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
@@ -1216,7 +1246,7 @@ private slots:
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles, &installed);
 
-        ModelInstaller installer(settings, runtime, installed);
+        ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         QCOMPARE(settings.modelRecipeId(), QStringLiteral("glm-ocr"));
     }
 
@@ -1243,7 +1273,7 @@ private slots:
         QVERIFY(!entry.modelPath.isEmpty());
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {entry}, err), qPrintable(err));
 
         SettingsStore settings;
         pointAtTempDir(settings, root.path());
@@ -1255,7 +1285,7 @@ private slots:
         RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
         RuntimeController runtime(settings, launchProfiles, &installed);
-        ModelInstaller installer(settings, runtime, installed);
+        ModelInstaller installer(runtimeSettings, runtime, installed, testTasks(), testModels());
         // The launch-path repair answers the block recognition task: the
         // recipe id follows the file.
         QCOMPARE(settings.modelRecipeId(), QStringLiteral("glm-ocr"));
@@ -1284,7 +1314,7 @@ private slots:
         pointAtTempDir(s->settings, s->root.path());
         s->settings.setCheckLaunchModelPath(QString());
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         QVariantList choices;
         choices.append(
@@ -1341,9 +1371,9 @@ private slots:
         q8.byteSize = 2048;
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {q4, q8}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {q4, q8}, err), qPrintable(err));
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         // The projector-bearing entry lives in the management list only.
         auto *all = qobject_cast<ModelQuantModel *>(s->installer->allModels());
@@ -1416,7 +1446,7 @@ private slots:
         QVERIFY(s != nullptr);
         pointAtTempDir(s->settings, s->root.path());
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         QVariantList choices;
         QVariantMap choice;
@@ -1468,9 +1498,9 @@ private slots:
         QVERIFY(!chat.modelPath.isEmpty() && !stray.modelPath.isEmpty());
 
         QString err;
-        QVERIFY2(ModelRegistry::save(modelsDir, {chat, stray}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), modelsDir, {chat, stray}, err), qPrintable(err));
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         auto *all = qobject_cast<ModelQuantModel *>(s->installer->allModels());
         QVERIFY(all);
@@ -1510,7 +1540,7 @@ private slots:
         auto s = std::make_unique<Setup>();
         pointAtTempDir(s->settings, s->root.path());
         makeRuntime(*s);
-        s->installer.reset(new ModelInstaller(s->settings, *s->runtime, *s->installed));
+        s->installer.reset(new ModelInstaller(*s->runtimeSettings, *s->runtime, *s->installed, testTasks(), testModels()));
 
         auto *check = checkModels(*s->installer);
         const int row = rowOfKey(check, QStringLiteral("mineru"));
@@ -1548,11 +1578,11 @@ private slots:
         entry.origin = ModelOrigin::Managed;
         entry.quantization = QStringLiteral("Q8_0");
         entry.byteSize = 12345678;
-        entry.roles = {QStringLiteral("blockRecognition")};
+        entry.tasks = {QStringLiteral("blockRecognition")};
         QVERIFY(!entry.modelPath.isEmpty());
 
         QString err;
-        QVERIFY2(ModelRegistry::save(s->settings.runtimeModelsDir(), {entry}, err), qPrintable(err));
+        QVERIFY2(ModelRegistry::save(testTasks(), s->settings.runtimeModelsDir(), {entry}, err), qPrintable(err));
         s->installer->refreshInstalled();
 
         // Reconcile re-measures the size on disk; that measured size is what

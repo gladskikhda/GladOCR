@@ -68,6 +68,8 @@ qt_add_library(gladllm STATIC
     gladllm/InstallTransaction.cpp
     gladllm/InstalledBuildsModel.h
     gladllm/InstalledBuildsModel.cpp
+    gladllm/InstalledReconcile.h
+    gladllm/InstalledReconcile.cpp
     gladllm/InstalledState.h
     gladllm/InstalledState.cpp
     gladllm/KnownModels.h
@@ -76,7 +78,19 @@ qt_add_library(gladllm STATIC
     gladllm/LaunchProfile.cpp
     gladllm/LlamaClient.h
     gladllm/LlamaClient.cpp
+    gladllm/ModelCatalog.h
+    gladllm/ModelCatalog.cpp
     gladllm/ModelDescriptor.h
+    gladllm/ModelInstallTransaction.h
+    gladllm/ModelInstallTransaction.cpp
+    gladllm/ModelMemoryEstimator.h
+    gladllm/ModelMemoryEstimator.cpp
+    gladllm/ModelPreset.h
+    gladllm/ModelPreset.cpp
+    gladllm/ModelPresetCatalog.h
+    gladllm/ModelPresetCatalog.cpp
+    gladllm/ModelRegistry.h
+    gladllm/ModelRegistry.cpp
     gladllm/ProcessGuard.h
     gladllm/ReleaseAsset.h
     gladllm/ReleaseCatalog.h
@@ -99,6 +113,8 @@ qt_add_library(gladllm STATIC
     gladllm/SingleInstanceGuard.cpp
     gladllm/StagedInstall.h
     gladllm/StagedInstall.cpp
+    gladllm/TaskRegistry.h
+    gladllm/TaskRegistry.cpp
     gladllm/ZipWriter.h
     gladllm/ZipWriter.cpp
 )

@@ -4,11 +4,15 @@
 
 #include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
-#include "runtime/ModelCatalog.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelCatalog.h"
 #include "runtime/ModelInstaller.h"
 #include "runtime/ModelQuantModel.h"
 
 using gladllm::formatBytes;
+using gladllm::KnownModels;
+using gladllm::ModelCatalog;
+using gladllm::ModelEntry;
 
 namespace gladocr {
 
@@ -27,11 +31,11 @@ QString entryTitle(const ModelEntry &entry)
     return ModelQuantModel::displayTitle(entry);
 }
 
-QString entryQuant(const ModelEntry &entry)
+QString entryQuant(const KnownModels &models, const ModelEntry &entry)
 {
     QString quant = entry.quantization.trimmed();
     if (quant.isEmpty())
-        quant = ModelCatalog::quantizationForFile(entry.repo, ModelCatalog::leafName(entry.modelPath)).trimmed();
+        quant = ModelCatalog::quantizationForFile(models, entry.repo, ModelCatalog::leafName(entry.modelPath)).trimmed();
     return quant.isEmpty() ? QStringLiteral("—") : quant.toUpper();
 }
 
@@ -70,7 +74,7 @@ QVariant InstalledFilesModel::data(const QModelIndex &index, int role) const
     case TitleRole:
         return entryTitle(entry);
     case QuantRole:
-        return entryQuant(entry);
+        return entryQuant(m_installer.models(), entry);
     case SizeBytesRole:
         return QVariant::fromValue(entry.byteSize);
     case SizeLabelRole:

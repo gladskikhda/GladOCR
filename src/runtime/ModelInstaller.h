@@ -8,20 +8,25 @@
 #include <QVariantMap>
 
 #include "gladllm/InstalledState.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelPreset.h"
+#include "gladllm/ModelRegistry.h"
 #include "gladllm/RuntimePaths.h"
-#include "runtime/ModelCatalog.h"
-#include "runtime/ModelPreset.h"
+#include "gladllm/RuntimeSettings.h"
+#include "gladllm/SecretProvider.h"
+#include "gladllm/TaskRegistry.h"
 #include "runtime/ModelQuantModel.h"
-#include "runtime/ModelRegistry.h"
+
+namespace gladllm {
+class ModelInstallTransaction;
+struct ReconcileResult;
+}  // namespace gladllm
 
 namespace gladocr {
 
-struct ReconcileResult;
-
 class InstalledFilesModel;
-class ModelInstallTransaction;
 class RuntimeController;
-class SettingsStore;
 
 class ModelInstaller : public QObject
 {
@@ -61,9 +66,15 @@ public:
     };
     Q_ENUM(State)
 
-    explicit ModelInstaller(SettingsStore &settings, RuntimeController &runtime, gladllm::InstalledState &state, QObject *parent = nullptr);
+    explicit ModelInstaller(gladllm::RuntimeSettings &settings,
+                            RuntimeController &runtime,
+                            gladllm::InstalledState &state,
+                            const gladllm::TaskRegistry &tasks,
+                            const gladllm::KnownModels &models,
+                            QObject *parent = nullptr);
     ~ModelInstaller() override;
 
+    void setSecretProvider(const gladllm::SecretProvider &provider);
     void shutdown();
 
     void retranslate();
@@ -81,8 +92,9 @@ public:
     QObject *installedFiles() const;
 
     // task is a task id: "blockRecognition", "decision", "layout" or "fix".
-    const QList<ModelPreset> &presetsForRole(const QString &task) const;
-    const QList<ModelEntry> &installedEntries() const { return m_installed; }
+    const QList<gladllm::ModelPreset> &presetsForRole(const QString &task) const;
+    const QList<gladllm::ModelEntry> &installedEntries() const { return m_installed; }
+    const gladllm::KnownModels &models() const { return m_models; }
     RuntimeController &runtime() { return m_runtime; }
 
     // A task that runs externally has its model on the other server: the
@@ -119,8 +131,8 @@ public:
     // (ADR 318). An empty map means there is no draft — the saved modes
     // count then.
     Q_INVOKABLE void setDraftRuntimeModes(const QVariantMap &modes);
-    int activeTaskCount(const ModelEntry &entry) const;
-    QString removalBlockerFor(const ModelEntry &entry) const;
+    int activeTaskCount(const gladllm::ModelEntry &entry) const;
+    QString removalBlockerFor(const gladllm::ModelEntry &entry) const;
 
     Q_INVOKABLE void installPrepared();
 
@@ -164,31 +176,33 @@ private:
 
     void reloadPresetsInternal();
 
-    void reportStaleSelections(const ReconcileResult &report);
+    void reportStaleSelections(const gladllm::ReconcileResult &report);
 
     void syncProfileToActiveModel();
 
     ModelQuantModel *quantModel(const QString &task) const;
-    bool isActiveForAnyTask(const ModelEntry &entry) const;
+    bool isActiveForAnyTask(const gladllm::ModelEntry &entry) const;
     int installedIndexFor(const QString &key, const QString &quantId, const QString &role) const;
     void publishInstalled();
 
-    SettingsStore &m_settings;
+    gladllm::RuntimeSettings &m_settings;
     gladllm::InstalledState &m_installState;
+    const gladllm::TaskRegistry &m_tasks;
+    const gladllm::KnownModels &m_models;
     RuntimeController &m_runtime;
-    ModelInstallTransaction *m_transaction = nullptr;
+    gladllm::ModelInstallTransaction *m_transaction = nullptr;
 
     State m_state = State::Idle;
     bool m_busy = false;
     double m_progress = 0.0;
     QString m_statusMessage;
 
-    QList<ModelPreset> m_presetsAll;
-    QList<ModelPreset> m_presetsValidate;
-    QList<ModelPreset> m_presetsDecision;
-    QList<ModelPreset> m_presetsLayout;
-    QList<ModelPreset> m_presetsFix;
-    QList<ModelEntry> m_installed;
+    QList<gladllm::ModelPreset> m_presetsAll;
+    QList<gladllm::ModelPreset> m_presetsValidate;
+    QList<gladllm::ModelPreset> m_presetsDecision;
+    QList<gladllm::ModelPreset> m_presetsLayout;
+    QList<gladllm::ModelPreset> m_presetsFix;
+    QList<gladllm::ModelEntry> m_installed;
     InstalledFilesModel *m_installedFiles = nullptr;
     // The runtime modes of the tasks in the window's draft (task id → mode).
     QVariantMap m_draftRuntimeModes;

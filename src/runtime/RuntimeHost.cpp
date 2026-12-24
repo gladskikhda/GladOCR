@@ -1,9 +1,12 @@
 #include "runtime/RuntimeHost.h"
 
+#include <QCoreApplication>
 #include <QStringList>
 
 #include "config/SecretStore.h"
 #include "config/SettingsStore.h"
+#include "core/ConnectionRole.h"
+#include "gladllm/TaskRegistry.h"
 
 namespace gladocr {
 
@@ -56,6 +59,27 @@ gladllm::SecretProvider secretProvider()
         result.status = toSecretStatus(SecretStore::lastStatus());
         return result;
     };
+}
+
+void registerTasks(gladllm::TaskRegistry &tasks)
+{
+    for (const ConnectionRole role : connectionRoles) {
+        switch (role) {
+        case ConnectionRole::Layout:
+            tasks.registerTask(connectionRoleName(role), QCoreApplication::translate("RoleProfiles", "Markup"));
+            break;
+        case ConnectionRole::BlockRecognition:
+            tasks.registerTask(connectionRoleName(role), QCoreApplication::translate("RoleProfiles", "Block recognition"), {QStringLiteral("check")});
+            break;
+        case ConnectionRole::Decision:
+            tasks.registerTask(connectionRoleName(role), QCoreApplication::translate("RoleProfiles", "Verification"));
+            break;
+        case ConnectionRole::Fix:
+            tasks.registerTask(connectionRoleName(role), QCoreApplication::translate("RoleProfiles", "Block fix"));
+            break;
+        }
+    }
+    tasks.setDefaultTask(connectionRoleName(ConnectionRole::BlockRecognition));
 }
 
 }  // namespace gladocr

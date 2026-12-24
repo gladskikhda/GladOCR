@@ -6,17 +6,31 @@
 
 #include <algorithm>
 
-#include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
+#include "gladllm/KnownModels.h"
 #include "gladllm/LaunchProfile.h"
+#include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelMemoryEstimator.h"
+#include "gladllm/RuntimeSettings.h"
 #include "runtime/LaunchProfileStore.h"
-#include "runtime/ModelCatalog.h"
 #include "runtime/ModelInstaller.h"
-#include "runtime/ModelMemoryEstimator.h"
 #include "runtime/RuntimeController.h"
 
+using gladllm::budgetFromLaunch;
+using gladllm::estimateMemory;
+using gladllm::KnownModels;
 using gladllm::LaunchProfile;
+using gladllm::ModelCatalog;
+using gladllm::ModelDescriptor;
+using gladllm::ModelEntry;
+using gladllm::ModelMemoryBudget;
+using gladllm::ModelMemoryEstimate;
+using gladllm::ModelMemoryShape;
+using gladllm::ModelPreset;
+using gladllm::ramFloorLabelBytes;
+using gladllm::RuntimeSettings;
+using gladllm::shapeFromCard;
 
 namespace gladocr {
 
@@ -33,11 +47,11 @@ QString modelStem(const QString &pathOrFile)
     return leaf;
 }
 
-QString quantLabelOf(const ModelEntry &entry)
+QString quantLabelOf(const KnownModels &models, const ModelEntry &entry)
 {
     QString quant = entry.quantization.trimmed();
     if (quant.isEmpty())
-        quant = ModelCatalog::quantizationForFile(entry.repo, ModelCatalog::leafName(entry.modelPath)).trimmed();
+        quant = ModelCatalog::quantizationForFile(models, entry.repo, ModelCatalog::leafName(entry.modelPath)).trimmed();
     if (!quant.isEmpty())
         return quant.toUpper();
     const QString stem = modelStem(entry.modelPath);
@@ -56,11 +70,11 @@ int indexOfStem(const QList<ModelEntry> &installed, const QString &repo, const Q
     return -1;
 }
 
-int indexOfPreset(const QList<ModelPreset> &presets, const QString &profileId, const QString &stem)
+int indexOfPreset(const QList<ModelPreset> &presets, const QString &modelId, const QString &stem)
 {
     for (int i = 0; i < presets.size(); ++i) {
         const ModelPreset &preset = presets.at(i);
-        if (!preset.profileId.isEmpty() && preset.profileId != profileId)
+        if (!preset.modelId.isEmpty() && preset.modelId != modelId)
             continue;
         if (modelStem(preset.model) == stem)
             return i;
@@ -116,7 +130,7 @@ QVariantMap quantMap(const ModelQuantModel::Quant &q)
     item.insert(QStringLiteral("vramBytes"), QVariant::fromValue(q.vramBytes));
     item.insert(QStringLiteral("vramLabel"), ::gladllm::formatBytes(q.vramBytes));
     item.insert(QStringLiteral("cpuOffload"), q.cpuOffload);
-    item.insert(QStringLiteral("ramLabel"), q.cpuOffload && q.ramBytes > 0 ? ::gladllm::formatBytes(::gladocr::ramFloorLabelBytes(q.ramBytes)) : QString());
+    item.insert(QStringLiteral("ramLabel"), q.cpuOffload && q.ramBytes > 0 ? ::gladllm::formatBytes(ramFloorLabelBytes(q.ramBytes)) : QString());
     item.insert(QStringLiteral("vramFloorLabel"), q.cpuOffload && q.vramFloorBytes > 0 ? ::gladllm::formatBytes(q.vramFloorBytes) : QString());
     item.insert(QStringLiteral("installed"), q.entryIndex >= 0);
     item.insert(QStringLiteral("active"), q.active);
@@ -126,7 +140,7 @@ QVariantMap quantMap(const ModelQuantModel::Quant &q)
 
 }  // namespace
 
-ModelQuantModel::ModelQuantModel(ModelInstaller &installer, SettingsStore &settings, QString role, QObject *parent)
+ModelQuantModel::ModelQuantModel(ModelInstaller &installer, RuntimeSettings &settings, QString role, QObject *parent)
     : QAbstractListModel(parent), m_installer(installer), m_settings(settings), m_role(std::move(role))
 {
 }
@@ -232,15 +246,16 @@ void ModelQuantModel::refresh()
 ModelMemoryEstimate ModelQuantModel::requirementFor(const ModelProfiles::Profile &profile, qint64 weightsBytes, qint64 projectorBytes) const
 {
     ModelMemoryEstimate estimate;
-    if (!profile.memory.valid)
+    const ModelDescriptor *descriptor = m_installer.models().find(profile.id);
+    if (!descriptor || !descriptor->memory.valid)
         return estimate;
     const QString role = effectiveRole(profile, m_role);
     const LaunchProfile launch = m_installer.runtime().launchProfiles().activeProfile(profile.id, role);
-    const int visionTokens = ModelProfiles::visionTokensFor(profile, role);
-    ModelMemoryShape shape = shapeFromProfile(profile.memory);
+    const int visionTokens = m_installer.models().visionTokensFor(*descriptor, role);
+    ModelMemoryShape shape = shapeFromCard(descriptor->memory);
     shape.weightsBytes = weightsBytes;
     shape.projectorBytes = projectorBytes;
-    shape.draftBytes = profile.memory.draftBytes;
+    shape.draftBytes = descriptor->memory.draftBytes;
     const ModelMemoryBudget budget = budgetFromLaunch(launch, visionTokens);
     return estimateMemory(shape, budget);
 }
@@ -252,7 +267,7 @@ QList<ModelQuantModel::Row> ModelQuantModel::buildRows() const
     // and marks nothing active — assigning models to tasks lives in the task
     // window.
     const bool all = m_role == QLatin1String("all");
-    const QString activePath = all ? QString() : m_settings.launchModelPathForRole(m_role);
+    const QString activePath = all ? QString() : m_settings.modelPathForTask(m_role);
     const QList<ModelPreset> &presets = m_installer.presetsForRole(m_role);
     const QList<ModelEntry> &installed = m_installer.installedEntries();
 
@@ -295,7 +310,7 @@ QList<ModelQuantModel::Row> ModelQuantModel::buildRows() const
                 continue;
             if (!all && !matchesRole(entry, m_settings, m_role))
                 continue;
-            row.quants.append(quantOf(installed, presets, profile.id, profile.files.repo, stem, quantLabelOf(entry), 0, activePath));
+            row.quants.append(quantOf(installed, presets, profile.id, profile.files.repo, stem, quantLabelOf(m_installer.models(), entry), 0, activePath));
             covered.insert(stem);
         }
         for (Quant &quant : row.quants) {
@@ -321,7 +336,7 @@ QList<ModelQuantModel::Row> ModelQuantModel::buildRows() const
         row.subtitle = entry.dir.isEmpty() ? QFileInfo(entry.modelPath).absolutePath() : entry.dir;
         row.license = entry.license;
         Quant quant;
-        quant.id = quantLabelOf(entry);
+        quant.id = quantLabelOf(m_installer.models(), entry);
         quant.entryIndex = i;
         quant.size = entry.byteSize;
         quant.active = !entry.modelPath.isEmpty() && entry.modelPath == activePath;
@@ -462,13 +477,13 @@ int ModelQuantModel::presetIndexFor(const QString &key, const QString &quantId) 
     return quant ? quant->presetIndex : -1;
 }
 
-bool ModelQuantModel::matchesRole(const ModelEntry &entry, const SettingsStore &settings, const QString &role)
+bool ModelQuantModel::matchesRole(const ModelEntry &entry, const RuntimeSettings &settings, const QString &role)
 {
-    const bool active = !entry.modelPath.isEmpty() && entry.modelPath == settings.launchModelPathForRole(role);
+    const bool active = !entry.modelPath.isEmpty() && entry.modelPath == settings.modelPathForTask(role);
     if (active)
         return true;
-    if (!entry.roles.isEmpty())
-        return entry.roles.contains(role);
+    if (!entry.tasks.isEmpty())
+        return entry.tasks.contains(role);
     // Legacy entries carry no task tags; they predate the task rework, so the
     // recognition task gets the vision-capability heuristic: a text-only file
     // read as a block model, a projector-bearing one as the page task's — and

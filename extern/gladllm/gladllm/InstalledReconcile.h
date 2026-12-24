@@ -4,20 +4,17 @@
 #include <QString>
 #include <QStringList>
 
-#include "runtime/ModelRegistry.h"
+#include "gladllm/ModelRegistry.h"
 
-namespace gladocr {
+namespace gladllm {
 
 struct ReconcileInput {
     QList<ModelEntry> index;  ///< what index.json recorded
     QList<ModelEntry> disk;   ///< what a scan of the models directory found
     bool diskAvailable = true;
 
-    QString selectedModelPath;          ///< settings: launch/launchModelPath
-    QString selectedCheckModelPath;     ///< settings: launch/checkLaunchModelPath
-    QString selectedDecisionModelPath;  ///< settings: decision/modelPath
-    QString selectedLayoutModelPath;    ///< settings: layout/modelPath
-    QString selectedServerPath;         ///< settings: launch/serverPath
+    QStringList selectedModelPaths;
+    QString selectedServerPath;
     bool selectedServerExists = false;
 };
 
@@ -35,14 +32,11 @@ struct ReconcileResult {
 };
 
 struct ReconcileSelections {
-    QString modelPath;
-    QString checkModelPath;
-    QString decisionModelPath;
-    QString layoutModelPath;
+    QStringList modelPaths;
     QString serverPath;
     bool serverExists = false;
 };
 
 ReconcileResult reconcileInstalled(const ReconcileInput &input);
 
-}  // namespace gladocr
+}  // namespace gladllm

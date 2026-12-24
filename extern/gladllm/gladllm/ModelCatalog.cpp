@@ -8,14 +8,12 @@
 #include <QRegularExpression>
 #include <QTimer>
 
-#include "runtime/ModelCatalog.h"
+#include "gladllm/ModelCatalog.h"
 
-#include "core/ModelProfiles.h"
 #include "gladllm/HttpClient.h"
+#include "gladllm/KnownModels.h"
 
-using gladllm::HttpClient;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -176,13 +174,13 @@ QString ModelCatalog::quantizationFromName(const QString &name)
     return quantInName(name);
 }
 
-QString ModelCatalog::quantizationForFile(const QString &repo, const QString &fileName)
+QString ModelCatalog::quantizationForFile(const KnownModels &models, const QString &repo, const QString &fileName)
 {
-    // The model profile is the authority for the models it ships: its file may
+    // The model descriptor is the authority for the models it ships: its file may
     // carry a truncated quant token ("…-UD-Q4_K_XL.gguf" reads as "Q4_K") or
     // a lowercase one ("GLM-OCR-f16.gguf"). The file name decides only for a
-    // repo no profile describes.
-    const QString declared = ModelProfiles::quantIdForFile(repo, fileName);
+    // repo no descriptor describes.
+    const QString declared = models.quantIdForFile(repo, fileName);
     if (!declared.isEmpty())
         return declared.toUpper();
     return quantizationFromName(fileName);
@@ -258,4 +256,4 @@ QList<HfFile> ModelCatalog::fetchTree(QNetworkAccessManager *nam, const QString 
     return all;
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

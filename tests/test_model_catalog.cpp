@@ -6,9 +6,16 @@
 #include <QTcpSocket>
 #include <QTest>
 
-#include "runtime/ModelCatalog.h"
+#include "core/ModelProfiles.h"
+#include "gladllm/KnownModels.h"
+#include "gladllm/ModelCatalog.h"
+#include "runtime/ModelDescriptors.h"
 
 using namespace gladocr;
+using gladllm::HfFile;
+using gladllm::KnownModels;
+using gladllm::ModelCatalog;
+using gladllm::ModelFileKind;
 
 namespace {
 
@@ -213,13 +220,15 @@ void TestModelCatalog::extractsQuantization()
 
 void TestModelCatalog::resolvesQuantizationFromTheProfile()
 {
+    KnownModels models;
+    models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
     // The file name carries a truncated quant token ("…-UD-Q4_K_XL.gguf" reads
-    // as "Q4_K"), so the quantization comes from the model profile.
-    QCOMPARE(ModelCatalog::quantizationForFile(QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("gemma-4-12B-it-qat-UD-Q4_K_XL.gguf")), QStringLiteral("Q4_K_XL"));
-    // The profile knows the file by name; the quant token in the name wins
-    // only for a repo no profile describes.
-    QCOMPARE(ModelCatalog::quantizationForFile(QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("other.gguf")), QString());
-    QCOMPARE(ModelCatalog::quantizationForFile(QStringLiteral("org/unknown"), QStringLiteral("model-Q4_K_M.gguf")), QStringLiteral("Q4_K_M"));
+    // as "Q4_K"), so the quantization comes from the model descriptor.
+    QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("gemma-4-12B-it-qat-UD-Q4_K_XL.gguf")), QStringLiteral("Q4_K_XL"));
+    // The descriptor knows the file by name; the quant token in the name wins
+    // only for a repo no descriptor describes.
+    QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("other.gguf")), QString());
+    QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("org/unknown"), QStringLiteral("model-Q4_K_M.gguf")), QStringLiteral("Q4_K_M"));
 }
 
 void TestModelCatalog::encodesPaths()

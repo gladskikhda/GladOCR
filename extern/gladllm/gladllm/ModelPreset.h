@@ -4,12 +4,12 @@
 #include <QJsonObject>
 #include <QString>
 
-namespace gladocr {
+namespace gladllm {
 
 struct ModelPreset {
     QString id;
     QString title;
-    QString profileId;  // the model profile this entry installs; owns the role
+    QString modelId;  // the model descriptor this entry installs
     QString repo;
     QString revision;     // pinned commit SHA, when known; may be empty
     QString model;        // main .gguf file name (or first part of a multi-file)
@@ -22,10 +22,8 @@ struct ModelPreset {
     QString license;   // URL or short license name
     QHash<QString, QString> sha256;
 
-    QString parserFor(const QString &role) const;
-
     static ModelPreset fromJson(const QJsonObject &o);
     QJsonObject toJson() const;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

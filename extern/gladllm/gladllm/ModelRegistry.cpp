@@ -10,12 +10,13 @@
 
 #include <algorithm>
 
-#include "core/ConnectionRole.h"
-#include "runtime/InstalledReconcile.h"
-#include "runtime/ModelCatalog.h"
-#include "runtime/ModelRegistry.h"
+#include "gladllm/HostInfo.h"
+#include "gladllm/InstalledReconcile.h"
+#include "gladllm/ModelCatalog.h"
+#include "gladllm/ModelRegistry.h"
+#include "gladllm/TaskRegistry.h"
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -33,14 +34,29 @@ ModelOrigin originFromString(const QString &s)
     return s == QLatin1String("managed") ? ModelOrigin::Managed : ModelOrigin::External;
 }
 
-QString roleFromIndex(const QString &s)
+bool isKnownEntryKey(const QString &key)
 {
-    // Index files written before the role renames carry the old tags.
-    if (s == QLatin1String("check"))
-        return QStringLiteral("blockRecognition");
-    if (connectionRoleIds().contains(s))
-        return s;
-    return QString();
+    static const QStringList known = {
+        QStringLiteral("id"),
+        QStringLiteral("title"),
+        QStringLiteral("repo"),
+        QStringLiteral("revision"),
+        QStringLiteral("modelPath"),
+        QStringLiteral("mmprojPath"),
+        QStringLiteral("draftPath"),
+        QStringLiteral("dir"),
+        QStringLiteral("managed"),
+        QStringLiteral("byteSize"),
+        QStringLiteral("quantization"),
+        QStringLiteral("license"),
+        QStringLiteral("sha256"),
+        QStringLiteral("ctxSize"),
+        QStringLiteral("addedAt"),
+        QStringLiteral("repoId"),
+        QStringLiteral("parts"),
+        QStringLiteral("roles"),
+    };
+    return known.contains(key);
 }
 
 bool isSubpathOf(const QString &path, const QString &dir)
@@ -79,7 +95,7 @@ QString modelStem(const QString &name)
     return n;
 }
 
-ModelEntry entryFromJson(const QJsonObject &o)
+ModelEntry entryFromJson(const TaskRegistry &tasks, const QJsonObject &o)
 {
     ModelEntry e;
     e.id = o.value(QStringLiteral("id")).toString();
@@ -95,7 +111,6 @@ ModelEntry entryFromJson(const QJsonObject &o)
     e.quantization = o.value(QStringLiteral("quantization")).toString();
     e.license = o.value(QStringLiteral("license")).toString();
     e.sha256 = o.value(QStringLiteral("sha256")).toString();
-    e.parser = o.value(QStringLiteral("parser")).toString();
     if (o.contains(QStringLiteral("ctxSize"))) {
         e.ctxSize = o.value(QStringLiteral("ctxSize")).toInt();
         e.ctxSizeSet = true;
@@ -104,35 +119,43 @@ ModelEntry entryFromJson(const QJsonObject &o)
     e.repoId = o.value(QStringLiteral("repoId")).toString();
     const QJsonArray roles = o.value(QStringLiteral("roles")).toArray();
     for (const QJsonValue &v : roles) {
-        const QString role = roleFromIndex(v.toString());
-        if (!role.isEmpty())
-            e.roles << role;
+        const QString task = tasks.canonical(v.toString());
+        if (!task.isEmpty() && !e.tasks.contains(task))
+            e.tasks << task;
     }
     const QJsonArray parts = o.value(QStringLiteral("parts")).toArray();
     for (const QJsonValue &v : parts)
         e.parts << v.toString();
+    for (auto it = o.constBegin(); it != o.constEnd(); ++it) {
+        if (!isKnownEntryKey(it.key()))
+            e.appFields.insert(it.key(), it.value());
+    }
     if (e.dir.isEmpty() && !e.modelPath.isEmpty())
         e.dir = QFileInfo(e.modelPath).absolutePath();
     return e;
 }
 
-QList<ModelEntry> entriesFromIndex(const QJsonObject &root)
+QList<ModelEntry> entriesFromIndex(const TaskRegistry &tasks, const QJsonObject &root)
 {
     QList<ModelEntry> out;
     const QJsonArray arr = root.value(QLatin1String(kModelsKey)).toArray();
     for (const QJsonValue &v : arr) {
         if (!v.isObject())
             continue;
-        ModelEntry e = entryFromJson(v.toObject());
+        ModelEntry e = entryFromJson(tasks, v.toObject());
         if (!e.modelPath.isEmpty() || !e.dir.isEmpty())
             out.append(std::move(e));
     }
     return out;
 }
 
-QJsonObject entryToJson(const ModelEntry &e)
+QJsonObject entryToJson(const TaskRegistry &tasks, const ModelEntry &e)
 {
     QJsonObject o;
+    for (auto it = e.appFields.constBegin(); it != e.appFields.constEnd(); ++it) {
+        if (!isKnownEntryKey(it.key()))
+            o.insert(it.key(), it.value());
+    }
     o.insert(QStringLiteral("id"), e.id);
     if (!e.title.isEmpty())
         o.insert(QStringLiteral("title"), e.title);
@@ -156,8 +179,6 @@ QJsonObject entryToJson(const ModelEntry &e)
         o.insert(QStringLiteral("license"), e.license);
     if (!e.sha256.isEmpty())
         o.insert(QStringLiteral("sha256"), e.sha256);
-    if (!e.parser.isEmpty())
-        o.insert(QStringLiteral("parser"), e.parser);
     if (e.ctxSizeSet)
         o.insert(QStringLiteral("ctxSize"), e.ctxSize);
     o.insert(QStringLiteral("addedAt"), e.addedAt);
@@ -169,11 +190,18 @@ QJsonObject entryToJson(const ModelEntry &e)
             arr.append(p);
         o.insert(QStringLiteral("parts"), arr);
     }
-    if (!e.roles.isEmpty()) {
+    if (!e.tasks.isEmpty()) {
         QJsonArray arr;
-        for (const QString &r : e.roles)
-            arr.append(r);
-        o.insert(QStringLiteral("roles"), arr);
+        QStringList written;
+        for (const QString &t : e.tasks) {
+            const QString canon = tasks.canonical(t);
+            if (!canon.isEmpty() && !written.contains(canon)) {
+                written.append(canon);
+                arr.append(canon);
+            }
+        }
+        if (!arr.isEmpty())
+            o.insert(QStringLiteral("roles"), arr);
     }
     return o;
 }
@@ -190,12 +218,13 @@ QString ModelRegistry::lockPathFor(const QString &modelsDir)
     return QDir(modelsDir).filePath(QLatin1String(kLockFile));
 }
 
-QList<ModelEntry> ModelRegistry::load(const QString &modelsDir, bool &rebuilt, QString &error)
+QList<ModelEntry> ModelRegistry::load(const TaskRegistry &tasks, const QString &modelsDir, bool &rebuilt, QString &error, const KnownModels &models)
 {
-    return load(modelsDir, rebuilt, error, nullptr, ReconcileSelections());
+    return load(tasks, modelsDir, rebuilt, error, nullptr, ReconcileSelections(), models);
 }
 
-QList<ModelEntry> ModelRegistry::load(const QString &modelsDir, bool &rebuilt, QString &error, ReconcileResult *report, const ReconcileSelections &selections)
+QList<ModelEntry>
+ModelRegistry::load(const TaskRegistry &tasks, const QString &modelsDir, bool &rebuilt, QString &error, ReconcileResult *report, const ReconcileSelections &selections, const KnownModels &models)
 {
     rebuilt = false;
     // One path for every way the index can be unusable: a missing, unreadable,
@@ -221,7 +250,7 @@ QList<ModelEntry> ModelRegistry::load(const QString &modelsDir, bool &rebuilt, Q
                 } else if (doc.object().value(QStringLiteral("schemaVersion")).toInt(-1) != kSchemaVersion) {
                     error = QObject::tr("Model index version mismatch; rescanning");
                 } else {
-                    index = entriesFromIndex(doc.object());
+                    index = entriesFromIndex(tasks, doc.object());
                 }
             }
         }
@@ -233,11 +262,8 @@ QList<ModelEntry> ModelRegistry::load(const QString &modelsDir, bool &rebuilt, Q
     // A models directory that is not there is *unknown*, not empty: a removable
     // drive that is not mounted must not be reported as "every model deleted".
     input.diskAvailable = QFileInfo(modelsDir).isDir();
-    input.disk = input.diskAvailable ? scanModelsDir(modelsDir) : QList<ModelEntry>();
-    input.selectedModelPath = selections.modelPath;
-    input.selectedCheckModelPath = selections.checkModelPath;
-    input.selectedDecisionModelPath = selections.decisionModelPath;
-    input.selectedLayoutModelPath = selections.layoutModelPath;
+    input.disk = input.diskAvailable ? scanModelsDir(modelsDir, models) : QList<ModelEntry>();
+    input.selectedModelPaths = selections.modelPaths;
     input.selectedServerPath = selections.serverPath;
     input.selectedServerExists = selections.serverExists;
 
@@ -246,33 +272,34 @@ QList<ModelEntry> ModelRegistry::load(const QString &modelsDir, bool &rebuilt, Q
         *report = result;
     if (result.indexChanged && input.diskAvailable) {
         QString saveErr;
-        if (!save(modelsDir, result.models, saveErr) && error.isEmpty())
+        if (!save(tasks, modelsDir, result.models, saveErr) && error.isEmpty())
             error = saveErr;
     }
     return result.models;
 }
 
-bool ModelRegistry::save(const QString &modelsDir, const QList<ModelEntry> &entries, QString &error)
+bool ModelRegistry::save(const TaskRegistry &tasks, const QString &modelsDir, const QList<ModelEntry> &entries, QString &error)
 {
     QDir().mkpath(modelsDir);
 
     QLockFile lock(lockPathFor(modelsDir));
     lock.setStaleLockTime(30 * 1000);
     if (!lock.tryLock(5000)) {
-        error = QObject::tr("Model registry is locked by another GladOCR instance");
+        error = QObject::tr("Model registry is locked by another %1 instance").arg(applicationName());
         return false;
     }
-    return writeIndex(modelsDir, entries, error);
+    return writeIndex(tasks, modelsDir, entries, error);
 }
 
-bool ModelRegistry::update(const QString &modelsDir, const std::function<QList<ModelEntry>(QList<ModelEntry> &)> &mutate, QString &error, bool *rebuilt)
+bool ModelRegistry::update(
+    const TaskRegistry &tasks, const QString &modelsDir, const std::function<QList<ModelEntry>(QList<ModelEntry> &)> &mutate, QString &error, bool *rebuilt, const KnownModels &models)
 {
     QDir().mkpath(modelsDir);
 
     QLockFile lock(lockPathFor(modelsDir));
     lock.setStaleLockTime(30 * 1000);
     if (!lock.tryLock(5000)) {
-        error = QObject::tr("Model registry is locked by another GladOCR instance");
+        error = QObject::tr("Model registry is locked by another %1 instance").arg(applicationName());
         return false;
     }
 
@@ -281,22 +308,22 @@ bool ModelRegistry::update(const QString &modelsDir, const std::function<QList<M
     // save built from an unlocked snapshot.
     QList<ModelEntry> entries;
     if (QFile::exists(indexPathFor(modelsDir))) {
-        entries = readIndex(modelsDir, error);
+        entries = readIndex(tasks, modelsDir, error);
         if (!error.isEmpty()) {
             // A broken index must not be written back from an empty list: the
             // mutation would be applied to nothing and every other model would
             // silently leave the registry (ADR 198). The models on disk are the
             // truth, so the index is rebuilt from them, as load() does.
-            entries = scanModelsDir(modelsDir);
+            entries = scanModelsDir(modelsDir, models);
             error.clear();
             if (rebuilt)
                 *rebuilt = true;
         }
     }
-    return writeIndex(modelsDir, mutate(entries), error);
+    return writeIndex(tasks, modelsDir, mutate(entries), error);
 }
 
-QList<ModelEntry> ModelRegistry::readIndex(const QString &modelsDir, QString &error)
+QList<ModelEntry> ModelRegistry::readIndex(const TaskRegistry &tasks, const QString &modelsDir, QString &error)
 {
     QList<ModelEntry> out;
     QFile f(indexPathFor(modelsDir));
@@ -314,16 +341,16 @@ QList<ModelEntry> ModelRegistry::readIndex(const QString &modelsDir, QString &er
         error = QObject::tr("Model index version mismatch");
         return out;
     }
-    return entriesFromIndex(doc.object());
+    return entriesFromIndex(tasks, doc.object());
 }
 
-bool ModelRegistry::writeIndex(const QString &modelsDir, const QList<ModelEntry> &entries, QString &error)
+bool ModelRegistry::writeIndex(const TaskRegistry &tasks, const QString &modelsDir, const QList<ModelEntry> &entries, QString &error)
 {
     QJsonObject root;
     root.insert(QStringLiteral("schemaVersion"), kSchemaVersion);
     QJsonArray arr;
     for (const ModelEntry &e : entries)
-        arr.append(entryToJson(e));
+        arr.append(entryToJson(tasks, e));
     root.insert(QLatin1String(kModelsKey), arr);
 
     QSaveFile f(indexPathFor(modelsDir));
@@ -340,7 +367,7 @@ bool ModelRegistry::writeIndex(const QString &modelsDir, const QList<ModelEntry>
     return true;
 }
 
-QList<ModelEntry> ModelRegistry::scanModelsDir(const QString &modelsDir)
+QList<ModelEntry> ModelRegistry::scanModelsDir(const QString &modelsDir, const KnownModels &models)
 {
     QList<ModelEntry> out;
     const QDir base(modelsDir);
@@ -386,7 +413,7 @@ QList<ModelEntry> ModelRegistry::scanModelsDir(const QString &modelsDir)
             const int sep = dirName.indexOf(QLatin1String("__"));
             e.repoId = sep > 0 ? dirName.left(sep) + QLatin1Char('/') + dirName.mid(sep + 2) : dirName;
             e.repo = e.repoId;
-            const QString quant = ModelCatalog::quantizationForFile(e.repo, modelParts.first());
+            const QString quant = ModelCatalog::quantizationForFile(models, e.repo, modelParts.first());
             e.id = quant.isEmpty() ? dirName : dirName + QLatin1Char('_') + quant;
             e.title = dirName;
             e.dir = dirPath;
@@ -452,4 +479,4 @@ QString ModelRegistry::canonicalPath(const QString &p)
     return QFileInfo(p).canonicalFilePath();
 }
 
-}  // namespace gladocr
+}  // namespace gladllm
