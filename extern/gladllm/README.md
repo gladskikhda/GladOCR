@@ -171,7 +171,8 @@ target_link_libraries(my_app PRIVATE gladllm)
 ```
 
 When included via `add_subdirectory`, `gladllm` inherits the C++20 standard,
-warning flags, Qt 6.10, and ZLIB from the host.
+warning flags, Qt 6.10 (including `Qt6::LinguistTools`, required by
+`qt_add_lrelease`), and ZLIB from the host.
 
 - **`GLADLLM_BUILD_TESTS` (default `ON`)**: if left `ON`, the host **must**
   have already found `Qt6::Test` and `Qt6::Qml` (`find_package(Qt6 6.10 REQUIRED

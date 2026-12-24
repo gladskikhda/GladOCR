@@ -221,7 +221,7 @@ void LaunchProfileStore::composeDraft()
 
 LaunchProfile LaunchProfileStore::activeProfile() const
 {
-    return activeProfile(m_settings.modelRecipeId(), QStringLiteral("blockRecognition"));
+    return activeProfile(m_settings.modelRecipeId(), QString());
 }
 
 LaunchProfile LaunchProfileStore::activeProfile(const QString &modelId, const QString &task) const

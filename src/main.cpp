@@ -170,9 +170,20 @@ int main(int argc, char *argv[])
     gladocr::RuntimeLog runtimeLog(settingsStore);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeLog", &runtimeLog);
 
+    gladllm::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
+    prepareRuntimeDirectories(runtimePaths);
+
+    gladllm::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());
+    QString guardError;
+    const bool soleInstance = instanceGuard.tryAcquire(guardError);
+    if (!soleInstance)
+        qWarning().noquote() << guardError;
+
     gladllm::RuntimeController runtimeController(runtimeSettings, launchProfiles, taskRegistry, knownModels, &installedState);
     runtimeController.setSecretProvider(gladocr::secretProvider());
     runtimeController.setTaskMessageHandler(gladocr::taskMessage);
+    runtimeController.setSingleInstanceHeld(!soleInstance);
+    runtimeController.bindSingleInstanceGuard(&instanceGuard);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Runtime", &runtimeController);
     QObject::connect(&runtimeController, &gladllm::RuntimeController::serverChanged, &runtimeLog, [&runtimeLog, &runtimeController]() { runtimeLog.setServer(runtimeController.server()); });
     runtimeLog.setServer(runtimeController.server());
@@ -195,17 +206,6 @@ int main(int argc, char *argv[])
     gladllm::ModelInstaller modelInstaller(runtimeSettings, runtimeController, installedState, taskRegistry, knownModels);
     modelInstaller.setSecretProvider(gladocr::secretProvider());
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "ModelInstaller", &modelInstaller);
-
-    gladllm::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());
-    prepareRuntimeDirectories(runtimePaths);
-
-    gladllm::SingleInstanceGuard instanceGuard(runtimePaths.instanceLockPath());
-    QString guardError;
-    const bool soleInstance = instanceGuard.tryAcquire(guardError);
-    runtimeController.setSingleInstanceHeld(!soleInstance);
-    runtimeController.bindSingleInstanceGuard(&instanceGuard);
-    if (!soleInstance)
-        qWarning().noquote() << guardError;
 
     connectShutdownHandlers(app, instanceGuard, runtimeController, runtimeInstaller, modelInstaller);
 

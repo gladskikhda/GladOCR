@@ -26,6 +26,11 @@ int countModels(const QByteArray &body)
     return doc.object().value(QStringLiteral("data")).toArray().size();
 }
 
+bool isSecretBlocked(SecretStatus status)
+{
+    return status == SecretStatus::Refused || status == SecretStatus::Unavailable || status == SecretStatus::Failed;
+}
+
 }  // namespace
 
 ConnectionProbe::ConnectionProbe(RuntimeSettings &settings, QObject *parent) : QObject(parent), m_settings(settings) {}
@@ -74,7 +79,12 @@ void ConnectionProbe::probe(const QString &baseUrl, const QString &apiKey)
     auto *watcher = new QFutureWatcher<SecretValue>(this);
     connect(watcher, &QFutureWatcher<SecretValue>::finished, this, [this, watcher, url]() {
         watcher->deleteLater();
-        startRequest(url, watcher->result().value);
+        const SecretValue secret = watcher->result();
+        if (isSecretBlocked(secret.status)) {
+            finish(false, secret.error.isEmpty() ? tr("The system secret store did not give the API key") : secret.error);
+            return;
+        }
+        startRequest(url, secret.value);
     });
     watcher->setFuture(QtConcurrent::run([provider]() { return provider(SecretKind::EndpointKey, QString()); }));
 }

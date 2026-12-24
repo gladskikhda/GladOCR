@@ -7,6 +7,7 @@ if(WIN32)
         NAMES z.dll zlib.dll zlib1.dll
         HINTS "${_gladllm_zlib_lib_dir}/../bin" "${_gladllm_zlib_lib_dir}"
     )
+    set(_gladllm_zlib_dll "${GLADLLM_ZLIB_RUNTIME_DLL}")
     unset(GLADLLM_ZLIB_RUNTIME_DLL CACHE)
 endif()
 
@@ -20,10 +21,10 @@ function(gladllm_add_test)
     target_link_libraries(${_gladllm_NAME} PRIVATE Qt6::Test gladllm ${_gladllm_LIBS})
     add_test(NAME ${_gladllm_NAME} COMMAND ${_gladllm_NAME})
 
-    if(WIN32 AND GLADLLM_ZLIB_RUNTIME_DLL)
+    if(WIN32 AND _gladllm_zlib_dll)
         add_custom_command(TARGET ${_gladllm_NAME} POST_BUILD
             COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${GLADLLM_ZLIB_RUNTIME_DLL}" "$<TARGET_FILE_DIR:${_gladllm_NAME}>"
+                "${_gladllm_zlib_dll}" "$<TARGET_FILE_DIR:${_gladllm_NAME}>"
             COMMENT "Copying the zlib runtime DLL beside ${_gladllm_NAME}.exe"
             VERBATIM
         )

@@ -171,7 +171,7 @@ target_link_libraries(gladocr_runtime
     # Qt6::Qml is PUBLIC: SelfTestController.h includes <QQmlEngine>,
     # so consumers need the include path
     PUBLIC gladocr_config gladocr_core gladocr_models Qt6::Qml
-    PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Quick ZLIB::ZLIB
+    PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Quick
 )
 
 # ---- gladocr_app ---------------------------------------------------------------
@@ -265,7 +265,7 @@ target_link_libraries(gladocr_app
     # Qt6::Qml is PUBLIC for the same reason as in gladocr_runtime (UiController.h).
     PUBLIC gladocr_runtime gladocr_config gladocr_core gladocr_models gladocr_parsers Qt6::Qml
     PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Pdf Qt6::Quick
-            Qt6::WebEngineCore ZLIB::ZLIB
+            Qt6::WebEngineCore
 )
 
 # DjVu input support is compiled only when DjVuLibre was found.
@@ -299,7 +299,6 @@ target_link_libraries(gladocr PRIVATE
     Qt6::Pdf
     Qt6::WebEngineCore
     Qt6::WebEngineQuick
-    ZLIB::ZLIB
 )
 
 if(GLADOCR_DJVU_AVAILABLE)

@@ -39,7 +39,7 @@ struct ModelEntry {
     bool ctxSizeSet = false;
     QString addedAt;  // ISO timestamp
     QString repoId;
-    QStringList tasks;  // task ids ("blockRecognition", …); empty = legacy entry
+    QStringList tasks;  // registered task ids; empty = legacy entry
     QJsonObject appFields;
 
     bool operator==(const ModelEntry &other) const

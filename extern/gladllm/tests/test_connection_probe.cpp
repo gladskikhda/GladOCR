@@ -7,8 +7,10 @@
 // nobody listens on.
 
 #include <QCoreApplication>
+#include <QHostAddress>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QTcpServer>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -16,8 +18,12 @@
 
 #include "FakeRuntimeSettings.h"
 #include "gladllm/ConnectionProbe.h"
+#include "gladllm/SecretProvider.h"
 
 using gladllm::ConnectionProbe;
+using gladllm::SecretKind;
+using gladllm::SecretStatus;
+using gladllm::SecretValue;
 
 #ifndef GLADLLM_MOCK_SERVER
 #define GLADLLM_MOCK_SERVER "mock_llama_server"
@@ -36,6 +42,7 @@ private slots:
     void theWrongKeyIsNamed();
     void aDeadServerIsReported();
     void anEmptyAddressIsReported();
+    void aRefusedSecretStopsTheRequest();
 
 private:
     // Starts the mock server and returns the port it bound to.
@@ -171,6 +178,31 @@ void TestConnectionProbe::anEmptyAddressIsReported()
 
     QVERIFY(!m_probe->ok());
     QVERIFY(!m_probe->errorText().isEmpty());
+}
+
+void TestConnectionProbe::aRefusedSecretStopsTheRequest()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+    bool receivedConnection = false;
+    connect(&server, &QTcpServer::newConnection, &server, [&receivedConnection]() { receivedConnection = true; });
+
+    ConnectionProbe probe(*m_settings);
+    probe.setSecretProvider([](SecretKind, const QString &) {
+        SecretValue result;
+        result.status = SecretStatus::Refused;
+        result.error = QStringLiteral("Keychain denied access");
+        return result;
+    });
+
+    probe.probe(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()), QString());
+    QTRY_VERIFY(!probe.running());
+
+    QVERIFY(!probe.ok());
+    QCOMPARE(probe.httpStatus(), 0);
+    QCOMPARE(probe.errorText(), QStringLiteral("Keychain denied access"));
+    QVERIFY(!receivedConnection);
+    QVERIFY(!server.hasPendingConnections());
 }
 
 int main(int argc, char *argv[])

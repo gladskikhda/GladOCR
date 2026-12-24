@@ -1072,9 +1072,9 @@ void RuntimeController::cancelPendingRestart()
 
 void RuntimeController::restartServer()
 {
-    // Restart brings back the server the role it was serving: the banner's
-    // dirty comparison is per started role, so a block-recognition restart
-    // here would silently move a decision server onto the OCR model.
+    // Restart brings back the server for the task it was serving: the dirty
+    // comparison is per started task, so restarting with a default task here
+    // would silently move the server onto a different task's model.
     if (!m_hasStartedConfig && !hasManagedTasks())
         return;
     const QString role = m_hasStartedConfig ? m_startedRole : firstManagedRole();

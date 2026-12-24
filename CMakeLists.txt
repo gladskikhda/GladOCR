@@ -117,7 +117,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(GLADOCR_BUILD_TESTS "Build unit tests" ON)
 
-# The shared runtime module (extern/gladllm) builds its tests with ours.
 set(GLADLLM_BUILD_TESTS "${GLADOCR_BUILD_TESTS}")
 
 # --- Dependencies ------------------------------------------------------------
