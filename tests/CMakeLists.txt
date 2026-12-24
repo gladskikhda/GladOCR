@@ -996,75 +996,26 @@ target_link_libraries(test_runtime_selftest PRIVATE
 )
 add_test(NAME test_runtime_selftest COMMAND test_runtime_selftest)
 
-# ---- §H.2: model memory estimator ---------------------------------------
-qt_add_executable(test_model_memory_estimator test_model_memory_estimator.cpp)
+# ---- §H.2: model memory estimator calibration ---------------------------
+qt_add_executable(test_model_memory_estimator_calibration test_model_memory_estimator_calibration.cpp)
 
-target_link_libraries(test_model_memory_estimator PRIVATE
+target_link_libraries(test_model_memory_estimator_calibration PRIVATE
     Qt6::Test
     gladocr_runtime
 )
-gladocr_add_profile_resources(test_model_memory_estimator)
-# --- Downloads, catalogs, installs, locks ---
-add_test(NAME test_model_memory_estimator COMMAND test_model_memory_estimator)
+gladocr_add_profile_resources(test_model_memory_estimator_calibration)
+add_test(NAME test_model_memory_estimator_calibration COMMAND test_model_memory_estimator_calibration)
 
-# ---- Stage E: model catalog -------------------------------------------
-qt_add_executable(test_model_catalog test_model_catalog.cpp)
+# ---- Stage E: shipped model preset catalog ------------------------------
+qt_add_executable(test_model_preset_catalog_shipped test_model_preset_catalog_shipped.cpp)
 
-target_link_libraries(test_model_catalog PRIVATE
+gladocr_add_profile_resources(test_model_preset_catalog_shipped)
+
+target_link_libraries(test_model_preset_catalog_shipped PRIVATE
     Qt6::Test
     gladocr_runtime
 )
-# The quantization of a shipped file comes from the model profile, so the
-# profiles have to be a resource of this binary.
-gladocr_add_profile_resources(test_model_catalog)
-add_test(NAME test_model_catalog COMMAND test_model_catalog)
-
-# ---- Stage E: model registry -----------------------------------------
-qt_add_executable(test_model_registry_app test_model_registry.cpp)
-
-target_link_libraries(test_model_registry_app PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-gladocr_add_profile_resources(test_model_registry_app)
-add_test(NAME test_model_registry_app COMMAND test_model_registry_app)
-
-# ---- Stage E: model installer (removeModel / multi-quant) ----------------
-qt_add_executable(test_model_installer test_model_installer.cpp)
-
-# The built-in preset catalogs are Qt resources; register them under the
-# same :/profiles/ prefix so ModelInstaller::reloadPresetsInternal resolves
-# them.
-gladocr_add_profile_resources(test_model_installer)
-
-target_link_libraries(test_model_installer PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_model_installer COMMAND test_model_installer)
-
-# ---- Stage 4 refactoring: model install transaction ---------------------
-qt_add_executable(test_model_install_transaction test_model_install_transaction.cpp)
-
-target_link_libraries(test_model_install_transaction PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_model_install_transaction COMMAND test_model_install_transaction)
-
-# ---- Stage E: model preset catalog -------------------------------------
-qt_add_executable(test_model_preset_catalog test_model_preset_catalog.cpp)
-
-# The shipped built-in preset catalog is a Qt resource; register it under the
-# same :/profiles/ prefix so ModelPresetCatalog::kBuiltInOcrPath resolves
-# in-test.
-gladocr_add_profile_resources(test_model_preset_catalog)
-
-target_link_libraries(test_model_preset_catalog PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_model_preset_catalog COMMAND test_model_preset_catalog)
+add_test(NAME test_model_preset_catalog_shipped COMMAND test_model_preset_catalog_shipped)
 
 # ---- Stage 0.3: default test properties (ADR 99) ---------------------------
 #

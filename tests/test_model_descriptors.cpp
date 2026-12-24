@@ -3,6 +3,7 @@
 #include "core/ConnectionRole.h"
 #include "core/ModelProfiles.h"
 #include "gladllm/KnownModels.h"
+#include "gladllm/ModelCatalog.h"
 #include "runtime/ModelDescriptors.h"
 
 class TestModelDescriptors : public QObject
@@ -22,6 +23,9 @@ void TestModelDescriptors::theBridgeAnswersWhatTheProfilesAnswer()
     models.set(gladocr::modelDescriptorsFromProfiles(profiles));
 
     QCOMPARE(models.quantIdForFile(QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("gemma-4-12B-it-qat-UD-Q4_K_XL.gguf")), QStringLiteral("Q4_K_XL"));
+    QCOMPARE(gladllm::ModelCatalog::quantizationForFile(models, QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("gemma-4-12B-it-qat-UD-Q4_K_XL.gguf")), QStringLiteral("Q4_K_XL"));
+    QCOMPARE(gladllm::ModelCatalog::quantizationForFile(models, QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("other.gguf")), QString());
+    QCOMPARE(gladllm::ModelCatalog::quantizationForFile(models, QStringLiteral("org/unknown"), QStringLiteral("model-Q4_K_M.gguf")), QStringLiteral("Q4_K_M"));
 
     for (const QString &task : gladocr::connectionRoleIds()) {
         QCOMPARE(models.defaultIdForTask(task), gladocr::ModelProfiles::defaultIdForRole(profiles, task));

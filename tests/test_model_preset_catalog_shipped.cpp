@@ -22,7 +22,7 @@ using gladllm::ModelPresetCatalog;
 // Covers §4.6 (ModelPresetCatalog was untested) and the §4.1 schema test:
 // the shipped built-in catalog must always parse and carry the fields the
 // install pipeline relies on.
-class TestModelPresetCatalog : public QObject
+class TestModelPresetCatalogShipped : public QObject
 {
     Q_OBJECT
 
@@ -49,12 +49,9 @@ private slots:
     void requestProfilesCarryTheSharedRequests();
     void runtimeNoteReachesTheSettings();
     void provenanceLineNamesTheSourceAndTheConverter();
-    void mergeByUserPrecedence();
-    void importToJsonRoundTrips();
-    void saveThenReset();
 };
 
-void TestModelPresetCatalog::builtInCatalogParses()
+void TestModelPresetCatalogShipped::builtInCatalogParses()
 {
     // load() with an empty user path exercises just the built-in resource,
     // which must always be present and parse cleanly.
@@ -87,7 +84,7 @@ void TestModelPresetCatalog::builtInCatalogParses()
     // declares are pinned per model below.
 }
 
-void TestModelPresetCatalog::shippedProfilesAreTheOnesTheDocsDescribe()
+void TestModelPresetCatalogShipped::shippedProfilesAreTheOnesTheDocsDescribe()
 {
     struct Expected {
         const char *id;
@@ -157,7 +154,7 @@ void TestModelPresetCatalog::shippedProfilesAreTheOnesTheDocsDescribe()
 // MinerU2.5-Pro trains one two-step document parse (the mineru-vl-utils
 // protocol): layout detection over the 1036²-squashed page, then per-block
 // transcription by type. No single-shot page mode exists in its prompt set.
-void TestModelPresetCatalog::mineruShipsTheTrainedTwoStepProtocol()
+void TestModelPresetCatalogShipped::mineruShipsTheTrainedTwoStepProtocol()
 {
     const ModelProfiles::Role *layout = ModelProfiles::roleFor(QStringLiteral("mineru"), QStringLiteral("layout"));
     QVERIFY(layout);
@@ -194,7 +191,7 @@ void TestModelPresetCatalog::mineruShipsTheTrainedTwoStepProtocol()
 // The profile must name the artifact the project itself converted: the
 // community packaging is another build of the same weights, and its digests
 // say nothing about our conversion.
-void TestModelPresetCatalog::mineruPinsItsOwnArtifact()
+void TestModelPresetCatalogShipped::mineruPinsItsOwnArtifact()
 {
     const ModelProfiles::Profile *profile = ModelProfiles::findBuiltIn(QStringLiteral("mineru"));
     QVERIFY(profile);
@@ -225,7 +222,7 @@ void TestModelPresetCatalog::mineruPinsItsOwnArtifact()
 // prompt map is the model's own vocabulary. A prompt map that drifts from
 // the card (or a table that gets the text prompt) sends the model a mode it
 // was not trained for, and the reply comes back in an unknown shape.
-void TestModelPresetCatalog::paddleOcrShipsTheTrainedElementPrompts()
+void TestModelPresetCatalogShipped::paddleOcrShipsTheTrainedElementPrompts()
 {
     const ModelProfiles::Profile *profile = ModelProfiles::find(ModelProfiles::instance(), QStringLiteral("paddleocr-vl-1.8"));
     QVERIFY(profile);
@@ -304,7 +301,7 @@ void TestModelPresetCatalog::paddleOcrShipsTheTrainedElementPrompts()
 // whose name carries a truncated quant token ("…-UD-Q4_K_XL.gguf") or a
 // lowercase one (GLM-OCR-f16) is the case that used to leave the quant
 // unnamed.
-void TestModelPresetCatalog::everyShippedQuantResolvesToItsName()
+void TestModelPresetCatalogShipped::everyShippedQuantResolvesToItsName()
 {
     KnownModels models;
     models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
@@ -317,7 +314,7 @@ void TestModelPresetCatalog::everyShippedQuantResolvesToItsName()
     }
 }
 
-void TestModelPresetCatalog::everyShippedProfilePinsItsArtifact()
+void TestModelPresetCatalogShipped::everyShippedProfilePinsItsArtifact()
 {
     const QRegularExpression revisionPattern(QStringLiteral("^[0-9a-f]{40}$"));
     const QRegularExpression digestPattern(QStringLiteral("^[0-9a-f]{64}$"));
@@ -355,7 +352,7 @@ void TestModelPresetCatalog::everyShippedProfilePinsItsArtifact()
 // mtp-*.gguf), so the preset must resolve the draft's repo to the model's —
 // a mtpRepo left empty is fine only because the install pipeline makes that
 // substitution.
-void TestModelPresetCatalog::draftModuleReachesThePresets()
+void TestModelPresetCatalogShipped::draftModuleReachesThePresets()
 {
     const QList<ModelPreset> presets = ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance()));
 
@@ -375,7 +372,7 @@ void TestModelPresetCatalog::draftModuleReachesThePresets()
 // profile serving the role is only the fallback, so a new model whose id sorts
 // early (gemma-4-12b) must not silently move the default the settings and the
 // wizard fall back to.
-void TestModelPresetCatalog::roleDefaultsFollowTheShippedProfiles()
+void TestModelPresetCatalogShipped::roleDefaultsFollowTheShippedProfiles()
 {
     const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
     // The four tasks, each with its role-default model.
@@ -405,7 +402,7 @@ void TestModelPresetCatalog::roleDefaultsFollowTheShippedProfiles()
 
 // Every check profile ships the verifier system prompt in the model's own
 // idiom; a role without one — and an unknown model — resolves to nothing.
-void TestModelPresetCatalog::verifierSystemPromptFollowsTheModel()
+void TestModelPresetCatalogShipped::verifierSystemPromptFollowsTheModel()
 {
     const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
 
@@ -429,7 +426,7 @@ void TestModelPresetCatalog::verifierSystemPromptFollowsTheModel()
 // describe what a FIX may change, and the alias map keeps formula/reference
 // out of the prompt table. The texts are shared by default; a role may ship
 // its own measured wording instead (ADR 267) — qwen3.5-4b does.
-void TestModelPresetCatalog::fixRolesShipTheCorrectionProtocol()
+void TestModelPresetCatalogShipped::fixRolesShipTheCorrectionProtocol()
 {
     const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
     const QStringList fixModels = ModelProfiles::idsForRole(profiles, QStringLiteral("fix"));
@@ -544,7 +541,7 @@ void TestModelPresetCatalog::fixRolesShipTheCorrectionProtocol()
         QVERIFY2(it.value().contains(QStringLiteral("too small to resolve")), qPrintable(it.key()));
 }
 
-void TestModelPresetCatalog::checkModelBlockPromptsOverridePerType()
+void TestModelPresetCatalogShipped::checkModelBlockPromptsOverridePerType()
 {
     const ModelProfiles::Role *role = ModelProfiles::roleFor(QStringLiteral("glm-ocr"), QStringLiteral("blockRecognition"));
     QVERIFY(role);
@@ -597,7 +594,7 @@ void TestModelPresetCatalog::checkModelBlockPromptsOverridePerType()
 // parameter any more — the controller writes it onto the wire from the global
 // settings (ADR 193). The model profile still says whether the model can
 // think at all.
-void TestModelPresetCatalog::fixRequestProfilesCarryNoReasoningBudget()
+void TestModelPresetCatalogShipped::fixRequestProfilesCarryNoReasoningBudget()
 {
     const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
     for (const QString &id : ModelProfiles::idsForRole(profiles, QStringLiteral("fix"))) {
@@ -627,7 +624,7 @@ void TestModelPresetCatalog::fixRequestProfilesCarryNoReasoningBudget()
 // wording of its own — the OpenAI-compatible request parameters are the whole
 // payload, and the texts fall back to the shared fix profile. It must never
 // become the role's default and never lose that request list.
-void TestModelPresetCatalog::externalOnlyProfileShipsRequestsOnly()
+void TestModelPresetCatalogShipped::externalOnlyProfileShipsRequestsOnly()
 {
     const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
     const ModelProfiles::Profile *universal = ModelProfiles::find(profiles, QStringLiteral("external-universal"));
@@ -689,7 +686,7 @@ void TestModelPresetCatalog::externalOnlyProfileShipsRequestsOnly()
 // fix system prompt, the fix block prompts (per type), the read system prompt
 // and the read block prompts (per type). Whatever the role does not ship falls
 // back to the shared profile.
-void TestModelPresetCatalog::rolePromptsFallBackToTheSharedProfile()
+void TestModelPresetCatalogShipped::rolePromptsFallBackToTheSharedProfile()
 {
     // The shipped catalog: no fix model ships a reader wording of its own —
     // the shared reader answers for all of them. The last family that had one
@@ -786,7 +783,7 @@ void TestModelPresetCatalog::rolePromptsFallBackToTheSharedProfile()
 // a role may ship its own measured wording instead (ADR 267) — qwen3.5-4b
 // does. The parameters — launch, request, thresholds — stay in the model
 // profile.
-void TestModelPresetCatalog::requestProfilesCarryTheSharedRequests()
+void TestModelPresetCatalogShipped::requestProfilesCarryTheSharedRequests()
 {
     const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
 
@@ -863,7 +860,7 @@ void TestModelPresetCatalog::requestProfilesCarryTheSharedRequests()
 // reaches the store the settings windows read. Fed from a profile built here, not
 // from a shipped one: no shipped model needs a note, and a test that borrowed one
 // would start failing the day its model became runnable.
-void TestModelPresetCatalog::runtimeNoteReachesTheSettings()
+void TestModelPresetCatalogShipped::runtimeNoteReachesTheSettings()
 {
     ModelProfiles::Profile unrunnable;
     unrunnable.id = QStringLiteral("needs-a-patch");
@@ -881,7 +878,7 @@ void TestModelPresetCatalog::runtimeNoteReachesTheSettings()
 // The line under the model's name names the weights the artifact was made
 // from, their license and the tool that converted them. A profile that says
 // nothing about its origin shows no line at all.
-void TestModelPresetCatalog::provenanceLineNamesTheSourceAndTheConverter()
+void TestModelPresetCatalogShipped::provenanceLineNamesTheSourceAndTheConverter()
 {
     ModelProfiles::Profile profile;
     profile.provenance.sourceRepo = QStringLiteral("opendatalab/MinerU2.5-Pro-2605-1.2B");
@@ -899,114 +896,5 @@ void TestModelPresetCatalog::provenanceLineNamesTheSourceAndTheConverter()
     QVERIFY(ModelProfiles::provenanceLine(bare).isEmpty());
 }
 
-void TestModelPresetCatalog::mergeByUserPrecedence()
-{
-    // Build a user catalog that overrides one built-in id and adds a new one.
-    QList<ModelPreset> user;
-    ModelPreset override_;
-    override_.id = QStringLiteral("mineru-q4km");
-    override_.title = QStringLiteral("User-tuned MinerU");
-    override_.repo = QStringLiteral("user/override-repo");
-    override_.model = QStringLiteral("model.gguf");
-    user << override_;
-
-    ModelPreset added;
-    added.id = QStringLiteral("brand-new-preset");
-    added.title = QStringLiteral("New");
-    added.repo = QStringLiteral("user/new-repo");
-    added.model = QStringLiteral("new.gguf");
-    user << added;
-
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString userPath = QDir(dir.path()).filePath(QStringLiteral("catalog.json"));
-    QString err;
-    QVERIFY(ModelPresetCatalog::save(userPath, user, err));
-    QVERIFY(err.isEmpty());
-
-    const QList<ModelPreset> merged = ModelPresetCatalog::load(ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance())), userPath, err);
-    QVERIFY(err.isEmpty());
-
-    // The overridden id now carries the user's title/repo.
-    bool sawOverride = false;
-    bool sawNew = false;
-    for (const ModelPreset &p : merged) {
-        if (p.id == override_.id) {
-            sawOverride = true;
-            QCOMPARE(p.title, QStringLiteral("User-tuned MinerU"));
-            QCOMPARE(p.repo, QStringLiteral("user/override-repo"));
-        }
-        if (p.id == added.id)
-            sawNew = true;
-    }
-    QVERIFY(sawOverride);
-    QVERIFY(sawNew);
-}
-
-void TestModelPresetCatalog::importToJsonRoundTrips()
-{
-    ModelPreset p;
-    p.id = QStringLiteral("x/y");
-    p.title = QStringLiteral("T");
-    p.repo = QStringLiteral("x/y");
-    p.revision = QStringLiteral("deadbeef");
-    p.model = QStringLiteral("model-Q4_K_M.gguf");
-    p.mmproj = QStringLiteral("mmproj.gguf");
-    p.ctxSize = 4096;
-    p.minBuild = QStringLiteral("b4000");
-    p.license = QStringLiteral("apache-2.0");
-    p.sha256.insert(QStringLiteral("model-q4_k_m.gguf"), QStringLiteral("abcdef"));
-
-    const ModelPreset restored = ModelPreset::fromJson(p.toJson());
-    QCOMPARE(restored.id, p.id);
-    QCOMPARE(restored.revision, p.revision);
-    QCOMPARE(restored.model, p.model);
-    QCOMPARE(restored.mmproj, p.mmproj);
-    QCOMPARE(restored.ctxSize, 4096);
-    QCOMPARE(restored.sha256.value(QStringLiteral("model-q4_k_m.gguf")), QStringLiteral("abcdef"));
-    // Serialize→parse→serialize is stable.
-    QCOMPARE(ModelPreset::fromJson(restored.toJson()).toJson().toVariantMap(), p.toJson().toVariantMap());
-}
-
-void TestModelPresetCatalog::saveThenReset()
-{
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString userPath = QDir(dir.path()).filePath(QStringLiteral("catalog.json"));
-
-    QList<ModelPreset> presets;
-    ModelPreset p;
-    p.id = QStringLiteral("one");
-    p.repo = QStringLiteral("org/one");
-    p.model = QStringLiteral("one.gguf");
-    presets << p;
-
-    QString err;
-    QVERIFY(ModelPresetCatalog::save(userPath, presets, err));
-    QVERIFY(QFile::exists(userPath));
-
-    // The file round-trips: load() reads the two sources and returns `one`.
-    const QList<ModelPreset> loaded = ModelPresetCatalog::load(ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance())), userPath, err);
-    QVERIFY(err.isEmpty());
-    bool sawSaved = false;
-    for (const ModelPreset &pp : loaded)
-        if (pp.id == QStringLiteral("one"))
-            sawSaved = true;
-    QVERIFY(sawSaved);
-
-    // "Restore defaults" removes the user catalog.
-    QVERIFY(ModelPresetCatalog::resetUserCatalog(userPath, err));
-    QVERIFY(!QFile::exists(userPath));
-    err.clear();
-    // After reset the user catalog is gone: load() only yields built-ins.
-    const QList<ModelPreset> afterReset = ModelPresetCatalog::load(ModelPresetCatalog::expand(modelDescriptorsFromProfiles(ModelProfiles::instance())), userPath, err);
-    QVERIFY(err.isEmpty());
-    bool hasOne = false;
-    for (const ModelPreset &pp : afterReset)
-        if (pp.id == QStringLiteral("one"))
-            hasOne = true;
-    QVERIFY(!hasOne);
-}
-
-QTEST_MAIN(TestModelPresetCatalog)
-#include "test_model_preset_catalog.moc"
+QTEST_MAIN(TestModelPresetCatalogShipped)
+#include "test_model_preset_catalog_shipped.moc"

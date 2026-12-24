@@ -6,28 +6,23 @@
 
 #include <cstring>
 
-#include "core/ModelProfiles.h"
 #include "gladllm/HardwareInfo.h"
-#include "gladllm/KnownModels.h"
+#include "gladllm/ModelDescriptor.h"
 #include "gladllm/ModelMemoryEstimator.h"
-#include "runtime/ModelDescriptors.h"
 
-using namespace gladocr;
 using gladllm::budgetFromLaunch;
 using gladllm::estimateMemory;
 using gladllm::estimateModelMemory;
-using gladllm::KnownModels;
 using gladllm::LaunchParameter;
 using gladllm::LaunchProfile;
 using gladllm::LaunchValueKind;
 using gladllm::MemorySplit;
-using gladllm::ModelDescriptor;
 using gladllm::ModelMemoryBudget;
+using gladllm::ModelMemoryCard;
 using gladllm::ModelMemoryEstimate;
 using gladllm::ModelMemoryShape;
 using gladllm::ramFloorLabelBytes;
 using gladllm::shapeFromCard;
-using gladllm::shapeFromFile;
 using gladllm::splitForVramBudget;
 using gladllm::systemPhysicalRamBytes;
 
@@ -228,9 +223,6 @@ private slots:
     void aFlatVisionCostDoesNotFollowTheTokenCount();
     void aDraftOfItsOwnHoldsAContext();
     void aSlidingWindowCacheHasAFixedPart();
-    void everyProfileCarriesItsArchitecture();
-    void theRequirementFollowsTheMeasuredNumbers();
-    void aPageFillsTheImageBudgetAndACropDoesNot();
     void theLaunchProfileSetsTheBudget();
     void systemRamIsPositive();
     void cpuOffloadAddsFloorAndRamFloor();
@@ -391,30 +383,30 @@ void TestModelMemoryEstimator::countsTheVisionEncoderAndTheOverhead()
 // its KV cache and its compute buffer are all memory the card has to hold.
 void TestModelMemoryEstimator::aDraftOfItsOwnHoldsAContext()
 {
-    const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
-    const ModelProfiles::Profile *gemma = ModelProfiles::find(profiles, QStringLiteral("gemma-4-e4b"));
-    QVERIFY(gemma);
-    QVERIFY(gemma->memory.draftBytes > 0);
-    QVERIFY(gemma->memory.draftKvBytesPerToken > 0);
-    QVERIFY(gemma->memory.draftContextBytes > 0);
+    ModelMemoryCard card;
+    card.valid = true;
+    card.nLayer = 30;
+    card.nKvLayers = 6;
+    card.nHead = 16;
+    card.nKvHead = 4;
+    card.headDim = 256;
+    card.nEmbd = 2560;
+    card.nFf = 10240;
+    card.draftBytes = 251939328LL;
+    card.draftKvBytesPerToken = 4096;
+    card.draftContextBytes = 346051051LL;
 
-    KnownModels models;
-    models.set(modelDescriptorsFromProfiles(profiles));
-    const ModelDescriptor *gemmaDesc = models.find(QStringLiteral("gemma-4-e4b"));
-    QVERIFY(gemmaDesc);
-    const ModelMemoryShape shape = shapeFromCard(gemmaDesc->memory);
-    QCOMPARE(shape.draftBytes, gemma->memory.draftBytes);
+    const ModelMemoryShape shape = shapeFromCard(card);
+    QCOMPARE(shape.draftBytes, card.draftBytes);
 
     ModelMemoryBudget budget;
     budget.ctxSize = 16384;
     budget.ubatchTokens = 512;
     const ModelMemoryEstimate e = estimateMemory(shape, budget);
-    // the draft context's KV cache follows the context, the rest does not
-    QCOMPARE(e.draftContextBytes, gemma->memory.draftContextBytes + gemma->memory.draftKvBytesPerToken * 16384);
+    QCOMPARE(e.draftContextBytes, card.draftContextBytes + card.draftKvBytesPerToken * 16384);
     QCOMPARE(e.totalBytes, e.modelBytes + e.draftBytes + e.draftContextBytes + e.mmprojBytes + e.kvCacheBytes + e.computeBufferBytes + e.visionBufferBytes);
     QVERIFY(e.requiredVramBytes > e.totalBytes);
 
-    // a bigger context makes the draft's cache bigger
     ModelMemoryBudget bigger = budget;
     bigger.ctxSize = 32768;
     QVERIFY(estimateMemory(shape, bigger).draftContextBytes > e.draftContextBytes);
@@ -424,21 +416,22 @@ void TestModelMemoryEstimator::aDraftOfItsOwnHoldsAContext()
 // the sliding layers get a fixed number of cells.
 void TestModelMemoryEstimator::aSlidingWindowCacheHasAFixedPart()
 {
-    const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
-    const ModelProfiles::Profile *gemma = ModelProfiles::find(profiles, QStringLiteral("gemma-4-12b"));
-    QVERIFY(gemma);
-    QVERIFY(gemma->memory.kvBytesFixed > 0);
+    ModelMemoryCard card;
+    card.valid = true;
+    card.nLayer = 48;
+    card.nKvLayers = 8;
+    card.nHead = 16;
+    card.nKvHead = 2;
+    card.headDim = 256;
+    card.nEmbd = 3840;
+    card.nFf = 15360;
+    card.kvBytesFixed = 402653184LL;
 
-    KnownModels models;
-    models.set(modelDescriptorsFromProfiles(profiles));
-    const ModelDescriptor *gemmaDesc = models.find(QStringLiteral("gemma-4-12b"));
-    QVERIFY(gemmaDesc);
-    const ModelMemoryShape shape = shapeFromCard(gemmaDesc->memory);
+    const ModelMemoryShape shape = shapeFromCard(card);
     ModelMemoryBudget budget;
     budget.ctxSize = 16384;
     const ModelMemoryEstimate e = estimateMemory(shape, budget);
-    // the full-attention layers follow the context, the sliding cells do not
-    QCOMPARE(e.kvCacheBytes, 2LL * gemma->memory.nKvLayers * gemma->memory.nKvHead * gemma->memory.headDim * 2 * 16384 + gemma->memory.kvBytesFixed);
+    QCOMPARE(e.kvCacheBytes, 2LL * card.nKvLayers * card.nKvHead * card.headDim * 2 * 16384 + card.kvBytesFixed);
 
     ModelMemoryBudget smaller = budget;
     smaller.ctxSize = 8192;
@@ -446,131 +439,29 @@ void TestModelMemoryEstimator::aSlidingWindowCacheHasAFixedPart()
     QCOMPARE(less.kvCacheBytes, e.kvCacheBytes - 128LL * 1024 * 1024);
 }
 
-// Every shipped model ships the architecture the estimate needs: a
-// quantization that is not downloaded yet has no header to read.
 // A projector whose cost does not follow the token count carries the whole
-// working set: the gemma-4-E4B runs without flash attention, so its encoder
-// holds an attention matrix over every patch of the page.
+// working set.
 void TestModelMemoryEstimator::aFlatVisionCostDoesNotFollowTheTokenCount()
 {
-    const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
-    const ModelProfiles::Profile *e4b = ModelProfiles::find(profiles, QStringLiteral("gemma-4-e4b"));
-    QVERIFY(e4b);
-    QVERIFY(e4b->memory.visionBufferBytes > 0);
+    ModelMemoryCard card;
+    card.valid = true;
+    card.nLayer = 30;
+    card.nKvLayers = 6;
+    card.nHead = 16;
+    card.nKvHead = 4;
+    card.headDim = 256;
+    card.nEmbd = 2560;
+    card.visionBufferBytes = 512LL * 1024 * 1024;
 
-    KnownModels models;
-    models.set(modelDescriptorsFromProfiles(profiles));
-    const ModelDescriptor *e4bDesc = models.find(QStringLiteral("gemma-4-e4b"));
-    QVERIFY(e4bDesc);
-    const ModelMemoryShape shape = shapeFromCard(e4bDesc->memory);
+    const ModelMemoryShape shape = shapeFromCard(card);
     ModelMemoryBudget budget;
     budget.visionTokens = 1120;
     const ModelMemoryEstimate e = estimateMemory(shape, budget);
-    QCOMPARE(e.visionBufferBytes, e4b->memory.visionBufferBytes);
+    QCOMPARE(e.visionBufferBytes, card.visionBufferBytes);
 
     ModelMemoryBudget bigger = budget;
     bigger.visionTokens = 4480;
     QCOMPARE(estimateMemory(shape, bigger).visionBufferBytes, e.visionBufferBytes);
-}
-
-void TestModelMemoryEstimator::everyProfileCarriesItsArchitecture()
-{
-    const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
-    QVERIFY(!profiles.isEmpty());
-    for (const ModelProfiles::Profile &profile : profiles) {
-        // The universal profile runs on the other server (ADR 336): there is
-        // no local run to estimate, so it ships no architecture at all.
-        if (profile.externalOnly)
-            continue;
-        QVERIFY2(profile.memory.valid, qPrintable(profile.id));
-        QVERIFY(profile.memory.nEmbd > 0);
-        QVERIFY(profile.memory.nLayer > 0);
-        // the vision cost is a rate per image token, or the whole working set
-        // of a projector whose cost does not follow the token count
-        QVERIFY(profile.memory.visionBytesPerToken > 0 || profile.memory.visionBufferBytes > 0);
-        QVERIFY(profile.files.mmproj.sizeBytes > 0);
-    }
-    // the minicpm-jev keeps a cache in 6 of its 24 layers
-    const ModelProfiles::Profile *jev = ModelProfiles::find(profiles, QStringLiteral("minicpm-jev"));
-    QVERIFY(jev);
-    QCOMPARE(jev->memory.nKvLayers, 6);
-    KnownModels models;
-    models.set(modelDescriptorsFromProfiles(profiles));
-    const ModelDescriptor *jevDesc = models.find(QStringLiteral("minicpm-jev"));
-    QVERIFY(jevDesc);
-    const ModelMemoryShape shape = shapeFromCard(jevDesc->memory);
-    QCOMPARE(shape.nKvLayers, 6);
-    QCOMPARE(shape.nEmbd, 2048);
-}
-
-// The requirement of the two models the numbers were measured on: the
-// minicpm-jev, whose two-image decision request runs on the launch profile
-// the decision role ships, and the GLM-OCR, whose page recognition reserves
-// more in the vision encoder than in the cache.
-void TestModelMemoryEstimator::theRequirementFollowsTheMeasuredNumbers()
-{
-    const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
-
-    const ModelProfiles::Profile *jev = ModelProfiles::find(profiles, QStringLiteral("minicpm-jev"));
-    QVERIFY(jev);
-    KnownModels models;
-    models.set(modelDescriptorsFromProfiles(profiles));
-    const ModelDescriptor *jevDesc = models.find(QStringLiteral("minicpm-jev"));
-    QVERIFY(jevDesc);
-    ModelMemoryShape jevShape = shapeFromCard(jevDesc->memory);
-    jevShape.weightsBytes = 2012021120;  // the curated Q8_0
-    jevShape.projectorBytes = jev->files.mmproj.sizeBytes;
-    jevShape.draftBytes = jev->memory.draftBytes;
-    ModelMemoryBudget jevBudget;
-    jevBudget.ctxSize = 16384;  // the launch profile the decision role ships
-    jevBudget.ubatchTokens = 512;
-    jevBudget.visionTokens = ModelProfiles::visionTokensFor(*jev, QStringLiteral("decision"));
-    QCOMPARE(jevBudget.visionTokens, 512);  // the decision task sends a crop: the floor, not the page budget
-    const ModelMemoryEstimate jevEstimate = estimateMemory(jevShape, jevBudget);
-    // six of the 24 layers keep a cache at the 16384 context
-    QCOMPARE(jevEstimate.kvCacheBytes, 2LL * jev->memory.nKvLayers * jev->memory.nKvHead * jev->memory.headDim * 2 * 16384);
-    QVERIFY(jevEstimate.visionBufferBytes > 0);
-    // the two-image request: the requirement holds the weights, the projector
-    // and the cache with room for the buffers
-    QVERIFY(jevEstimate.requiredVramBytes > jevShape.weightsBytes + jevShape.projectorBytes + jevEstimate.kvCacheBytes);
-    QVERIFY(jevEstimate.requiredVramBytes < 6LL * 1024 * 1024 * 1024);
-
-    const ModelProfiles::Profile *glm = ModelProfiles::find(profiles, QStringLiteral("glm-ocr"));
-    QVERIFY(glm);
-    const ModelDescriptor *glmDesc = models.find(QStringLiteral("glm-ocr"));
-    QVERIFY(glmDesc);
-    ModelMemoryShape glmShape = shapeFromCard(glmDesc->memory);
-    glmShape.weightsBytes = 950433408;  // the curated Q8_0
-    glmShape.projectorBytes = glm->files.mmproj.sizeBytes;
-    ModelMemoryBudget glmBudget;
-    glmBudget.ctxSize = 16384;
-    glmBudget.ubatchTokens = 512;
-    glmBudget.visionTokens = ModelProfiles::visionTokensFor(*glm, QStringLiteral("layout"));
-    QCOMPARE(glmBudget.visionTokens, 6144);
-    const ModelMemoryEstimate glmEstimate = estimateMemory(glmShape, glmBudget);
-    // the page fills the image budget: the encoder reserves more than the cache
-    QVERIFY(glmEstimate.visionBufferBytes > glmEstimate.kvCacheBytes);
-    QVERIFY(glmEstimate.requiredVramBytes > 4LL * 1024 * 1024 * 1024);
-}
-
-// A page fills the model's image budget; a block crop stays at the floor the
-// model declares.
-void TestModelMemoryEstimator::aPageFillsTheImageBudgetAndACropDoesNot()
-{
-    const QList<ModelProfiles::Profile> profiles = ModelProfiles::instance();
-    const ModelProfiles::Profile *glm = ModelProfiles::find(profiles, QStringLiteral("glm-ocr"));
-    QVERIFY(glm);
-    // a page fills the model's image budget — glm-ocr ships no layout role, so
-    // the budget is the one the profile declares
-    QCOMPARE(ModelProfiles::visionTokensFor(*glm, QStringLiteral("layout")), 6144);
-    // the block role: a crop is scaled up to the floor the model declares
-    QCOMPARE(ModelProfiles::visionTokensFor(*glm, QStringLiteral("blockRecognition")), 456);
-
-    // a model that declares no budget: a page falls back to the model's own
-    const ModelProfiles::Profile *mineru = ModelProfiles::find(profiles, QStringLiteral("mineru"));
-    QVERIFY(mineru);
-    QCOMPARE(ModelProfiles::visionTokensFor(*mineru, QStringLiteral("layout")), mineru->memory.visionTokens);
-    QVERIFY(ModelProfiles::visionTokensFor(*mineru, QStringLiteral("blockRecognition")) < mineru->memory.visionTokens);
 }
 
 // The launch profile is what the server runs with: the context, the ubatch

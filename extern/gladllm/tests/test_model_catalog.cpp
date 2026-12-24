@@ -6,16 +6,16 @@
 #include <QTcpSocket>
 #include <QTest>
 
-#include "core/ModelProfiles.h"
 #include "gladllm/KnownModels.h"
 #include "gladllm/ModelCatalog.h"
-#include "runtime/ModelDescriptors.h"
+#include "gladllm/ModelDescriptor.h"
 
-using namespace gladocr;
 using gladllm::HfFile;
 using gladllm::KnownModels;
 using gladllm::ModelCatalog;
+using gladllm::ModelDescriptor;
 using gladllm::ModelFileKind;
+using gladllm::ModelQuantization;
 
 namespace {
 
@@ -220,14 +220,24 @@ void TestModelCatalog::extractsQuantization()
 
 void TestModelCatalog::resolvesQuantizationFromTheProfile()
 {
+    ModelDescriptor descriptor;
+    descriptor.id = QStringLiteral("example-12b");
+    descriptor.title = QStringLiteral("Example 12B");
+    descriptor.files.repo = QStringLiteral("org/example-12B-qat-GGUF");
+    ModelQuantization q;
+    q.id = QStringLiteral("q4_k_xl");
+    q.file = QStringLiteral("example-12B-qat-UD-Q4_K_XL.gguf");
+    q.sizeBytes = 1024;
+    descriptor.files.quants.append(q);
+
     KnownModels models;
-    models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
+    models.set({descriptor});
     // The file name carries a truncated quant token ("…-UD-Q4_K_XL.gguf" reads
     // as "Q4_K"), so the quantization comes from the model descriptor.
-    QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("gemma-4-12B-it-qat-UD-Q4_K_XL.gguf")), QStringLiteral("Q4_K_XL"));
+    QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("org/example-12B-qat-GGUF"), QStringLiteral("example-12B-qat-UD-Q4_K_XL.gguf")), QStringLiteral("Q4_K_XL"));
     // The descriptor knows the file by name; the quant token in the name wins
     // only for a repo no descriptor describes.
-    QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("unsloth/gemma-4-12B-it-qat-GGUF"), QStringLiteral("other.gguf")), QString());
+    QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("org/example-12B-qat-GGUF"), QStringLiteral("other.gguf")), QString());
     QCOMPARE(ModelCatalog::quantizationForFile(models, QStringLiteral("org/unknown"), QStringLiteral("model-Q4_K_M.gguf")), QStringLiteral("Q4_K_M"));
 }
 

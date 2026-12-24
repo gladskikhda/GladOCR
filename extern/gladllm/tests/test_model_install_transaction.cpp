@@ -2,27 +2,18 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "config/SettingsStore.h"
-#include "core/ModelProfiles.h"
+#include "FakeRuntimeSettings.h"
 #include "gladllm/InstalledState.h"
 #include "gladllm/KnownModels.h"
-#include "gladllm/LaunchProfileStore.h"
 #include "gladllm/ModelCatalog.h"
 #include "gladllm/ModelInstallTransaction.h"
-#include "gladllm/ModelPreset.h"
+#include "gladllm/ModelRegistry.h"
 #include "gladllm/RuntimePaths.h"
-#include "gladllm/StagedInstall.h"
 #include "gladllm/TaskRegistry.h"
-#include "runtime/ModelDescriptors.h"
-#include "runtime/RuntimeHost.h"
-#include "runtime/RuntimeSettingsAdapter.h"
-#include "testsettings.h"
 
-using namespace gladocr;
 using gladllm::HfFile;
 using gladllm::InstalledState;
 using gladllm::KnownModels;
-using gladllm::LaunchProfileStore;
 using gladllm::ModelCatalog;
 using gladllm::ModelInstallTransaction;
 using gladllm::ModelRegistry;
@@ -59,17 +50,10 @@ class TestModelInstallTransaction : public QObject
     Q_OBJECT
 
 private:
-    // Must precede any SettingsStore created by the tests (see the header).
-    TestSettingsIsolation m_settingsIsolation;
     QTemporaryDir m_dir;
 
 private slots:
-    void initTestCase()
-    {
-        QVERIFY(m_dir.isValid());
-        QCoreApplication::setOrganizationName(QStringLiteral("gladocr_test"));
-        QCoreApplication::setApplicationName(QStringLiteral("test_model_install_transaction"));
-    }
+    void initTestCase() { QVERIFY(m_dir.isValid()); }
 
     void repoDirNameSanitizes()
     {
@@ -230,26 +214,18 @@ private slots:
     // shared install lock back when it is cancelled.
     void cancelledInstallLeavesNoModelDirectoryAndReleasesTheLock()
     {
-        SettingsStore settings;
-        settings.setRuntimeRootDir(m_dir.filePath(QStringLiteral("runtime")));
-        settings.setRuntimeModelsDir(m_dir.filePath(QStringLiteral("models")));
-        const QString presetsPath = QDir(m_dir.path()).filePath(QStringLiteral("launch-presets.json"));
-        {
-            QFile f(presetsPath);
-            QVERIFY(f.open(QIODevice::WriteOnly));
-            f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }"));
-        }
-        RuntimeSettingsAdapter runtimeSettings(settings);
+        FakeRuntimeSettings runtimeSettings;
+        runtimeSettings.runtimeRootDir_ = m_dir.filePath(QStringLiteral("runtime"));
+        runtimeSettings.runtimeModelsDir_ = m_dir.filePath(QStringLiteral("models"));
         InstalledState installed(runtimeSettings);
 
-        const RuntimePaths paths(settings.runtimeRootDir(), settings.runtimeModelsDir());
+        const RuntimePaths paths(runtimeSettings.runtimeRootDir(), runtimeSettings.runtimeModelsDir());
         paths.ensureDirectories();
 
         TaskRegistry tasks;
-        registerTasks(tasks);
+        tasks.registerTask(QStringLiteral("blockRecognition"), QStringLiteral("Block recognition"), {QStringLiteral("check")});
+        tasks.setDefaultTask(QStringLiteral("blockRecognition"));
         KnownModels models;
-        models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
-        LaunchProfileStore launchProfiles(runtimeSettings, models, presetsPath);
         ModelInstallTransaction tx(runtimeSettings, installed, models, tasks);
         tx.cancel();
 
@@ -261,23 +237,15 @@ private slots:
 
     void cancelAndShutdownAreSafeWhenIdle()
     {
-        SettingsStore settings;
-        settings.setRuntimeRootDir(m_dir.filePath(QStringLiteral("runtime")));
-        settings.setRuntimeModelsDir(m_dir.filePath(QStringLiteral("models")));
+        FakeRuntimeSettings runtimeSettings;
+        runtimeSettings.runtimeRootDir_ = m_dir.filePath(QStringLiteral("runtime"));
+        runtimeSettings.runtimeModelsDir_ = m_dir.filePath(QStringLiteral("models"));
 
-        const QString presetsPath = QDir(m_dir.path()).filePath(QStringLiteral("launch-presets.json"));
-        {
-            QFile f(presetsPath);
-            QVERIFY(f.open(QIODevice::WriteOnly));
-            f.write(QByteArrayLiteral("{ \"schemaVersion\": 1, \"profiles\": [] }"));
-        }
-        RuntimeSettingsAdapter runtimeSettings(settings);
         InstalledState installed(runtimeSettings);
         TaskRegistry tasks;
-        registerTasks(tasks);
+        tasks.registerTask(QStringLiteral("blockRecognition"), QStringLiteral("Block recognition"), {QStringLiteral("check")});
+        tasks.setDefaultTask(QStringLiteral("blockRecognition"));
         KnownModels models;
-        models.set(modelDescriptorsFromProfiles(ModelProfiles::instance()));
-        LaunchProfileStore launchProfiles(runtimeSettings, models, presetsPath);
         ModelInstallTransaction tx(runtimeSettings, installed, models, tasks);
         QCOMPARE(tx.state(), ModelInstallTransaction::State::Idle);
         QVERIFY(!tx.busy());
