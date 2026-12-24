@@ -22,13 +22,11 @@
 #include <unistd.h>
 #endif
 
+#include "gladllm/DownloadTask.h"
 #include "gladllm/FileDigest.h"
-#include "runtime/DownloadTask.h"
-#include "runtime/HttpClient.h"
+#include "gladllm/HttpClient.h"
 
-using gladllm::sha256File;
-
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -507,7 +505,7 @@ void DownloadTask::handleRedirect(const QUrl &target)
         return;
     }
 
-    if (next.host() != m_effectiveUrl.host())
+    if (!HttpClient::isSameOrigin(next, m_effectiveUrl))
         m_authorization.clear();
 
     m_effectiveUrl = next;
@@ -684,4 +682,4 @@ void DownloadTask::abortDownload()
     }
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

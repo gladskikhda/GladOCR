@@ -10,11 +10,11 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-#include "runtime/DownloadGroup.h"
-#include "runtime/DownloadManager.h"
-#include "runtime/DownloadTask.h"
+#include "gladllm/DownloadGroup.h"
+#include "gladllm/DownloadManager.h"
+#include "gladllm/DownloadTask.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 // ---------------------------------------------------------------------------
 // Test double: a minimal HTTP/1.1 server on loopback that exercises the exact

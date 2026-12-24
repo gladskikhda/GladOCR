@@ -11,7 +11,9 @@
 #include "runtime/ModelCatalog.h"
 
 #include "core/ModelProfiles.h"
-#include "runtime/HttpClient.h"
+#include "gladllm/HttpClient.h"
+
+using gladllm::HttpClient;
 
 namespace gladocr {
 

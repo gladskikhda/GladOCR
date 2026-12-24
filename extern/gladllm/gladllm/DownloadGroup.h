@@ -4,9 +4,9 @@
 #include <QObject>
 #include <QPointer>
 
-#include "runtime/DownloadTask.h"
+#include "gladllm/DownloadTask.h"
 
-namespace gladocr {
+namespace gladllm {
 
 class DownloadManager;
 
@@ -46,4 +46,4 @@ private:
     QString m_firstError;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

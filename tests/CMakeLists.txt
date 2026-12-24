@@ -1051,16 +1051,6 @@ qt_add_resources(decision_pair_dump "decision_pair_dump_preview_res"
 )
 gladocr_add_profile_resources(decision_pair_dump)
 
-# ---- Shared HTTP policy (ADR 108) -----------------------------------------
-qt_add_executable(test_http_client test_http_client.cpp)
-
-target_link_libraries(test_http_client PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-# --- Transport and managed server ---
-add_test(NAME test_http_client COMMAND test_http_client)
-
 # ---- Stage B: capabilities -------------------------------------------------
 qt_add_executable(test_capabilities test_capabilities.cpp)
 
@@ -1126,15 +1116,6 @@ target_link_libraries(test_model_memory_estimator PRIVATE
 gladocr_add_profile_resources(test_model_memory_estimator)
 # --- Downloads, catalogs, installs, locks ---
 add_test(NAME test_model_memory_estimator COMMAND test_model_memory_estimator)
-
-# ---- Stage C: download manager ------------------------------------------
-qt_add_executable(test_download_manager test_download_manager.cpp)
-
-target_link_libraries(test_download_manager PRIVATE
-    Qt6::Test
-    gladocr_runtime
-)
-add_test(NAME test_download_manager COMMAND test_download_manager)
 
 # ---- Stage D: release catalog -------------------------------------------
 qt_add_executable(test_release_catalog test_release_catalog.cpp)

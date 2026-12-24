@@ -3,11 +3,11 @@
 #include <QList>
 #include <QObject>
 
-#include "runtime/DownloadTask.h"
+#include "gladllm/DownloadTask.h"
 
 class QNetworkAccessManager;
 
-namespace gladocr {
+namespace gladllm {
 
 class DownloadManager : public QObject
 {
@@ -47,4 +47,4 @@ private:
     DownloadTask::FreeBytesQuery m_freeBytesQuery;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

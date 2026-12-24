@@ -4,9 +4,9 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 
-#include "runtime/HttpClient.h"
+#include "gladllm/HttpClient.h"
 
-using namespace gladocr;
+using namespace gladllm;
 
 namespace {
 
@@ -20,9 +20,10 @@ public:
         connect(&m_target, &QTcpServer::newConnection, this, [this]() {
             while (QTcpSocket *socket = m_target.nextPendingConnection()) {
                 connect(socket, &QTcpSocket::readyRead, this, [this, socket]() {
-                    if (!socket->readAll().contains("\r\n\r\n"))
+                    m_request += socket->readAll();
+                    if (!m_request.contains("\r\n\r\n"))
                         return;
-                    sawAuthorization = socket->readAll().contains(QByteArrayLiteral("Authorization"));
+                    sawAuthorization = m_request.contains(QByteArrayLiteral("Authorization"));
                     ++m_targetHits;
                     const QByteArray body("moved");
                     socket->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
@@ -64,6 +65,7 @@ public:
 private:
     QTcpServer m_origin;
     QTcpServer m_target;
+    QByteArray m_request;
 };
 
 }  // namespace

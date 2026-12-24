@@ -12,14 +12,17 @@
 
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
+#include "gladllm/DownloadGroup.h"
+#include "gladllm/DownloadManager.h"
 #include "gladllm/FileDigest.h"
-#include "runtime/DownloadGroup.h"
-#include "runtime/DownloadManager.h"
 #include "runtime/ModelInstallTransaction.h"
 
 #include "config/RuntimePaths.h"
 #include "runtime/InstalledState.h"
 
+using gladllm::DownloadGroup;
+using gladllm::DownloadManager;
+using gladllm::DownloadTask;
 using gladllm::InstallLockGuard;
 using gladllm::sha256File;
 using gladllm::StagedInstall;

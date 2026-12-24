@@ -15,12 +15,15 @@
 
 class QJsonObject;
 
+namespace gladllm {
+class DownloadGroup;
+class DownloadManager;
+}  // namespace gladllm
+
 namespace gladocr {
 
 class InstalledState;
 
-class DownloadGroup;
-class DownloadManager;
 class SettingsStore;
 
 class ModelInstallTransaction : public QObject
@@ -98,8 +101,8 @@ private:
 
     SettingsStore &m_settings;
     InstalledState &m_installState;
-    DownloadManager *m_downloads = nullptr;
-    DownloadGroup *m_group = nullptr;
+    gladllm::DownloadManager *m_downloads = nullptr;
+    gladllm::DownloadGroup *m_group = nullptr;
 
     State m_state = Idle;
     bool m_busy = false;

@@ -17,8 +17,10 @@
 
 #include "runtime/ReleaseCatalog.h"
 
+#include "gladllm/HttpClient.h"
 #include "runtime/HardwareInfo.h"
-#include "runtime/HttpClient.h"
+
+using gladllm::HttpClient;
 
 namespace gladocr {
 

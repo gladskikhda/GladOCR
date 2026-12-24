@@ -12,14 +12,17 @@
 
 #include "config/SettingsStore.h"
 #include "gladllm/ArchiveExtractor.h"
-#include "runtime/DownloadGroup.h"
-#include "runtime/DownloadManager.h"
-#include "runtime/DownloadTask.h"
+#include "gladllm/DownloadGroup.h"
+#include "gladllm/DownloadManager.h"
+#include "gladllm/DownloadTask.h"
 #include "runtime/InstallTransaction.h"
 #include "runtime/ReleaseCatalog.h"
 #include "runtime/RuntimeInstaller.h"
 
 using gladllm::ArchiveExtractor;
+using gladllm::DownloadGroup;
+using gladllm::DownloadManager;
+using gladllm::DownloadTask;
 using gladllm::ExtractResult;
 
 namespace gladocr {

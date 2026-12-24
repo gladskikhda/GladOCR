@@ -41,8 +41,16 @@ qt_add_library(gladllm STATIC
     gladllm/ByteSize.h
     gladllm/ByteSize.cpp
     gladllm/ConnectionMode.h
+    gladllm/DownloadGroup.h
+    gladllm/DownloadGroup.cpp
+    gladllm/DownloadManager.h
+    gladllm/DownloadManager.cpp
+    gladllm/DownloadTask.h
+    gladllm/DownloadTask.cpp
     gladllm/FileDigest.h
     gladllm/FileDigest.cpp
+    gladllm/HttpClient.h
+    gladllm/HttpClient.cpp
     gladllm/InstallLockGuard.h
     gladllm/InstallLockGuard.cpp
     gladllm/StagedInstall.h

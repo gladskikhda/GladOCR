@@ -1,11 +1,11 @@
 #include <QNetworkAccessManager>
 #include <QStorageInfo>
 
-#include "runtime/DownloadManager.h"
-#include "runtime/DownloadTask.h"
-#include "runtime/HttpClient.h"
+#include "gladllm/DownloadManager.h"
+#include "gladllm/DownloadTask.h"
+#include "gladllm/HttpClient.h"
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 constexpr int kMaxFinishedTasks = 10;
@@ -141,4 +141,4 @@ void DownloadManager::evictFinishedTasks()
     }
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

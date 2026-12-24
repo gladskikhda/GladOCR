@@ -16,10 +16,13 @@
 #include "runtime/InstallTransaction.h"
 #include "runtime/ReleaseCatalog.h"
 
-namespace gladocr {
-
+namespace gladllm {
 class DownloadGroup;
 class DownloadManager;
+}  // namespace gladllm
+
+namespace gladocr {
+
 class SettingsStore;
 
 class RuntimeInstaller : public QObject
@@ -216,8 +219,8 @@ private:
     QString m_downloadedMainZip;
     QString m_downloadedCudartZip;
 
-    DownloadManager *m_downloads = nullptr;
-    DownloadGroup *m_group = nullptr;
+    gladllm::DownloadManager *m_downloads = nullptr;
+    gladllm::DownloadGroup *m_group = nullptr;
     gladllm::InstallLockGuard m_installLock;
 };
 

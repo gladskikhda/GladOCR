@@ -171,8 +171,6 @@ target_link_libraries(gladocr_parsers PUBLIC gladocr_core Qt6::Core)
 
 # ---- gladocr_runtime -----------------------------------------------------------
 qt_add_library(gladocr_runtime STATIC
-    runtime/HttpClient.h
-    runtime/HttpClient.cpp
     runtime/InstalledReconcile.h
     runtime/InstalledReconcile.cpp
     runtime/InstalledState.h
@@ -196,12 +194,6 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ProcessGuard.h
     runtime/ServerOwner.h
     runtime/ServerOwner.cpp
-    runtime/DownloadTask.h
-    runtime/DownloadTask.cpp
-    runtime/DownloadManager.h
-    runtime/DownloadManager.cpp
-    runtime/DownloadGroup.h
-    runtime/DownloadGroup.cpp
     runtime/RuntimeController.h
     runtime/RuntimeController.cpp
     runtime/ConnectionProbe.h

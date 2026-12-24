@@ -20,8 +20,8 @@
 #include "core/LaunchProfile.h"
 #include "core/ModelProfiles.h"
 #include "gladllm/ByteSize.h"
+#include "gladllm/HttpClient.h"
 #include "runtime/HardwareInfo.h"
-#include "runtime/HttpClient.h"
 #include "runtime/InstalledState.h"
 #include "runtime/LaunchProfileStore.h"
 #include "runtime/LlamaServerProcess.h"
@@ -37,6 +37,7 @@
 
 using gladllm::ConnectionMode;
 using gladllm::formatBytes;
+using gladllm::HttpClient;
 
 namespace gladocr {
 

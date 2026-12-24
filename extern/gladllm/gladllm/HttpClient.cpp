@@ -1,11 +1,11 @@
-#include "runtime/HttpClient.h"
+#include "gladllm/HttpClient.h"
 
 #include <QEventLoop>
 #include <QNetworkAccessManager>
 #include <QNetworkProxyFactory>
 #include <QTimer>
 
-namespace gladocr {
+namespace gladllm {
 
 namespace {
 
@@ -84,7 +84,7 @@ HttpClient::Redirect HttpClient::redirectFor(const QNetworkReply *reply, const Q
     redirect.present = true;
     redirect.target = current.resolved(target);
     redirect.allowed = hopsUsed < maxHops && isAllowedUrl(redirect.target, allowInsecure);
-    redirect.crossHost = redirect.target.host() != current.host();
+    redirect.crossHost = !isSameOrigin(redirect.target, current);
     return redirect;
 }
 
@@ -161,4 +161,4 @@ HttpClient::Response HttpClient::get(QNetworkAccessManager *nam, const QUrl &url
     }
 }
 
-}  // namespace gladocr
+}  // namespace gladllm

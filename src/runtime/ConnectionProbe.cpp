@@ -10,7 +10,9 @@
 #include <QtConcurrent>
 
 #include "config/SettingsStore.h"
-#include "runtime/HttpClient.h"
+#include "gladllm/HttpClient.h"
+
+using gladllm::HttpClient;
 
 namespace gladocr {
 

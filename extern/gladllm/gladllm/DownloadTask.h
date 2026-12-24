@@ -13,7 +13,7 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 
-namespace gladocr {
+namespace gladllm {
 
 QString sanitizeFileName(const QString &name);
 
@@ -162,4 +162,4 @@ private:
     FreeBytesQuery m_freeBytesQuery;
 };
 
-}  // namespace gladocr
+}  // namespace gladllm

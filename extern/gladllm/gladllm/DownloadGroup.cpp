@@ -1,10 +1,10 @@
-#include "runtime/DownloadGroup.h"
+#include "gladllm/DownloadGroup.h"
 
-#include "runtime/DownloadManager.h"
+#include "gladllm/DownloadManager.h"
 
 #include <algorithm>
 
-namespace gladocr {
+namespace gladllm {
 
 DownloadGroup::DownloadGroup(DownloadManager *manager, QObject *parent) : QObject(parent), m_manager(manager)
 {
@@ -68,4 +68,4 @@ void DownloadGroup::onOneFinished(DownloadTask *task, bool ok)
         emit allFinished(!m_failed);
 }
 
-}  // namespace gladocr
+}  // namespace gladllm
