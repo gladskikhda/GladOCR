@@ -284,9 +284,26 @@ if ($vcpkgRoot) {
     Write-Note "vcpkg: not installed yet, it goes to $(Select-VcpkgInstallRoot -Explicit $VcpkgRoot)"
 }
 
+$gladllmCmake = Join-Path $RepoRoot 'extern\gladllm\CMakeLists.txt'
+$gladllmReady = Test-Path -LiteralPath $gladllmCmake
+if ($gladllmReady) {
+    Write-Good 'gladllm submodule: initialized'
+} else {
+    Write-Note 'gladllm submodule: not initialized yet, it will be fetched via git submodule update --init --recursive'
+}
+
 if ($CheckOnly) {
     Write-Step 'Check only - nothing was changed'
     exit 0
+}
+
+if (-not $gladllmReady) {
+    Write-Step 'Initializing git submodules (extern/gladllm)'
+    Invoke-Native -FilePath 'git' -Arguments @('submodule', 'update', '--init', '--recursive') -WorkingDirectory $RepoRoot
+    if (-not (Test-Path -LiteralPath $gladllmCmake)) {
+        throw 'extern/gladllm/CMakeLists.txt is still missing after git submodule update --init --recursive'
+    }
+    Write-Good 'gladllm submodule initialized'
 }
 
 if (-not $msvcReady) {

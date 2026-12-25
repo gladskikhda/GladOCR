@@ -403,6 +403,19 @@ ctest --test-dir build              # all unit tests (GladOCR + gladllm)
 `ctest --test-dir build -N`.
 
 ### Автономная конфигурация и тесты `gladllm` (`extern/gladllm/`)
+`extern/gladllm/` — это git-субмодуль, указывающий на
+`https://github.com/gladskikhda/GladLLM` (закреплён на теге релиза, например
+`v0.1.0`). Клонируйте репозиторий с `--recurse-submodules` или инициализируйте
+субмодуль после клонирования/обновления:
+
+```sh
+git submodule update --init --recursive
+```
+
+При неинициализированном субмодуле конфигурация CMake завершается понятной
+ошибкой. На Windows `scripts/bootstrap-windows.ps1` инициализирует его
+автоматически.
+
 Общий модуль рантайма собирается и прогоняет свои 32 юнит-теста сам по себе,
 без исходников GladOCR (см. `extern/gladllm/README.md`):
 
@@ -536,7 +549,7 @@ app-data (по умолчанию `<AppData>/gladocr/GladOCR/`, переопре
 GladOCR/
 ├── CMakeLists.txt
 ├── extern/
-│   └── gladllm/      # Общий модуль рантайма (статическая библиотека gladllm, ADR 366):
+│   └── gladllm/      # Git-субмодуль → GladLLM (статическая библиотека gladllm, ADR 366, v0.1.0):
 │                     #   gladllm/ (RuntimeController, RuntimeInstaller,
 │                     #   ModelInstaller, LlamaServerProcess, LlamaClient,
 │                     #   DownloadManager, ArchiveExtractor, LaunchProfileStore,

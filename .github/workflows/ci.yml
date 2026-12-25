@@ -47,6 +47,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Toolchain
         run: |
           sudo apt-get update
@@ -75,6 +77,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       # TODO(provision-qt): install Qt 6.10.3 into ${{ matrix.qt_prefix }}.
       - name: Show the Qt prefix in use

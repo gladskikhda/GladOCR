@@ -386,6 +386,18 @@ the `mock_llama_server` helper binary). Use `ctest --test-dir build -N` for the
 current target list.
 
 ### Standalone `gladllm` configure & test (`extern/gladllm/`)
+`extern/gladllm/` is a git submodule pointing to
+`https://github.com/gladskikhda/GladLLM` (pinned to a release tag such as
+`v0.1.0`). Clone with `--recurse-submodules`, or initialize it after cloning or
+pulling:
+
+```sh
+git submodule update --init --recursive
+```
+
+An uninitialized submodule stops CMake configure with an actionable error.
+`scripts/bootstrap-windows.ps1` initializes it automatically on Windows.
+
 The shared runtime module builds and runs its 32 unit tests on its own, without
 any GladOCR source (see `extern/gladllm/README.md`):
 
@@ -511,7 +523,7 @@ Notes:
 GladOCR/
 ├── CMakeLists.txt
 ├── extern/
-│   └── gladllm/      # Shared runtime module (gladllm static library, ADR 366):
+│   └── gladllm/      # Git submodule → GladLLM (static library gladllm, ADR 366, v0.1.0):
 │                     #   gladllm/ (RuntimeController, RuntimeInstaller,
 │                     #   ModelInstaller, LlamaServerProcess, LlamaClient,
 │                     #   DownloadManager, ArchiveExtractor, LaunchProfileStore,

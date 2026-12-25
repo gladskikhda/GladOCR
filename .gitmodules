@@ -1,0 +1,3 @@
+[submodule "extern/gladllm"]
+	path = extern/gladllm
+	url = https://github.com/gladskikhda/GladLLM.git

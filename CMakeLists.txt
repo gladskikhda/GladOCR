@@ -452,6 +452,12 @@ if(GLADOCR_BUILD_TESTS)
     enable_testing()
 endif()
 
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/extern/gladllm/CMakeLists.txt")
+    message(FATAL_ERROR
+        "The gladllm submodule at extern/gladllm is not initialized.\n"
+        "Run: git submodule update --init --recursive")
+endif()
+
 add_subdirectory(extern/gladllm)
 
 add_subdirectory(src)

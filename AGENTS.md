@@ -147,8 +147,10 @@
     `gladllm` → `gladocr_core` → `gladocr_config` → {`gladocr_models`,
     `gladocr_parsers`} → `gladocr_runtime` → `gladocr_app` → `gladocr`. A layer
     can only use what it links, and the tests link the same targets — never a
-    hand-listed copy of the sources. `gladllm` lives in `extern/gladllm/`
-    (include prefix `gladllm/`, namespace `gladllm`, Qt Core/Gui/Network/Concurrent
+    hand-listed copy of the sources. `gladllm` lives in `extern/gladllm/` as a
+    git submodule pointing to `https://github.com/gladskikhda/GladLLM` (pinned
+    to `v0.1.0`; run `git submodule update --init --recursive` on a fresh clone;
+    include prefix `gladllm/`, namespace `gladllm`, Qt Core/Gui/Network/Concurrent
     + zlib only, no GladOCR headers — gated by `scripts/check.sh`) and can be
     configured and tested standalone (`cmake -S extern/gladllm -B build/gladllm`,
     see `extern/gladllm/README.md`). Each GladOCR layer owns a directory of the

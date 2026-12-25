@@ -414,7 +414,10 @@
   обеспечивается собственным корнем заголовков и проверяется в
   `scripts/check.sh`. `SelfTestController`, `RuntimeLog`, `LogDocumentSync`,
   хост-адаптеры, OCR-промпты/парсеры, профили запросов, `SecretStore` и QML
-  остаются в GladOCR (`gladocr_runtime` — тонкий хост-остаток).
+  остаются в GladOCR (`gladocr_runtime` — тонкий хост-остаток). В фазе 2
+  `extern/gladllm/` вынесен в `https://github.com/gladskikhda/GladLLM` через
+  `git subtree split` (история до разделения помечена тегом `gladllm/pre-split`,
+  первый тег субмодуля — `v0.1.0`).
 - **369.** `gladllm` владеет собственным каталогом переводов
   (`extern/gladllm/i18n/gladllm_ru.ts`, собираемым в
   `:/gladllm/i18n/gladllm_ru.qm`) и встроенными пресетами запуска

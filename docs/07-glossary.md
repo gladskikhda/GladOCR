@@ -390,7 +390,9 @@ appendix at the end of this file.
   its own include root and gated in `scripts/check.sh`. `SelfTestController`,
   `RuntimeLog`, `LogDocumentSync`, host adapters, OCR prompts/parsers,
   request profiles, `SecretStore` and QML stay in GladOCR (`gladocr_runtime`
-  is the thin host-side remainder).
+  is the thin host-side remainder). Phase 2 extracted `extern/gladllm/` into
+  `https://github.com/gladskikhda/GladLLM` via `git subtree split` (pre-split
+  history tagged `gladllm/pre-split`, initial submodule tag `v0.1.0`).
 - **369.** `gladllm` owns its own translation catalog
   (`extern/gladllm/i18n/gladllm_ru.ts`, compiled into
   `:/gladllm/i18n/gladllm_ru.qm`) and embedded launch presets
