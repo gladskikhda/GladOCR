@@ -657,8 +657,8 @@ void TestSetupWizardQml::theWizardDoesNotLeaveTheHardwareStepWithoutTheDraft()
     const std::unique_ptr<QObject> wizard = loadFile(QStringLiteral("SetupWizard.qml"));
     QVERIFY2(wizard, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    // The managed mode puts the hardware step third.
-    wizard->setProperty("current", 2);
+    // The managed mode puts the hardware step second.
+    wizard->setProperty("current", 1);
     QCoreApplication::processEvents();
 
     QObject *next = nullptr;
@@ -670,7 +670,7 @@ void TestSetupWizardQml::theWizardDoesNotLeaveTheHardwareStepWithoutTheDraft()
     QVERIFY(QMetaObject::invokeMethod(next, "clicked"));
     QCoreApplication::processEvents();
 
-    QCOMPARE(wizard->property("current").toInt(), 2);
+    QCOMPARE(wizard->property("current").toInt(), 1);
     QCOMPARE(m_launchProfiles->saves(), 0);
 }
 
@@ -740,7 +740,7 @@ void TestSetupWizardQml::theWizardHasNoOutputStep()
     const std::unique_ptr<QObject> wizard = loadFile(QStringLiteral("SetupWizard.qml"));
     QVERIFY2(wizard, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QCOMPARE(evaluate(wizard.get(), QStringLiteral("steps.length")).toInt(), 4);
+    QCOMPARE(evaluate(wizard.get(), QStringLiteral("steps.length")).toInt(), 3);
     for (QObject *child : wizard->findChildren<QObject *>()) {
         const QString name = QString::fromLatin1(child->metaObject()->className());
         QVERIFY2(!name.startsWith("StepOutput"), "the wizard still has the Output step");
@@ -748,14 +748,14 @@ void TestSetupWizardQml::theWizardHasNoOutputStep()
     QVERIFY2(findByTypeName(wizard.get(), "StepCheck"), "the wizard has no check step");
 
     // The external mode has no hardware and no check step.
-    wizard->setProperty("current", 1);
+    wizard->setProperty("current", 0);
     QCoreApplication::processEvents();
     QObject *welcome = findByTypeName(wizard.get(), QStringLiteral("StepWelcome"));
     QVERIFY2(welcome, "the wizard has no welcome step");
     welcome->setProperty("choice", 1);
     QVERIFY(QMetaObject::invokeMethod(wizard.get(), "rebuildSteps"));
     QCoreApplication::processEvents();
-    QCOMPARE(evaluate(wizard.get(), QStringLiteral("steps.length")).toInt(), 3);
+    QCOMPARE(evaluate(wizard.get(), QStringLiteral("steps.length")).toInt(), 2);
 }
 
 // A failed check must say what went wrong and what the user can do about it —

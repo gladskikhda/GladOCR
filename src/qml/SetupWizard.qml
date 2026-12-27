@@ -28,7 +28,7 @@ Dialog {
 
     property int current: 0
     property bool completed: false
-    // Step list depends on the mode chosen on step 2 (the external mode has
+    // Step list depends on the mode chosen on step 1 (the external mode has
     // no hardware/check steps).
     property list<Item> steps: []
     // What the hardware step could not activate on its Next — quantizations
@@ -47,10 +47,9 @@ Dialog {
     function rebuildSteps() {
         const choice = stepWelcome.choice
         if (choice === 1)
-            // External server: configure the endpoint.
-            steps = [stepIntro, stepWelcome, stepExternal]
+            steps = [stepWelcome, stepExternal]
         else
-            steps = [stepIntro, stepWelcome, stepHardware, stepCheck]
+            steps = [stepWelcome, stepHardware, stepCheck]
     }
 
     function startWizard() {
@@ -88,11 +87,6 @@ Dialog {
         implicitHeight: wizard.currentStep ? wizard.currentStep.implicitHeight : 0
 
         // Each step fills the area; exactly one (steps[current]) is visible.
-        StepIntro {
-            id: stepIntro
-            anchors.fill: parent
-            visible: wizard.currentStep === stepIntro
-        }
         StepWelcome {
             id: stepWelcome
             anchors.fill: parent
@@ -170,7 +164,7 @@ Dialog {
                         wizard.finishWizard()
                     } else {
                         // The step list may change after the mode is picked
-                        // (step 2) — rebuild before moving on.
+                        // (step 1) — rebuild before moving on.
                         wizard.rebuildSteps()
                         // Leaving the hardware step applies the task choices;
                         // the check step downloads what is still missing.

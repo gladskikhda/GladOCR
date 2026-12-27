@@ -4453,44 +4453,34 @@
     </message>
 </context>
 <context>
-    <name>StepIntro</name>
-    <message>
-        <location filename="../../src/qml/Setup/StepIntro.qml" line="+25"/>
-        <source>Welcome to GladOCR</source>
-        <translation>Добро пожаловать в GladOCR</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>This assistant recognizes text from images and PDFs using a local LLM. A few steps will configure the app — you can change everything later in Settings.</source>
-        <translation>Этот помощник распознаёт текст на изображениях и PDF с помощью локальной LLM. Несколько шагов настроят приложение — всё потом можно изменить в настройках.</translation>
-    </message>
-</context>
-<context>
     <name>StepWelcome</name>
     <message>
-        <location filename="../../src/qml/Setup/StepWelcome.qml" line="+40"/>
-        <source>Choose how to work with the LLM.</source>
-        <translation>Выберите способ работы с LLM.</translation>
+        <source>A prebuilt llama.cpp and OCR models are downloaded and managed by the app.</source>
+        <translation>Приложение само скачает и обновит готовую сборку llama.cpp и модели распознавания.</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>GladOCR will manage the server (GladOCR downloads llama.cpp)</source>
-        <translation>GladOCR будет управлять запуском сервера (GladOCR скачает llama.cpp)</translation>
+        <source>Choose your interface settings and how you want to run the recognition LLM.</source>
+        <translation>Выберите параметры интерфейса и способ запуска языковой модели для распознавания.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>A prebuilt llama.cpp is downloaded and updated by the app.</source>
-        <translation>Готовая сборка llama.cpp скачивается и обновляется приложением.</translation>
+        <source>Connect to an existing server you run yourself.</source>
+        <translation>Подключение к уже запущенному вами серверу.</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>I will run the server with models myself</source>
-        <translation>Я сам запущу сервер с моделями</translation>
+        <source>External OpenAI-compatible server</source>
+        <translation>Внешний OpenAI-совместимый сервер</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Point to an existing OpenAI-compatible endpoint.</source>
-        <translation>Укажите существующий OpenAI-совместимый endpoint.</translation>
+        <source>Managed local server (GladOCR downloads llama.cpp)</source>
+        <translation>Локальный сервер (GladOCR скачает llama.cpp)</translation>
+    </message>
+    <message>
+        <source>Server mode</source>
+        <translation>Режим сервера</translation>
+    </message>
+    <message>
+        <source>Welcome to GladOCR</source>
+        <translation>Добро пожаловать в GladOCR</translation>
     </message>
 </context>
 <context>

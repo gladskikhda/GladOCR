@@ -15,9 +15,6 @@ Item {
     property int choice: -1
     property bool complete: choice >= 0
 
-    // The choice is the runtime of every task: the wizard picks the runtime
-    // of the whole app, and the per-task modes follow it. The reset of the
-    // choice (-1, the wizard opens again) writes nothing.
     onChoiceChanged: {
         if (root.choice >= 0)
             root.applyChoice()
@@ -37,7 +34,26 @@ Item {
 
         LLOLabel {
             Layout.fillWidth: true
-            text: qsTr("Choose how to work with the LLM.")
+            text: qsTr("Welcome to GladOCR")
+            font.pixelSize: Theme.headingSize3
+            font.bold: true
+            color: Theme.textPrimary
+        }
+
+        LLOLabel {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            color: Theme.textSecondary
+            text: qsTr("Choose your interface settings and how you want to run the recognition LLM.")
+        }
+
+        InterfaceSettings {
+            Layout.fillWidth: true
+        }
+
+        LLOLabel {
+            Layout.fillWidth: true
+            text: qsTr("Server mode")
             font.bold: true
             color: Theme.textPrimary
         }
@@ -45,12 +61,12 @@ Item {
         Repeater {
             model: [
                 {
-                    title: qsTr("GladOCR will manage the server (GladOCR downloads llama.cpp)"),
-                    hint: qsTr("A prebuilt llama.cpp is downloaded and updated by the app.")
+                    title: qsTr("Managed local server (GladOCR downloads llama.cpp)"),
+                    hint: qsTr("A prebuilt llama.cpp and OCR models are downloaded and managed by the app.")
                 },
                 {
-                    title: qsTr("I will run the server with models myself"),
-                    hint: qsTr("Point to an existing OpenAI-compatible endpoint.")
+                    title: qsTr("External OpenAI-compatible server"),
+                    hint: qsTr("Connect to an existing server you run yourself.")
                 }
             ]
 
@@ -58,11 +74,10 @@ Item {
                 id: choiceCard
 
                 required property int index
-                required property string title
-                required property string hint
+                required property var modelData
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 82
+                Layout.preferredHeight: 78
                 radius: Theme.radius
                 color: root.choice === choiceCard.index
                        ? Theme.surfaceSunken
@@ -75,14 +90,12 @@ Item {
                     id: mouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    onClicked: {
-                        root.choice = choiceCard.index
-                    }
+                    onClicked: root.choice = choiceCard.index
                 }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 12
+                    anchors.margins: Theme.spacingMedium
                     anchors.rightMargin: 20
                     spacing: Theme.spacing
 
@@ -92,22 +105,23 @@ Item {
                         LLOLabel {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: choiceCard.title
+                            text: choiceCard.modelData.title
                             font.bold: true
                             color: Theme.textPrimary
                         }
                         LLOLabel {
                             Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
                             font.pixelSize: Theme.captionSize
                             color: Theme.helpColor
-                            text: choiceCard.hint
+                            text: choiceCard.modelData.hint
                         }
                     }
 
-                    LLOLabel {
+                    Icon {
                         visible: root.choice === choiceCard.index
-                        text: "\u2713"
-                        font.bold: true
+                        name: "check"
+                        size: Theme.iconSizeMedium
                         color: Theme.accent
                     }
                 }
