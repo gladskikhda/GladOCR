@@ -75,7 +75,7 @@ Rectangle {
         MiniButton {
             visible: miniRoot.isTextBlock
             iconName: "circle-check"
-            tip: qsTr("Verify block")
+            tip: qsTr("Verify")
             enabled: !ModelInstaller.taskQueueActive && Controller.actionsIdle && Controller.decisionModelAvailable
                      && miniRoot.blockText.length > 0
             onClicked: Controller.checkSelectedBlock()
@@ -83,7 +83,7 @@ Rectangle {
         MiniButton {
             visible: miniRoot.isTextBlock
             iconName: "wand-sparkles"
-            tip: qsTr("Fix block")
+            tip: qsTr("Fix")
             enabled: !ModelInstaller.taskQueueActive && Controller.actionsIdle && Controller.fixModelAvailable
                      && miniRoot.blockText.length > 0
             onClicked: Controller.fixSelectedBlock()

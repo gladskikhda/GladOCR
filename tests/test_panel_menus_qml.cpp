@@ -378,7 +378,7 @@ void TestPanelMenusQml::theSwitchOffersThePreview()
     QCOMPARE(options.size(), 3);
     QCOMPARE(options.at(0).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("Text (MD)"));
     QCOMPARE(options.at(1).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("Preview"));
-    QCOMPARE(options.at(2).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("WYSIWYG"));
+    QCOMPARE(options.at(2).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("Editor"));
     QCOMPARE(viewSwitch->property("currentIndex").toInt(), 0);
 }
 

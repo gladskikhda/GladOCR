@@ -389,7 +389,7 @@ Item {
     // The segments of the runtime toggle: the switch of the row and the probe
     // that measures it carry the same ones.
     readonly property var runtimeOptions: [
-        { label: qsTr("Managed") },
+        { label: qsTr("Local") },
         { label: qsTr("External") }
     ]
 

@@ -236,7 +236,7 @@ ToolBar {
                 }
 
                 IconToolButton {
-                    text: qsTr("Recognize (OCR)")
+                    text: qsTr("Recognize")
                     iconName: "scan-text"
                     stopMode: Controller.checkBusy && Controller.checkRecheckPhase
                     // The scope keeps the button alive when the recognition

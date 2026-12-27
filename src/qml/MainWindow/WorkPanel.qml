@@ -112,7 +112,7 @@ Rectangle {
                 options: [
                     { label: qsTr("Text (MD)") },
                     { label: qsTr("Preview") },
-                    { label: qsTr("WYSIWYG") }
+                    { label: qsTr("Editor") }
                 ]
                 currentIndex: root.viewMode
                 onActivated: (index) => root.viewMode = index

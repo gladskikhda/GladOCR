@@ -471,13 +471,13 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>Verify block</source>
-        <translation>Проверить блок</translation>
+        <source>Verify</source>
+        <translation>Проверить</translation>
     </message>
     <message>
         <location line="+8"/>
-        <source>Fix block</source>
-        <translation>Исправить блок</translation>
+        <source>Fix</source>
+        <translation>Исправить</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -1585,8 +1585,8 @@
     </message>
     <message>
         <location line="+16"/>
-        <source>Recognize (OCR)</source>
-        <translation>Распознать (OCR)</translation>
+        <source>Recognize</source>
+        <translation>Распознать</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -4610,8 +4610,8 @@
     </message>
     <message>
         <location line="-34"/>
-        <source>Managed</source>
-        <translation>Управляемый</translation>
+        <source>Local</source>
+        <translation>Локальный</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -5023,8 +5023,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>WYSIWYG</source>
-        <translation>WYSIWYG</translation>
+        <source>Editor</source>
+        <translation>Редактор</translation>
     </message>
 </context>
 <context>
