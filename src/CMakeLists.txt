@@ -453,7 +453,14 @@ if(APPLE)
     set_source_files_properties(${app_icon_macos} PROPERTIES
         MACOSX_PACKAGE_LOCATION "Resources")
     if(GLADOCR_MACOS_APP_BUNDLE)
-        set_target_properties(gladocr PROPERTIES MACOSX_BUNDLE TRUE)
+        set_target_properties(gladocr PROPERTIES
+            MACOSX_BUNDLE TRUE
+            OUTPUT_NAME "GladOCR"
+            MACOSX_BUNDLE_BUNDLE_NAME "GladOCR"
+            MACOSX_BUNDLE_GUI_IDENTIFIER "com.gladocr.GladOCR"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+            MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        )
         target_sources(gladocr PRIVATE ${app_icon_macos})
 
         # Stage the .app bundle and deploy Qt runtime dependencies into it
