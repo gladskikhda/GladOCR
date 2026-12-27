@@ -24,15 +24,26 @@ ColumnLayout {
         runtimeLayout.loading = true
         connectionTimeoutField.text = Settings.connectionTimeoutMs
         responseTimeoutField.text = Settings.responseTimeoutMs
-        rtExternal.loadValues();
-        rtInternal.loadValues();
+        syncModeSwitch()
+        rtExternal.loadValues()
+        rtInternal.loadValues()
         runtimeLayout.loading = false
     }
 
     function saveValues() {
         Settings.connectionTimeoutMs = parseInt(connectionTimeoutField.text) || Settings.connectionTimeoutMs
         Settings.responseTimeoutMs = parseInt(responseTimeoutField.text) || Settings.responseTimeoutMs
-        rtExternal.saveValues();
+        rtExternal.saveValues()
+    }
+
+    function syncModeSwitch() {
+        modeSwitch.currentIndex = Settings.connectionMode === "external" ? 1 : 0
+    }
+
+    function syncControls() {
+        syncModeSwitch()
+        rtInternal.syncChannelBox()
+        rtInternal.syncBackendBox()
     }
 
     // The timeouts are rarely touched: the collapsed header says what they
@@ -52,17 +63,49 @@ ColumnLayout {
         return qsTr("%1 min").arg(Math.round(value / 60000))
     }
 
-    // The runtime of a task is chosen in Settings → Models, so both cards
-    // stand here: the local llama.cpp and the shared external server.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing
+
+        LLOLabel {
+            text: qsTr("Mode")
+            font.pixelSize: Theme.bodySmallSize
+            font.bold: true
+            color: Theme.textPrimary
+        }
+
+        SegmentedControl {
+            id: modeSwitch
+            options: [
+                { label: qsTr("Managed local"), icon: "server" },
+                { label: qsTr("External server"), icon: "zap" }
+            ]
+            Component.onCompleted: runtimeLayout.syncModeSwitch()
+            onActivated: (idx) => {
+                Settings.setRuntimeModeForAllRoles(idx === 1 ? "external" : "managed")
+                runtimeLayout.syncModeSwitch()
+                runtimeLayout.edited()
+            }
+            Connections {
+                target: Settings
+                function onConnectionModeChanged() { runtimeLayout.syncModeSwitch() }
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+    }
+
     RuntimeTabInternal {
         id: rtInternal
         Layout.fillWidth: true
+        visible: Settings.connectionMode !== "external"
         onEdited: runtimeLayout.edited()
     }
 
     RuntimeTabExternal {
         id: rtExternal
         Layout.fillWidth: true
+        visible: Settings.connectionMode === "external"
         onEdited: runtimeLayout.edited()
     }
 

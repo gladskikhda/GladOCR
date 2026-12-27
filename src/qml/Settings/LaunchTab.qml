@@ -44,9 +44,23 @@ Item {
 
     property var memoryEstimate: ({})
 
+    function refreshMemoryEstimate() {
+        root.memoryEstimate = root.externalMode ? ({}) : Runtime.estimateModelMemory(Settings.launchModelPathForRole(root.role), root.role)
+    }
+
     function loadValues() {
         root.profiles.reloadDraft()
-        root.memoryEstimate = root.externalMode ? ({}) : Runtime.estimateModelMemory(Settings.launchModelPathForRole(root.role), root.role)
+        root.refreshMemoryEstimate()
+    }
+
+    onVisibleChanged: {
+        if (visible)
+            root.refreshMemoryEstimate()
+    }
+
+    onModeChanged: {
+        if (visible)
+            root.refreshMemoryEstimate()
     }
 
     // False when the draft was not written: a secret-like parameter asks the
@@ -185,11 +199,11 @@ Item {
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.footnoteSize
             color: Theme.helpColor
-            text: qsTr("The model is managed by the external server. Location and download settings are not available in this mode.")
+            text: qsTr("The model is managed by the external server. Local launch parameters are not available in this mode.")
         }
 
         LLOButton {
-            text: qsTr("Configure runtime…")
+            text: qsTr("Configure server…")
             visible: root.runtimeSectionAvailable
             onClicked: {
                 if (root.hostTable)

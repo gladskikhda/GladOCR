@@ -34,7 +34,7 @@ ApplicationWindow {
         { id: "interface", title: qsTr("Interface"), icon: "monitor" },
         { id: "output", title: qsTr("Output"), icon: "file-text" },
         { id: "verification", title: qsTr("Verification"), icon: "circle-check" },
-        { id: "runtime", title: qsTr("Runtime"), icon: "server" },
+        { id: "runtime", title: qsTr("Server"), icon: "server" },
         { id: "models", title: qsTr("Models"), icon: "box" }
     ]
 
@@ -67,11 +67,12 @@ ApplicationWindow {
     // The models section answers false when a model is not on disk: the window
     // stays open and the download dialog is up.
     function saveAll() {
+        if (runtimeSection.saveValues() === false)
+            return false
         if (modelsSection.saveValues() === false)
             return false
         outputSection.saveValues()
         verificationSection.saveValues()
-        runtimeSection.saveValues()
         Settings.forceSave()
         window.dirty = false
         return true

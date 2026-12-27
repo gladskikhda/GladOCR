@@ -327,7 +327,6 @@ Item {
     // All three tabs are written, and the answer tells the host whether they
     // were: a tab that asks the user a question first has written nothing.
     function saveTabs() {
-        const launchSaved = launchTab.saveValues()
         const requestSaved = requestTab.saveValues()
         connectionTab.saveValues()
         table.applyConnectionDrafts()
@@ -336,11 +335,10 @@ Item {
             if (entry)
                 entry.modelName = Settings.modelNameForRole(task)
         }
-        return launchSaved && requestSaved
+        return requestSaved
     }
 
     function resetTabs() {
-        launchTab.resetValues()
         requestTab.resetValues()
         connectionTab.resetValues()
     }
@@ -409,6 +407,13 @@ Item {
         table.publishRuntimeModes()
     }
 
+    Connections {
+        target: Settings
+        function onTaskRuntimeModesChanged() {
+            table.syncDraft()
+        }
+    }
+
     ColumnLayout {
         id: rowsLayout
 
@@ -425,7 +430,7 @@ Item {
                 visible: table.showRuntimeColumn
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.textMuted
-                text: qsTr("Runtime")
+                text: qsTr("Server")
             }
             LLOLabel {
                 Layout.preferredWidth: table.modelColumnWidth
@@ -717,7 +722,9 @@ Item {
                     implicitHeight: Math.max(Theme.controlHeight, topPadding + bottomPadding + contentItem.implicitHeight)
                     onClicked: table.openTaskSettings(taskRow.task)
                     ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Launch and request settings")
+                    ToolTip.text: taskRow.external
+                                  ? qsTr("Connection and request settings")
+                                  : qsTr("Request settings")
 
                     contentItem: Item {
                         implicitWidth: gearIcon.size
@@ -769,16 +776,14 @@ Item {
         // The page the tab bar points at: the external task shows the
         // connection where the managed one shows the launch.
         readonly property real currentContentHeight: {
-            const index = taskSettingsPopup.taskMode === "external"
-                          ? (popupTabs.currentIndex === 0 ? 2 : 1)
-                          : popupTabs.currentIndex
-            return index === 0 ? launchTab.contentHeight
-                 : index === 1 ? requestTab.contentHeight
-                 : connectionTab.contentHeight
+            return taskSettingsPopup.taskMode === "external" && popupTabs.currentIndex === 0
+                   ? connectionTab.contentHeight
+                   : requestTab.contentHeight
         }
 
         function rebuildTabs() {
             taskSettingsPopup.taskMode = table.runtimeModeForTask(taskSettingsPopup.task)
+            popupTabs.currentIndex = 0
         }
 
         background: Rectangle {
@@ -790,7 +795,6 @@ Item {
 
         onAboutToShow: {
             taskSettingsPopup.rebuildTabs()
-            launchTab.loadValues()
             requestTab.loadValues()
             connectionTab.loadValues()
         }
@@ -841,24 +845,15 @@ Item {
                 Layout.fillWidth: true
                 titles: taskSettingsPopup.taskMode === "external"
                          ? [qsTr("Connection"), qsTr("Request")]
-                         : [qsTr("Launch"), qsTr("Request")]
+                         : [qsTr("Request")]
             }
 
             StackLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 currentIndex: taskSettingsPopup.taskMode === "external"
-                              ? (popupTabs.currentIndex === 0 ? 2 : 1)
-                              : popupTabs.currentIndex
-
-                LaunchTab {
-                    id: launchTab
-                    role: taskSettingsPopup.task
-                    mode: taskSettingsPopup.taskMode
-                    hostTable: table
-                    runtimeSectionAvailable: table.runtimeSectionAvailable
-                    onEdited: table.edited()
-                }
+                              ? (popupTabs.currentIndex === 0 ? 1 : 0)
+                              : 0
 
                 RequestTab {
                     id: requestTab

@@ -269,7 +269,6 @@ private slots:
     void anUnsavedModelNameSurvivesTheSync();
     void theCancelPathThrowsTheEditAway();
     void theSaveTabsWritesEveryTab();
-    void theSaveTabsAsksBeforeWritingTheLaunchDraft();
     void theQuantizationFieldFitsTheQuantization();
     void theQuantizationPopupIsAsWideAsItsWidestEntry();
     void theColumnsFitTheNarrowWindowOfTheWizard();
@@ -738,30 +737,11 @@ void TestTaskModelsTableQml::theSaveTabsWritesEveryTab()
     QVariant result;
     QVERIFY(QMetaObject::invokeMethod(table.get(), "saveTabs", Q_RETURN_ARG(QVariant, result)));
     QCOMPARE(result.toBool(), true);
-    QCOMPARE(m_launchProfiles->saves(), 1);
+    QCOMPARE(m_launchProfiles->saves(), 0);
     QCOMPARE(m_profiles->saves(), 1);
 
     // The connection tab wrote the alias of its task.
     QCOMPARE(m_settings->modelNameForRole(QStringLiteral("decision")), QStringLiteral("typed-alias"));
-}
-
-void TestTaskModelsTableQml::theSaveTabsAsksBeforeWritingTheLaunchDraft()
-{
-    m_launchProfiles->setSecretLike(true);
-    m_launchProfiles->resetSaves();
-    m_profiles->resetSaves();
-
-    const std::unique_ptr<QObject> table = loadTable();
-    QVERIFY2(table, qPrintable(m_warnings.join(QStringLiteral("; "))));
-    QCoreApplication::processEvents();
-
-    QVariant result;
-    QVERIFY(QMetaObject::invokeMethod(table.get(), "saveTabs", Q_RETURN_ARG(QVariant, result)));
-    QCOMPARE(result.toBool(), false);
-    // The launch tab asked the user a question and wrote nothing; the
-    // request tab was written anyway.
-    QCOMPARE(m_launchProfiles->saves(), 0);
-    QCOMPARE(m_profiles->saves(), 1);
 }
 
 // The columns of the table have their own width: the name of a quantization

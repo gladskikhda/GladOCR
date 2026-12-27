@@ -1296,7 +1296,7 @@
     <message>
         <location line="+2"/>
         <source>Managed server is not fully configured — open Settings → Runtime.</source>
-        <translation>Локальный сервер настроен не полностью — откройте Настройки → Рантайм.</translation>
+        <translation>Локальный сервер настроен не полностью — откройте Настройки → Сервер.</translation>
     </message>
     <message>
         <source>Start the managed llama-server with the selected model.</source>
@@ -1881,13 +1881,13 @@
     </message>
     <message>
         <location line="+24"/>
-        <source>The model is managed by the external server. Location and download settings are not available in this mode.</source>
-        <translation>Моделью управляет внешний сервер. Настройки расположения и скачивания модели в этом режиме недоступны.</translation>
+        <source>The model is managed by the external server. Local launch parameters are not available in this mode.</source>
+        <translation>Модель управляется внешним сервером. Локальные параметры запуска в этом режиме не используются.</translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Configure runtime…</source>
-        <translation>Настроить рантайм…</translation>
+        <source>Configure server…</source>
+        <translation>Настроить сервер…</translation>
     </message>
 </context>
 <context>
@@ -2056,8 +2056,8 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>Configure runtimes</source>
-        <translation>Настроить рантайм</translation>
+        <source>Configure server</source>
+        <translation>Настроить сервер</translation>
     </message>
 </context>
 <context>
@@ -3485,7 +3485,30 @@
     </message>
 </context>
 <context>
+    <name>RuntimeSection</name>
+    <message>
+        <source>Launch parameters</source>
+        <translation>Параметры запуска</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Сервер</translation>
+    </message>
+</context>
+<context>
     <name>RuntimeTab</name>
+    <message>
+        <source>External server</source>
+        <translation>Внешний сервер</translation>
+    </message>
+    <message>
+        <source>Managed local</source>
+        <translation>Локальный сервер</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Режим</translation>
+    </message>
     <message>
         <source>Connection mode</source>
         <translation type="vanished">Режим подключения</translation>
@@ -3685,7 +3708,7 @@
     <message>
         <location filename="../../src/qml/Settings/RuntimeTabInternal.qml" line="+106"/>
         <source>No runtime installed yet</source>
-        <translation>Рантайм ещё не установлен</translation>
+        <translation>Сервер ещё не установлен</translation>
     </message>
     <message>
         <source>Installed builds</source>
@@ -4074,8 +4097,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Runtime</source>
-        <translation>Рантайм</translation>
+        <source>Server</source>
+        <translation>Сервер</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -4111,7 +4134,7 @@
     <message>
         <location line="+14"/>
         <source>Every setting goes back to its default, the custom verification prompts included. The installed runtime, the downloaded models and the keys in the system store stay.</source>
-        <translation>Все настройки возвращаются к значениям по умолчанию, включая пользовательские промпты проверки. Установленный рантайм, скачанные модели и ключи в системном хранилище остаются.</translation>
+        <translation>Все настройки возвращаются к значениям по умолчанию, включая пользовательские промпты проверки. Установленный сервер, скачанные модели и ключи в системном хранилище остаются.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -4257,7 +4280,7 @@
     <message>
         <location line="+1"/>
         <source>Install it: press the button above to download the runtime, or pick an installed build in Settings → Runtime.</source>
-        <translation>Установите его: нажмите кнопку выше, чтобы скачать рантайм, или выберите установленную сборку в Настройки → Рантайм.</translation>
+        <translation>Установите его: нажмите кнопку выше, чтобы скачать сервер, или выберите установленную сборку в Настройки → Сервер.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -4293,7 +4316,7 @@
     <message>
         <location line="+1"/>
         <source>Free the port or turn on the automatic port pick in Settings → Runtime, then press the button above again.</source>
-        <translation>Освободите порт или включите автоматический подбор порта в Настройки → Рантайм, затем нажмите кнопку выше ещё раз.</translation>
+        <translation>Освободите порт или включите автоматический подбор порта в Настройки → Сервер, затем нажмите кнопку выше ещё раз.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -4313,7 +4336,7 @@
     <message>
         <location line="+2"/>
         <source>Pick another backend on the Hardware step or in Settings → Runtime, then press the button above again.</source>
-        <translation>Выберите другой бэкенд на шаге «Оборудование и модели» или в Настройки → Рантайм, затем нажмите кнопку выше ещё раз.</translation>
+        <translation>Выберите другой бэкенд на шаге «Оборудование и модели» или в Настройки → Сервер, затем нажмите кнопку выше ещё раз.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -4343,7 +4366,7 @@
     <message>
         <location line="+1"/>
         <source>Turn on the automatic start in Settings → Runtime, then press the button above again.</source>
-        <translation>Включите автозапуск в Настройки → Рантайм, затем нажмите кнопку выше ещё раз.</translation>
+        <translation>Включите автозапуск в Настройки → Сервер, затем нажмите кнопку выше ещё раз.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -4353,7 +4376,7 @@
     <message>
         <location line="+1"/>
         <source>Check the free memory and the launch parameters in Settings → Runtime, then press the button above again.</source>
-        <translation>Проверьте свободную память и параметры запуска в Настройки → Рантайм, затем нажмите кнопку выше ещё раз.</translation>
+        <translation>Проверьте свободную память и параметры запуска в Настройки → Сервер, затем нажмите кнопку выше ещё раз.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -4497,8 +4520,8 @@
     </message>
     <message>
         <location line="+13"/>
-        <source>An empty endpoint and an empty key take the shared server from Settings → Runtime.</source>
-        <translation>Пустой эндпоинт и пустой ключ берут общий сервер из Настроек → Рантайм.</translation>
+        <source>An empty endpoint and an empty key take the shared server from Settings → Server.</source>
+        <translation>Пустой эндпоинт и пустой ключ берут общий сервер из Настроек → Сервер.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -4557,8 +4580,12 @@
     </message>
     <message>
         <location line="+358"/>
-        <source>Launch and request settings</source>
-        <translation>Запуск и запрос</translation>
+        <source>Connection and request settings</source>
+        <translation>Параметры подключения и запроса</translation>
+    </message>
+    <message>
+        <source>Request settings</source>
+        <translation>Параметры запроса</translation>
     </message>
     <message>
         <location line="+124"/>
@@ -4578,8 +4605,8 @@
     </message>
     <message>
         <location line="-394"/>
-        <source>Runtime</source>
-        <translation>Рантайм</translation>
+        <source>Server</source>
+        <translation>Сервер</translation>
     </message>
     <message>
         <location line="-34"/>

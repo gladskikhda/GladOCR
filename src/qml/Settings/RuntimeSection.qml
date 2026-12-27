@@ -2,12 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 import GladOCR
+import "../Common"
 
-// The runtime section mixes a draft (the timeouts, the endpoint) with live
-// writes (the backend, the release): the live ones are restored from the
-// snapshot when the window is cancelled.
 Item {
     id: root
 
@@ -16,7 +15,13 @@ Item {
     property var applySnapshot: null
 
     function takeApplySnapshot() {
+        const modes = {}
+        for (const role of Settings.taskRoles)
+            modes[role] = Settings.runtimeModeForRole(role)
         root.applySnapshot = {
+            connectionMode: Settings.connectionMode,
+            roleModes: modes,
+            channel: RuntimeInstaller.channel,
             backend: RuntimeInstaller.backend,
             selectedRelease: RuntimeInstaller.selectedRelease
         }
@@ -25,47 +30,86 @@ Item {
     function restoreApplySnapshot() {
         if (!root.applySnapshot)
             return
+        Settings.connectionMode = root.applySnapshot.connectionMode
+        const modes = root.applySnapshot.roleModes
+        if (modes) {
+            for (const role of Settings.taskRoles) {
+                if (modes[role] !== undefined)
+                    Settings.setRuntimeModeForRole(role, modes[role])
+            }
+        }
+        RuntimeInstaller.channel = root.applySnapshot.channel
         RuntimeInstaller.backend = root.applySnapshot.backend
         RuntimeInstaller.selectedRelease = root.applySnapshot.selectedRelease
+        rtTab.syncControls()
     }
 
-    // The snapshot is armed once per session: the window is shown and hidden
-    // again inside one session (the wizard steps aside), and a reload must not
-    // take the undo with it.
     function beginSession() {
         root.takeApplySnapshot()
     }
 
     function loadValues() {
         rtTab.loadValues()
+        launchTab.loadValues()
         Runtime.refreshSingleInstanceLock()
     }
 
     function saveValues() {
+        if (!launchTab.saveValues())
+            return false
         rtTab.saveValues()
+        return true
     }
 
     function cancelValues() {
         root.restoreApplySnapshot()
         rtTab.loadValues()
+        launchTab.loadValues()
     }
 
     function resetValues() {
         Settings.resetRuntimeDefaults()
         rtTab.loadValues()
+        launchTab.resetValues()
     }
 
-    ScrollView {
+    ColumnLayout {
         anchors.fill: parent
-        contentWidth: availableWidth
-        contentHeight: rtTab.implicitHeight
-        ScrollBar.vertical.policy: ScrollBar.AsNeeded
-        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        spacing: Theme.spacing
 
-        RuntimeTab {
-            id: rtTab
-            width: parent.width
-            onEdited: root.edited()
+        SettingsTabBar {
+            id: tabBar
+            Layout.fillWidth: true
+            titles: [qsTr("Server"), qsTr("Launch parameters")]
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            ScrollView {
+                anchors.fill: parent
+                visible: tabBar.currentIndex === 0
+                contentWidth: availableWidth
+                contentHeight: rtTab.implicitHeight
+                ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+                RuntimeTab {
+                    id: rtTab
+                    width: parent.width
+                    onEdited: root.edited()
+                }
+            }
+
+            LaunchTab {
+                id: launchTab
+                anchors.fill: parent
+                visible: tabBar.currentIndex === 1
+                mode: Settings.connectionMode
+                runtimeSectionAvailable: false
+                onEdited: root.edited()
+            }
         }
     }
 }

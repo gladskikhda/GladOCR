@@ -540,9 +540,9 @@ public:
         Q_UNUSED(text)
         return true;
     }
-    Q_INVOKABLE void saveDraft() {}
+    Q_INVOKABLE void saveDraft() { ++m_saves; }
     Q_INVOKABLE void loadDefaultDraft() {}
-    Q_INVOKABLE bool draftHasSecretLikeParameter() const { return false; }
+    Q_INVOKABLE bool draftHasSecretLikeParameter() const { return m_secretLike; }
     Q_INVOKABLE QString modelRuntimeNoteForRole(const QString &task) const
     {
         Q_UNUSED(task)
@@ -550,11 +550,16 @@ public:
     }
     Q_INVOKABLE void resetToDefaults() { ++m_resets; }
 
+    void setSecretLike(bool value) { m_secretLike = value; }
+    void resetSaves() { m_saves = 0; }
+    int saves() const { return m_saves; }
     void resetResets() { m_resets = 0; }
     int resets() const { return m_resets; }
 
 private:
     FakeQuantModel *m_model = new FakeQuantModel(this);
+    bool m_secretLike = false;
+    int m_saves = 0;
     int m_resets = 0;
 };
 
@@ -636,6 +641,8 @@ private slots:
     void theCloseConfirmDialogSaysWhatItsButtonsDo();
     void theValuesAreReadOncePerSession();
     void theFailedSaveKeepsTheRuntimeModes();
+    void theServerModeSwitchUpdatesRolesAndCancelRestoresThem();
+    void theServerSectionSavesLaunchParametersAndBlocksSecrets();
 
 private:
     void registerModuleTypes();
@@ -1497,6 +1504,79 @@ void TestSettingsWindowQml::theFailedSaveKeepsTheRuntimeModes()
     QCOMPARE(m_settings->runtimeModeForRole(QStringLiteral("decision")), QStringLiteral("external"));
 
     m_settings->setRuntimeModeForRole(QStringLiteral("decision"), QStringLiteral("managed"));
+}
+
+void TestSettingsWindowQml::theServerModeSwitchUpdatesRolesAndCancelRestoresThem()
+{
+    m_settings->setConnectionMode(QStringLiteral("managed"));
+    for (const QString &role : connectionRoleIds())
+        m_settings->setRuntimeModeForRole(role, QStringLiteral("managed"));
+
+    const std::unique_ptr<QObject> window = loadWindow();
+    QVERIFY2(window, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QCoreApplication::processEvents();
+    QVERIFY2(m_warnings.isEmpty(), qPrintable(m_warnings.join(QStringLiteral("; "))));
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "armSession"));
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "showSection", Q_ARG(QVariant, QStringLiteral("runtime"))));
+    QCoreApplication::processEvents();
+
+    QObject *runtime = evaluate(window.get(), QStringLiteral("runtimeSection")).value<QObject *>();
+    QVERIFY(runtime);
+    QQuickItem *runtimeTab = findRuntimeTab(qobject_cast<QQuickItem *>(runtime));
+    QVERIFY(runtimeTab);
+    QQuickItem *modeSwitch = findItemByType(runtimeTab, QStringLiteral("SegmentedControl"));
+    QVERIFY(modeSwitch);
+
+    QQuickItem *rtInternal = findItemByType(runtimeTab, QStringLiteral("RuntimeTabInternal"));
+    QQuickItem *rtExternal = findItemByType(runtimeTab, QStringLiteral("RuntimeTabExternal"));
+    QVERIFY(rtInternal);
+    QVERIFY(rtExternal);
+    QVERIFY(rtInternal->isVisible());
+    QVERIFY(!rtExternal->isVisible());
+
+    QVERIFY(QMetaObject::invokeMethod(modeSwitch, "activated", Q_ARG(int, 1)));
+    QCoreApplication::processEvents();
+
+    QCOMPARE(m_settings->connectionMode(), QStringLiteral("external"));
+    for (const QString &role : connectionRoleIds())
+        QCOMPARE(m_settings->runtimeModeForRole(role), QStringLiteral("external"));
+    QVERIFY(!rtInternal->isVisible());
+    QVERIFY(rtExternal->isVisible());
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "cancelAll"));
+    QCoreApplication::processEvents();
+
+    QCOMPARE(m_settings->connectionMode(), QStringLiteral("managed"));
+    for (const QString &role : connectionRoleIds())
+        QCOMPARE(m_settings->runtimeModeForRole(role), QStringLiteral("managed"));
+    QVERIFY(rtInternal->isVisible());
+    QVERIFY(!rtExternal->isVisible());
+}
+
+void TestSettingsWindowQml::theServerSectionSavesLaunchParametersAndBlocksSecrets()
+{
+    m_launchProfiles->setSecretLike(false);
+    m_launchProfiles->resetSaves();
+
+    const std::unique_ptr<QObject> window = loadWindow();
+    QVERIFY2(window, qPrintable(m_warnings.join(QStringLiteral("; "))));
+    QCoreApplication::processEvents();
+    QVERIFY2(m_warnings.isEmpty(), qPrintable(m_warnings.join(QStringLiteral("; "))));
+
+    QVariant result;
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "saveAll", Q_RETURN_ARG(QVariant, result)));
+    QCOMPARE(result.toBool(), true);
+    QCOMPARE(m_launchProfiles->saves(), 1);
+
+    m_launchProfiles->setSecretLike(true);
+    m_launchProfiles->resetSaves();
+
+    QVERIFY(QMetaObject::invokeMethod(window.get(), "saveAll", Q_RETURN_ARG(QVariant, result)));
+    QCOMPARE(result.toBool(), false);
+    QCOMPARE(m_launchProfiles->saves(), 0);
+
+    m_launchProfiles->setSecretLike(false);
 }
 
 int main(int argc, char *argv[])

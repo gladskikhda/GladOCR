@@ -332,8 +332,6 @@ private slots:
     void theHardwareStepPicksTheQuantThatFitsTheMemory();
     void aConfiguredTaskKeepsItsOwnPick();
     void theBackButtonStaysOnTheLastStep();
-    void theWizardKeepsTheStepWhenTheDraftWasNotWritten();
-    void theWizardDoesNotLeaveTheHardwareStepWithoutTheDraft();
     void theSkipButtonStaysOnEveryStep();
     void theWizardHasNoOutputStep();
     void theFailedCheckExplainsWhatWentWrong();
@@ -627,53 +625,6 @@ void TestSetupWizardQml::aConfiguredTaskKeepsItsOwnPick()
 
 // The wizard must not claim a write that did not happen: a launch parameter
 // whose name reads like a secret asks the user first, and the step waits for
-// the answer.
-void TestSetupWizardQml::theWizardKeepsTheStepWhenTheDraftWasNotWritten()
-{
-    m_launchProfiles->setSecretLike(true);
-    m_launchProfiles->resetSaves();
-    m_profiles->resetSaves();
-
-    const std::unique_ptr<QObject> step = loadFile(QStringLiteral("Setup/StepHardware.qml"));
-    QVERIFY2(step, qPrintable(m_warnings.join(QStringLiteral("; "))));
-
-    const QVariant missing = evaluate(step.get(), QStringLiteral("applyChoices()"));
-    QVERIFY(missing.isValid());
-
-    // The launch tab asked the user a question and wrote nothing; the step
-    // says so instead of moving on.
-    QCOMPARE(step->property("tabsWritten").toBool(), false);
-    QCOMPARE(m_launchProfiles->saves(), 0);
-    QCOMPARE(m_profiles->saves(), 1);
-}
-
-// The wizard itself waits: the hardware step does not let the user leave
-// while the launch draft was not written.
-void TestSetupWizardQml::theWizardDoesNotLeaveTheHardwareStepWithoutTheDraft()
-{
-    m_launchProfiles->setSecretLike(true);
-    m_launchProfiles->resetSaves();
-
-    const std::unique_ptr<QObject> wizard = loadFile(QStringLiteral("SetupWizard.qml"));
-    QVERIFY2(wizard, qPrintable(m_warnings.join(QStringLiteral("; "))));
-
-    // The managed mode puts the hardware step second.
-    wizard->setProperty("current", 1);
-    QCoreApplication::processEvents();
-
-    QObject *next = nullptr;
-    for (QObject *child : wizard->findChildren<QObject *>()) {
-        if (child->property("text").toString() == QLatin1String("Next") && child->metaObject()->indexOfSignal("clicked()") >= 0)
-            next = child;
-    }
-    QVERIFY2(next, "the wizard has no Next button");
-    QVERIFY(QMetaObject::invokeMethod(next, "clicked"));
-    QCoreApplication::processEvents();
-
-    QCOMPARE(wizard->property("current").toInt(), 1);
-    QCOMPARE(m_launchProfiles->saves(), 0);
-}
-
 // A failed check is fixed by going back to the step that holds the cause:
 // the way back stays on the last step.
 void TestSetupWizardQml::theBackButtonStaysOnTheLastStep()

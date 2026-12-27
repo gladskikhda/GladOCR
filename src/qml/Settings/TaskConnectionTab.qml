@@ -140,7 +140,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         font.pixelSize: Theme.footnoteSize
         color: Theme.helpColor
-        text: qsTr("An empty endpoint and an empty key take the shared server from Settings → Runtime.")
+        text: qsTr("An empty endpoint and an empty key take the shared server from Settings → Server.")
     }
 
     TaskEndpointForm {

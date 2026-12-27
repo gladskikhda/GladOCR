@@ -998,6 +998,7 @@ private slots:
         clearSettings();
         SettingsStore store;
         store.setRuntimeModeForAllRoles(QStringLiteral("managed"));
+        QCOMPARE(store.connectionMode(), QStringLiteral("managed"));
         for (const QString &role : connectionRoleIds())
             QCOMPARE(store.runtimeModeForRole(role), QStringLiteral("managed"));
         QCOMPARE(store.managedRoles().size(), 4);

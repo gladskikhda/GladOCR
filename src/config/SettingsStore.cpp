@@ -860,6 +860,7 @@ void SettingsStore::setRuntimeModeForAllRoles(const QString &mode)
         qWarning("Ignoring invalid runtime mode %s", qPrintable(mode));
         return;
     }
+    setConnectionMode(mode);
     bool changed = false;
     for (const ConnectionRole role : connectionRoles) {
         const QString name = connectionRoleName(role);

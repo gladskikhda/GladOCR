@@ -99,7 +99,7 @@ Item {
             }
 
             LLOButton {
-                text: qsTr("Configure runtimes")
+                text: qsTr("Configure server")
                 flat: true
                 onClicked: root.runtimeSectionRequested()
             }
