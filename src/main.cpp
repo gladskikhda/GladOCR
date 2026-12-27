@@ -2,6 +2,7 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLibraryInfo>
+#include <QLockFile>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
@@ -92,7 +93,14 @@ void prepareRuntimeDirectories(const gladllm::RuntimePaths &paths)
     if (!dirError.isEmpty())
         qWarning().noquote() << dirError;
 
-    gladllm::InstallTransaction::cleanupStaging(paths);
+    QLockFile installLock(paths.installLockPath());
+    installLock.setStaleLockTime(30 * 1000);
+    if (installLock.tryLock(0)) {
+        gladllm::InstallTransaction::cleanupStaging(paths, false);
+        installLock.unlock();
+    } else {
+        gladllm::InstallTransaction::cleanupStaging(paths);
+    }
 }
 
 void connectShutdownHandlers(QGuiApplication &app,

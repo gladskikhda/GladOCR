@@ -1784,6 +1784,10 @@
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
+    <message>
+        <source>Resume</source>
+        <translation>Возобновить</translation>
+    </message>
 </context>
 <context>
     <name>InterfaceSettings</name>
@@ -4236,6 +4240,10 @@
         <location line="+5"/>
         <source>Download and check</source>
         <translation>Скачать и проверить</translation>
+    </message>
+    <message>
+        <source>Resume download and check</source>
+        <translation>Возобновить скачивание и проверить</translation>
     </message>
     <message>
         <location line="+0"/>

@@ -106,20 +106,24 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: ModelInstaller.busy
+                visible: ModelInstaller.busy || ModelInstaller.taskQueueActive || ModelInstaller.state === ModelInstaller.Error
                 spacing: Theme.spacingSmall
 
                 InstallerStatusLabel {
                     Layout.fillWidth: true
                     isError: ModelInstaller.state === ModelInstaller.Error
-                    busy: ModelInstaller.busy
+                    busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
                     statusText: ModelInstaller.statusMessage
                 }
                 InstallerProgressRow {
                     Layout.fillWidth: true
-                    busy: ModelInstaller.busy
+                    visible: ModelInstaller.busy || ModelInstaller.taskQueueActive || ModelInstaller.canResume
+                    busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
+                    progressVisible: (ModelInstaller.busy || ModelInstaller.taskQueueActive) || (ModelInstaller.canResume && ModelInstaller.progress > 0)
                     progress: ModelInstaller.progress
-                    cancelVisible: ModelInstaller.taskQueueActive
+                    resumeVisible: ModelInstaller.canResume
+                    cancelVisible: ModelInstaller.taskQueueActive || ModelInstaller.canResume
+                    onResumeClicked: ModelInstaller.resumeInstall()
                     onCancelClicked: ModelInstaller.cancelTaskInstalls()
                 }
             }
@@ -317,7 +321,7 @@ Item {
             LLOButton {
                 text: qsTr("Download")
                 emphasis: true
-                enabled: !ModelInstaller.busy
+                enabled: !ModelInstaller.busy && !ModelInstaller.taskQueueActive
                 onClicked: {
                     ModelInstaller.queueTaskInstalls(missingDialog.items)
                     missingDialog.close()

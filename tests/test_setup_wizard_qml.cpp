@@ -100,6 +100,7 @@ class FakeModelInstaller : public QObject
     Q_OBJECT
     Q_PROPERTY(QObject *allModels READ allModels CONSTANT)
     Q_PROPERTY(bool busy READ busy CONSTANT)
+    Q_PROPERTY(bool canResume READ canResume CONSTANT)
     Q_PROPERTY(int state READ state CONSTANT)
     Q_PROPERTY(bool taskQueueActive READ taskQueueActive CONSTANT)
     Q_PROPERTY(QString statusMessage READ statusMessage CONSTANT)
@@ -116,6 +117,7 @@ public:
         return m_models;
     }
     bool busy() const { return false; }
+    bool canResume() const { return false; }
     int state() const { return Idle; }
     bool taskQueueActive() const { return false; }
     QString statusMessage() const { return {}; }
@@ -128,6 +130,7 @@ public:
         return {};
     }
     Q_INVOKABLE void refreshInstalled() {}
+    Q_INVOKABLE void resumeInstall() {}
     Q_INVOKABLE void reloadPresets() {}
     Q_INVOKABLE void rescanRegistry() {}
     Q_INVOKABLE void setDraftRuntimeModes(const QVariantMap &modes) { Q_UNUSED(modes) }

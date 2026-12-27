@@ -808,6 +808,16 @@ appendix at the end of this file.
   `ModelInstaller.quantModel(task)` (touching only `RoleProfiles.qml` in
   shipped QML); (2) `AppBusyState::Recognizing` and `canRecognize()` do not
   enter `gladllm` — they are OCR vocabulary unused by shipped QML.
+- **374.** Resumable downloads with exit cleanup (`GladLLM v0.3.0`):
+  `ModelInstallTransaction` keeps the staging directory (`.part`, `.part.meta`,
+  and already-verified shards/projectors) across transient connection drops and
+  exposes `ModelInstaller::canResume` / `resumeInstall()`, while preserving the
+  remaining queued models on error. `DownloadTask` retries dropped `206`
+  responses with progress-aware backoff, allows `Range` resume without a strong
+  HTTP validator when `sha256` is pinned, and handles `416` and already-complete
+  `.part` files. On explicit cancel, application shutdown, or startup after a
+  crash (when `install.lock` is free), incomplete staging and partial files are
+  removed.
 
 ### Models & tasks
 

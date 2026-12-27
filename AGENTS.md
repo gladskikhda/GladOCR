@@ -149,7 +149,7 @@
     can only use what it links, and the tests link the same targets — never a
     hand-listed copy of the sources. `gladllm` lives in `extern/gladllm/` as a
     git submodule pointing to `https://github.com/gladskikhda/GladLLM` (pinned
-    to `v0.1.0`; run `git submodule update --init --recursive` on a fresh clone;
+    to `v0.3.0`; run `git submodule update --init --recursive` on a fresh clone;
     include prefix `gladllm/`, namespace `gladllm`, Qt Core/Gui/Network/Concurrent
     + zlib only, no GladOCR headers — gated by `scripts/check.sh`) and can be
     configured and tested standalone (`cmake -S extern/gladllm -B build/gladllm`,

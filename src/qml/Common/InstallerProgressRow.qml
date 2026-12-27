@@ -10,9 +10,12 @@ RowLayout {
     id: root
 
     property bool busy: false
+    property bool progressVisible: busy
     property real progress: 0
+    property bool resumeVisible: false
     property bool cancelVisible: false
 
+    signal resumeClicked()
     signal cancelClicked()
 
     spacing: Theme.spacingSmall
@@ -20,10 +23,17 @@ RowLayout {
     ProgressBar {
         Layout.fillWidth: true
         Layout.preferredHeight: 12
-        visible: root.busy
+        visible: root.progressVisible
         from: 0
         to: 1
         value: root.progress
+    }
+
+    LLOButton {
+        text: qsTr("Resume")
+        emphasis: true
+        visible: root.resumeVisible
+        onClicked: root.resumeClicked()
     }
 
     LLOButton {

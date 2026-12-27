@@ -200,6 +200,7 @@ class FakeModelInstaller : public QObject
     Q_OBJECT
     Q_PROPERTY(int state READ state CONSTANT)
     Q_PROPERTY(bool busy READ busy CONSTANT)
+    Q_PROPERTY(bool canResume READ canResume CONSTANT)
     Q_PROPERTY(double progress READ progress CONSTANT)
     Q_PROPERTY(QString statusMessage READ statusMessage CONSTANT)
     Q_PROPERTY(bool taskQueueActive READ taskQueueActive CONSTANT)
@@ -214,6 +215,7 @@ public:
 
     int state() const { return Idle; }
     bool busy() const { return false; }
+    bool canResume() const { return false; }
     double progress() const { return 0.0; }
     QString statusMessage() const { return QString(); }
     bool taskQueueActive() const { return false; }
@@ -228,6 +230,7 @@ public:
     }
 
     Q_INVOKABLE void reloadPresets() {}
+    Q_INVOKABLE void resumeInstall() {}
     Q_INVOKABLE void setDraftRuntimeModes(const QVariantMap &modes) { Q_UNUSED(modes) }
     Q_INVOKABLE QString setActiveModel(int index, const QString &task = QStringLiteral("blockRecognition"))
     {
