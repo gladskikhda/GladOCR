@@ -442,9 +442,9 @@ public:
     static constexpr const char *kDefaultModelName = "MinerU2.5-Pro-2605-1.2B";
     static constexpr const char *kDefaultModelRecipeId = "mineru";
     static constexpr const char *kDefaultParserId = "auto";
-    static constexpr bool kDefaultSplitPages = true;
-    static constexpr bool kDefaultKeepHeadersAndPageNumbers = true;
-    static constexpr bool kDefaultTablesAsHtml = false;
+    static constexpr bool kDefaultSplitPages = false;
+    static constexpr bool kDefaultKeepHeadersAndPageNumbers = false;
+    static constexpr bool kDefaultTablesAsHtml = true;
     static constexpr bool kDefaultPdfLandscape = false;
     static constexpr int kDefaultPdfMarginMm = 15;
     static constexpr int kMaxPdfMarginMm = 50;
@@ -459,6 +459,8 @@ public:
     static constexpr int kMaxStartupTimeoutMs = 3600000;
     static constexpr int kMaxPort = 65535;
     static constexpr double kDefaultDecisionMatchThreshold = 0.5;
+    static constexpr int kDefaultFixReasoningBudgetTokens = 256;
+    static constexpr int kDefaultReadReasoningBudgetTokens = 256;
 
 private:
     static QSettings makeSettings();

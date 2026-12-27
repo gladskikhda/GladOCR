@@ -322,13 +322,15 @@ void TestVerificationPrompts::theActionDefaultsToFix()
     QVERIFY(model);
 
     QCOMPARE(int(model->actionAt(model->rowOfType(QStringLiteral("text")))), int(BlockRemedyAction::Fix));
-    QCOMPARE(int(store->actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Fix));
-
-    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Read));
     QCOMPARE(int(store->actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Read));
     // The math labels follow the merged item, like the check scope does.
     QCOMPARE(int(store->actionFor(QStringLiteral("equation"))), int(BlockRemedyAction::Read));
     QCOMPARE(int(store->actionFor(QStringLiteral("equation_block"))), int(BlockRemedyAction::Read));
+
+    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Fix));
+    QCOMPARE(int(store->actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Fix));
+    QCOMPARE(int(store->actionFor(QStringLiteral("equation"))), int(BlockRemedyAction::Fix));
+    QCOMPARE(int(store->actionFor(QStringLiteral("equation_block"))), int(BlockRemedyAction::Fix));
 
     // A type the taxonomy does not know is not remedied.
     QCOMPARE(int(store->actionFor(QStringLiteral("no-such-type"))), int(BlockRemedyAction::Nothing));
@@ -343,7 +345,7 @@ void TestVerificationPrompts::theActionRoundTripsThroughTheUserFile()
     auto *model = dynamic_cast<VerificationBlocksModel *>(store->blockModel());
     QVERIFY(model);
 
-    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Read));
+    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Fix));
     store->save();
 
     const QString userPath = userPromptsPath(m_dir);
@@ -352,11 +354,11 @@ void TestVerificationPrompts::theActionRoundTripsThroughTheUserFile()
     QVERIFY(written.open(QIODevice::ReadOnly));
     const QByteArray contents = written.readAll();
     QVERIFY(contents.contains("\"action\""));
-    QVERIFY(contents.contains("\"read\""));
+    QVERIFY(contents.contains("\"fix\""));
 
     auto settings2 = makeSettings();
     VerificationPromptStore reloaded(*settings2);
-    QCOMPARE(int(reloaded.actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Read));
+    QCOMPARE(int(reloaded.actionFor(QStringLiteral("formula"))), int(BlockRemedyAction::Fix));
     QCOMPARE(int(reloaded.actionFor(QStringLiteral("text"))), int(BlockRemedyAction::Fix));
 }
 
@@ -398,11 +400,10 @@ void TestVerificationPrompts::theActionCountsFollowTheTypes()
     auto *model = dynamic_cast<VerificationBlocksModel *>(store->blockModel());
     QVERIFY(model);
 
-    QCOMPARE(model->fixCount(), model->totalCount());
+    QCOMPARE(model->fixCount(), model->totalCount() - 1);
     QCOMPARE(model->nothingCount(), 0);
-    QCOMPARE(model->readCount(), 0);
+    QCOMPARE(model->readCount(), 1);
 
-    model->setAction(model->rowOfType(QStringLiteral("formula")), int(BlockRemedyAction::Read));
     model->setAction(model->rowOfType(QStringLiteral("title")), int(BlockRemedyAction::Nothing));
 
     QCOMPARE(model->readCount(), 1);

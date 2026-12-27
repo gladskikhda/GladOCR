@@ -112,7 +112,7 @@ const QList<SettingsStore::SettingDefault> &SettingsStore::defaultTable()
         {kTablesAsHtml, "tablesAsHtml", QVariant(kDefaultTablesAsHtml)},
         {kPdfLandscape, "pdfLandscape", QVariant(kDefaultPdfLandscape)},
         {kPdfMarginMm, "pdfMarginMm", QVariant(kDefaultPdfMarginMm)},
-        {kConnectionMode, "connectionMode", QVariant(QString::fromUtf8(kModeExternal))},
+        {kConnectionMode, "connectionMode", QVariant(QString::fromUtf8(kModeManaged))},
         {kSetupVersion, "setupVersion", QVariant(0)},  // 0 = re-run first-run wizard
         {kSetupDismissed, "setupDismissed", QVariant(false)},
         {kServerPath, "serverPath", QVariant(QString())},
@@ -142,8 +142,8 @@ const QList<SettingsStore::SettingDefault> &SettingsStore::defaultTable()
         {kDecisionModelName, "decisionModelName", QVariant(QString())},
         {kDecisionMatchThreshold, "decisionMatchThreshold", QVariant(kDefaultDecisionMatchThreshold)},
         {kDecisionMatchThresholdOverride, "decisionMatchThresholdOverride", QVariant(false)},
-        {kFixReasoningBudgetTokens, "fixReasoningBudgetTokens", QVariant(0)},
-        {kReadReasoningBudgetTokens, "readReasoningBudgetTokens", QVariant(0)},
+        {kFixReasoningBudgetTokens, "fixReasoningBudgetTokens", QVariant(kDefaultFixReasoningBudgetTokens)},
+        {kReadReasoningBudgetTokens, "readReasoningBudgetTokens", QVariant(kDefaultReadReasoningBudgetTokens)},
         {kLayoutLaunchModelPath, "layoutLaunchModelPath", QVariant(QString())},
         {kLayoutLaunchMmprojPath, "layoutLaunchMmprojPath", QVariant(QString())},
         {kLayoutLaunchDraftPath, "layoutLaunchDraftPath", QVariant(QString())},
@@ -789,7 +789,7 @@ void SettingsStore::setWindowState(int winState)
 
 QString SettingsStore::connectionMode() const
 {
-    return m_settings.value(kConnectionMode, QString::fromUtf8(kModeExternal)).toString();
+    return m_settings.value(kConnectionMode, QString::fromUtf8(kModeManaged)).toString();
 }
 
 ConnectionMode SettingsStore::mode() const
@@ -1432,7 +1432,7 @@ void SettingsStore::setFixModelName(const QString &name)
 
 int SettingsStore::fixReasoningBudgetTokens() const
 {
-    return m_settings.value(kFixReasoningBudgetTokens, 0).toInt();
+    return m_settings.value(kFixReasoningBudgetTokens, kDefaultFixReasoningBudgetTokens).toInt();
 }
 
 void SettingsStore::setFixReasoningBudgetTokens(int tokens)
@@ -1445,7 +1445,7 @@ void SettingsStore::setFixReasoningBudgetTokens(int tokens)
 
 int SettingsStore::readReasoningBudgetTokens() const
 {
-    return m_settings.value(kReadReasoningBudgetTokens, 0).toInt();
+    return m_settings.value(kReadReasoningBudgetTokens, kDefaultReadReasoningBudgetTokens).toInt();
 }
 
 void SettingsStore::setReadReasoningBudgetTokens(int tokens)

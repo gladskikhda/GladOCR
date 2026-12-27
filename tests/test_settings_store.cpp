@@ -124,8 +124,9 @@ private slots:
         QCOMPARE(store.decisionMatchThreshold(), 0.5);
         QCOMPARE(store.themeMode(), 0);
         QCOMPARE(store.language(), QStringLiteral("system"));
-        QCOMPARE(store.splitPages(), true);
-        QCOMPARE(store.keepHeadersAndPageNumbers(), true);
+        QCOMPARE(store.splitPages(), false);
+        QCOMPARE(store.keepHeadersAndPageNumbers(), false);
+        QCOMPARE(store.tablesAsHtml(), true);
         QCOMPARE(store.pdfLandscape(), false);
         QCOMPARE(store.pdfMarginMm(), 15);
     }
@@ -282,8 +283,9 @@ private slots:
 
         // "auto" — the OCR model adapter declares its parser (ADR 88).
         QCOMPARE(store.parserId(), QStringLiteral("auto"));
-        QCOMPARE(store.splitPages(), true);
-        QCOMPARE(store.keepHeadersAndPageNumbers(), true);
+        QCOMPARE(store.splitPages(), false);
+        QCOMPARE(store.keepHeadersAndPageNumbers(), false);
+        QCOMPARE(store.tablesAsHtml(), true);
         QCOMPARE(store.pdfLandscape(), false);
         QCOMPARE(store.pdfMarginMm(), 15);
         // Outside the group — untouched.
@@ -294,7 +296,7 @@ private slots:
     void resetRuntimeGroup()
     {
         SettingsStore store;
-        store.setConnectionMode(QStringLiteral("managed"));
+        store.setConnectionMode(QStringLiteral("external"));
         store.setBaseUrl(QStringLiteral("http://custom:9000"));
         store.setApiKey(QStringLiteral("k"));
         store.setConnectionTimeoutMs(8000);
@@ -306,7 +308,7 @@ private slots:
 
         store.resetRuntimeDefaults();
 
-        QCOMPARE(store.connectionMode(), QStringLiteral("external"));
+        QCOMPARE(store.connectionMode(), QStringLiteral("managed"));
         QCOMPARE(store.baseUrl(), QStringLiteral("http://localhost:8080"));
         // The key lives in the system secret store, not in the settings: a
         // reset of the settings does not throw it away (ADR 297).
@@ -325,14 +327,14 @@ private slots:
     void outputExportKeysRoundTrip()
     {
         SettingsStore store;
-        store.setSplitPages(false);
-        store.setKeepHeadersAndPageNumbers(false);
-        store.setTablesAsHtml(true);
+        store.setSplitPages(true);
+        store.setKeepHeadersAndPageNumbers(true);
+        store.setTablesAsHtml(false);
         store.setPdfLandscape(true);
         store.setPdfMarginMm(25);
-        QCOMPARE(store.splitPages(), false);
-        QCOMPARE(store.keepHeadersAndPageNumbers(), false);
-        QCOMPARE(store.tablesAsHtml(), true);
+        QCOMPARE(store.splitPages(), true);
+        QCOMPARE(store.keepHeadersAndPageNumbers(), true);
+        QCOMPARE(store.tablesAsHtml(), false);
         QCOMPARE(store.pdfLandscape(), true);
         QCOMPARE(store.pdfMarginMm(), 25);
 
@@ -343,9 +345,9 @@ private slots:
         QCOMPARE(store.pdfMarginMm(), 0);
 
         store.resetToDefaults();
-        QCOMPARE(store.splitPages(), true);
-        QCOMPARE(store.keepHeadersAndPageNumbers(), true);
-        QCOMPARE(store.tablesAsHtml(), false);
+        QCOMPARE(store.splitPages(), false);
+        QCOMPARE(store.keepHeadersAndPageNumbers(), false);
+        QCOMPARE(store.tablesAsHtml(), true);
         QCOMPARE(store.pdfLandscape(), false);
         QCOMPARE(store.pdfMarginMm(), 15);
     }
@@ -353,7 +355,7 @@ private slots:
     void newRuntimeDefaults()
     {
         SettingsStore store;
-        QCOMPARE(store.connectionMode(), QStringLiteral("external"));
+        QCOMPARE(store.connectionMode(), QStringLiteral("managed"));
         QCOMPARE(store.setupVersion(), 0);
         QCOMPARE(store.setupDismissed(), false);
         QCOMPARE(store.serverPath(), QStringLiteral(""));
@@ -538,12 +540,12 @@ private slots:
         QCOMPARE(reopened.decisionMatchThreshold(), 1.0);
     }
 
-    // The verification tasks' thinking budget (ADR 193); 0 keeps it off.
+    // The verification tasks' thinking budget (ADR 193); default is Medium (256).
     void defaultReasoningBudgetsAreOff()
     {
         const SettingsStore store;
-        QCOMPARE(store.fixReasoningBudgetTokens(), 0);
-        QCOMPARE(store.readReasoningBudgetTokens(), 0);
+        QCOMPARE(store.fixReasoningBudgetTokens(), 256);
+        QCOMPARE(store.readReasoningBudgetTokens(), 256);
     }
 
     void reasoningBudgetsRoundTrip()
@@ -827,19 +829,19 @@ private slots:
     }
 
     // The window shows the live state after the reset: the connection mode is
-    // the external one again and the task endpoints fall back to the shared
+    // the managed one again and the task endpoints fall back to the shared
     // one. The keys stay in the OS store (ADR 297).
     void theResetBringsTheLiveStateBackToTheDefaults()
     {
         SettingsStore store;
-        store.setConnectionMode(QStringLiteral("managed"));
+        store.setConnectionMode(QStringLiteral("external"));
         store.setBaseUrl(QStringLiteral("http://shared:8080"));
         store.setBaseUrlForRole(QStringLiteral("decision"), QStringLiteral("http://own:9000"));
         store.setApiKey(QStringLiteral("k"));
 
         store.resetToDefaults();
 
-        QCOMPARE(store.connectionMode(), QStringLiteral("external"));
+        QCOMPARE(store.connectionMode(), QStringLiteral("managed"));
         QCOMPARE(store.baseUrlForRole(QStringLiteral("decision")), QString());
         QCOMPARE(store.effectiveBaseUrlForRole(QStringLiteral("decision")), QStringLiteral("http://localhost:8080"));
         QCOMPARE(store.apiKey(), QStringLiteral("k"));
@@ -853,7 +855,7 @@ private slots:
         SettingsStore store;
         store.setThemeMode(2);
         store.setLanguage(QStringLiteral("ru"));
-        store.setConnectionMode(QStringLiteral("managed"));
+        store.setConnectionMode(QStringLiteral("external"));
         store.setBaseUrl(QStringLiteral("http://custom:1234"));
 
         QSignalSpy themeSpy(&store, &SettingsStore::themeModeChanged);
@@ -870,7 +872,7 @@ private slots:
         // The values behind the signals are the defaults.
         QCOMPARE(store.themeMode(), 0);
         QCOMPARE(store.language(), QStringLiteral("system"));
-        QCOMPARE(store.connectionMode(), QStringLiteral("external"));
+        QCOMPARE(store.connectionMode(), QStringLiteral("managed"));
         QCOMPARE(store.baseUrl(), QStringLiteral("http://localhost:8080"));
     }
 
@@ -929,8 +931,8 @@ private slots:
         QCOMPARE(store.runtimeModeForRole(QStringLiteral("decision")), QStringLiteral("managed"));
         QCOMPARE(store.runtimeModeForRole(QStringLiteral("fix")), QStringLiteral("external"));
         // The two lists partition the four tasks by their effective mode.
-        QCOMPARE(store.managedRoles(), QStringList({QStringLiteral("decision")}));
-        QCOMPARE(store.externalRoles(), QStringList({QStringLiteral("layout"), QStringLiteral("blockRecognition"), QStringLiteral("fix")}));
+        QCOMPARE(store.managedRoles(), QStringList({QStringLiteral("layout"), QStringLiteral("blockRecognition"), QStringLiteral("decision")}));
+        QCOMPARE(store.externalRoles(), QStringList({QStringLiteral("fix")}));
     }
 
     // The global mode is the default of the tasks: a task without a mode of
@@ -1010,9 +1012,9 @@ private slots:
     {
         clearSettings();
         SettingsStore store;
-        store.setRuntimeModeForRole(QStringLiteral("decision"), QStringLiteral("managed"));
+        store.setRuntimeModeForRole(QStringLiteral("decision"), QStringLiteral("external"));
         store.resetRuntimeDefaults();
-        QCOMPARE(store.runtimeModeForRole(QStringLiteral("decision")), QStringLiteral("external"));
+        QCOMPARE(store.runtimeModeForRole(QStringLiteral("decision")), QStringLiteral("managed"));
         // The key is gone: the task follows the global mode again.
         QVERIFY(!store.contains(QStringLiteral("tasks/decision/runtimeMode")));
     }
@@ -1058,8 +1060,8 @@ private slots:
         QTest::ignoreMessage(QtWarningMsg, "Ignoring unknown task bogus");
         store.setRuntimeModeForRole(QStringLiteral("bogus"), QStringLiteral("managed"));
         QVERIFY(!store.contains(QStringLiteral("tasks/bogus/runtimeMode")));
-        QCOMPARE(store.managedRoles().size(), 0);
-        QCOMPARE(store.externalRoles().size(), 4);
+        QCOMPARE(store.managedRoles().size(), 4);
+        QCOMPARE(store.externalRoles().size(), 0);
     }
 };
 

@@ -60,12 +60,12 @@ Item {
     }
 
     function resetValues() {
-        // The zeros write through at once (like Verification.resetToDefaults()):
+        // Write through at once (like Verification.resetToDefaults()):
         // Cancel after Reset must not resurrect the old values from settings.
-        Settings.fixReasoningBudgetTokens = 0
-        Settings.readReasoningBudgetTokens = 0
-        root.fixReasoningIndex = 0
-        root.readReasoningIndex = 0
+        Settings.fixReasoningBudgetTokens = 256
+        Settings.readReasoningBudgetTokens = 256
+        root.fixReasoningIndex = 2
+        root.readReasoningIndex = 2
     }
 
     component BlockTypeRow: RowLayout {

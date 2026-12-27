@@ -53,7 +53,7 @@ QList<VerificationBlock> builtInBlocks()
         {QStringLiteral("text"), QStringLiteral("Text"), QStringLiteral("content"), true},
         {QStringLiteral("title"), QStringLiteral("Title"), QStringLiteral("content"), true},
         {QStringLiteral("table"), QStringLiteral("Table"), QStringLiteral("content"), true},
-        {QStringLiteral("formula"), QStringLiteral("Formula"), QStringLiteral("content"), true},
+        {QStringLiteral("formula"), QStringLiteral("Formula"), QStringLiteral("content"), true, BlockRemedyAction::Read},
         {QStringLiteral("list"), QStringLiteral("List"), QStringLiteral("content"), true},
         {QStringLiteral("code"), QStringLiteral("Code"), QStringLiteral("content"), true},
         {QStringLiteral("abstract"), QStringLiteral("Abstract"), QStringLiteral("content"), true},
