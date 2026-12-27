@@ -24,20 +24,28 @@ to the standard SVG namespace (`http://www.w3.org/2000/svg`).
 
 Generated raster assets (committed so builds / CI need no converter tooling):
 
-- `resources/icons/gladocr-*.png` — multi-size RGBA PNGs for the window icon
-  (16, 24, 32, 48, 64, 128, 256, 512, 1024).
+- `resources/icons/gladocr-*.png` — multi-size RGBA PNGs for Windows/Linux
+  runtime window icons (16, 24, 32, 48, 64, 128, 256, 512, 1024; ~92% canvas
+  fill).
+- `resources/icons/macos/gladocr-*.png` — macOS-padded RGBA PNGs for the
+  runtime Dock/window icon (16, 24, 32, 48, 64, 128, 256, 512, 1024; ~80.5%
+  Apple HIG inset, matching `gladocr.icns`).
 - `resources/icons/gladocr.ico` — Windows icon (Vista+ PNG-compressed entries:
-  16/24/32/48/64/128/256).
-- `resources/icons/gladocr.icns` — macOS icon container (PNG entries for
-  16/32/64/128/256/512/1024).
+  16/20/24/32/40/48/64/96/128/256; ~90–92% fill).
+- `resources/icons/gladocr.icns` — macOS icon container (`TOC` + 1x/2x Retina
+  PNG entries: `ic07`–`ic10` for 128/256/512/1024 and `ic11`–`ic14` for
+  32/64/256/512; Apple HIG ~80.5% inset).
 - `resources/icons/hicolor/<size>/apps/gladocr.png` — freedesktop icon theme set.
 
 ## How the runtime icon is applied
 
 In `src/main.cpp` a `QIcon` is built with one file per size and passed to
-`app.setWindowIcon(...)`. Qt then picks the crispest matching size for the
-window system on each platform (taskbar, Alt-tab, WM). The PNGs are embedded via
-the `app_icons` resource (`:/icons/gladocr-*.png`).
+`app.setWindowIcon(...)`. On macOS, `setWindowIcon()` sets the Dock icon and
+overrides `Contents/Resources/gladocr.icns` even inside a `.app` bundle, so
+macOS embeds and loads `:/icons/macos/gladocr-*.png` (~80.5% inset: 824×824
+squircle inside a 1024×1024 canvas, matching native Apple Dock icons). On
+Windows and Linux, the app embeds and loads `:/icons/gladocr-*.png` (~92% fill).
+The PNGs are embedded via the `app_icons` resource in `src/CMakeLists.txt`.
 
 ## macOS
 
@@ -125,7 +133,8 @@ scripts in `tools/`:
 
 - `tools/rasterize_icon/main.cpp` — a tiny Qt program that renders an SVG to
   PNGs with `QSvgRenderer` (QtSvg). Build/run against the installed Qt
-  frameworks to produce `icon-<N>.png` files.
+  frameworks to produce `icon-<N>.png` files. Pass `--scale 0.875` to center
+  the ~92% SVG squircle at Apple HIG's ~80.5% macOS Dock proportions.
 - `tools/make_ico.py` — assembles `gladocr.ico` from PNG entries (Python stdlib).
 - `tools/make_icns.py` — assembles `gladocr.icns` from PNG entries (Python stdlib).
 

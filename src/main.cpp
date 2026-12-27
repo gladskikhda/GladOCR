@@ -49,9 +49,16 @@ void setApplicationIdentity()
 
 QIcon makeWindowIcon()
 {
+#ifdef Q_OS_MACOS
+    // macOS HIG uses an 824x824 squircle inside 1024x1024 (~80.5%);
+    // setWindowIcon overrides the bundle .icns in the Dock, so full-size PNGs look oversized.
+    const QString pattern = QStringLiteral(":/icons/macos/gladocr-%1.png");
+#else
+    const QString pattern = QStringLiteral(":/icons/gladocr-%1.png");
+#endif
     QIcon windowIcon;
     for (const auto size : {16, 24, 32, 48, 64, 128, 256, 512, 1024})
-        windowIcon.addFile(QStringLiteral(":/icons/gladocr-%1.png").arg(size), QSize(size, size));
+        windowIcon.addFile(pattern.arg(size), QSize(size, size));
     return windowIcon;
 }
 

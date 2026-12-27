@@ -30,21 +30,29 @@
 сборке / CI не требовались инструменты-конвертеры):
 
 - `resources/icons/gladocr-*.png` — RGBA PNG нескольких размеров для значка
-  окна (16, 24, 32, 48, 64, 128, 256, 512, 1024).
+  окна на Windows/Linux (16, 24, 32, 48, 64, 128, 256, 512, 1024; заполнение
+  ~92% холста).
+- `resources/icons/macos/gladocr-*.png` — RGBA PNG с полями под macOS HIG для
+  значка окна/Dock в рантайме (16, 24, 32, 48, 64, 128, 256, 512, 1024;
+  ~80,5% холста, как в `gladocr.icns`).
 - `resources/icons/gladocr.ico` — значок Windows (сжатые PNG-записи, Vista+:
-  16/24/32/48/64/128/256).
-- `resources/icons/gladocr.icns` — контейнер значков macOS (PNG-записи для
-  16/32/64/128/256/512/1024).
+  16/20/24/32/40/48/64/96/128/256; заполнение ~90–92%).
+- `resources/icons/gladocr.icns` — контейнер значков macOS (`TOC` + 1x/2x
+  Retina PNG-записи: `ic07`–`ic10` для 128/256/512/1024 и `ic11`–`ic14` для
+  32/64/256/512; поля macOS HIG, ~80,5%).
 - `resources/icons/hicolor/<size>/apps/gladocr.png` — набор для темы значков
   freedesktop.
 
 ## Как применяется значок в рантайме
 
 В `src/main.cpp` собирается `QIcon` — по одному файлу на размер — и
-передаётся в `app.setWindowIcon(...)`. Qt затем выбирает самый чёткий
-подходящий размер для оконной системы на каждой платформе (панель задач,
-Alt-tab, оконный менеджер). PNG встроены через ресурс `app_icons`
-(`:/icons/gladocr-*.png`).
+передаётся в `app.setWindowIcon(...)`. На macOS `setWindowIcon()` задаёт
+значок Dock и перекрывает `Contents/Resources/gladocr.icns` даже внутри
+`.app`-бандла, поэтому на macOS встраиваются и загружаются
+`:/icons/macos/gladocr-*.png` (~80,5%: сквиркл 824×824 внутри холста
+1024×1024, как у нативных иконок Apple в Dock). На Windows и Linux
+встраиваются и загружаются `:/icons/gladocr-*.png` (~92%). PNG встроены через
+ресурс `app_icons` в `src/CMakeLists.txt`.
 
 ## macOS
 
@@ -134,7 +142,9 @@ Windows не может разрешить `gladocr.ico` (некоторые с�
 
 - `tools/rasterize_icon/main.cpp` — крошечная Qt-программа, которая рендерит
   SVG в PNG через `QSvgRenderer` (QtSvg). Соберите/запустите её против
-  установленных фреймворков Qt, чтобы получить файлы `icon-<N>.png`.
+  установленных фреймворков Qt, чтобы получить файлы `icon-<N>.png`. Передайте
+  `--scale 0.875`, чтобы отцентрировать сквиркл (~92%) в пропорциях macOS HIG
+  (~80,5%) для Dock.
 - `tools/make_ico.py` — собирает `gladocr.ico` из PNG-записей (Python stdlib).
 - `tools/make_icns.py` — собирает `gladocr.icns` из PNG-записей (Python
   stdlib).

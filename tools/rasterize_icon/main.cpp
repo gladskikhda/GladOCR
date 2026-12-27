@@ -1,7 +1,10 @@
 // Rasterizes an SVG icon into PNGs at the given sizes.
 //
 // Usage:
-//   rasterize_icon <in.svg> <outDir> <size> [<size>...]
+//   rasterize_icon [--scale <ratio>] <in.svg> <outDir> <size> [<size>...]
+//
+// --scale scales and centers the SVG inside the canvas (0 < ratio <= 1).
+// Use --scale 0.875 for macOS HIG ~80.5% Dock/iconset proportions.
 //
 // Requires Qt 6 with the QtSvg (and QtGui/QtCore) frameworks, e.g. compiled as:
 //   clang++ -std=c++20 -fPIC -Wno-implicit-function-declaration \
@@ -21,6 +24,7 @@
 // This is a standalone regeneration helper; it is NOT part of the application
 // build. The generated PNGs/ICO/ICNS live under resources/icons.
 #include <cstdio>
+#include <cstring>
 #include <QDir>
 #include <QImage>
 #include <QPainter>
@@ -29,13 +33,25 @@
 
 int main(int argc, char *argv[])
 {
-    if (argc < 4) {
-        fprintf(stderr, "usage: rasterize_icon <in.svg> <outDir> <size> [<size>...]\n");
+    int argIdx = 1;
+    qreal scale = 1.0;
+    if (argIdx + 1 < argc && std::strcmp(argv[argIdx], "--scale") == 0) {
+        bool scaleOk = false;
+        scale = QString::fromLocal8Bit(argv[argIdx + 1]).toDouble(&scaleOk);
+        if (!scaleOk || scale <= 0.0 || scale > 1.0) {
+            fprintf(stderr, "invalid --scale value: %s (expected 0 < ratio <= 1)\n", argv[argIdx + 1]);
+            return 2;
+        }
+        argIdx += 2;
+    }
+
+    if (argc - argIdx < 3) {
+        fprintf(stderr, "usage: rasterize_icon [--scale <ratio>] <in.svg> <outDir> <size> [<size>...]\n");
         return 2;
     }
 
-    const QString inPath = QString::fromLocal8Bit(argv[1]);
-    const QString outDir = QString::fromLocal8Bit(argv[2]);
+    const QString inPath = QString::fromLocal8Bit(argv[argIdx]);
+    const QString outDir = QString::fromLocal8Bit(argv[argIdx + 1]);
 
     QSvgRenderer renderer(inPath);
     if (!renderer.isValid()) {
@@ -55,7 +71,7 @@ int main(int argc, char *argv[])
     }
 
     bool ok = true;
-    for (int i = 3; i < argc; ++i) {
+    for (int i = argIdx + 2; i < argc; ++i) {
         const int size = QString::fromLocal8Bit(argv[i]).toInt();
         if (size <= 0) {
             fprintf(stderr, "invalid size: %s\n", argv[i]);
@@ -68,7 +84,9 @@ int main(int argc, char *argv[])
             QPainter p(&img);
             p.setRenderHint(QPainter::SmoothPixmapTransform, true);
             p.setRenderHint(QPainter::Antialiasing, true);
-            renderer.render(&p, QRectF(0, 0, size, size));
+            const qreal side = size * scale;
+            const qreal margin = (size - side) * 0.5;
+            renderer.render(&p, QRectF(margin, margin, side, side));
             p.end();
         }
         const QString outFile = QDir(outDir).filePath(QStringLiteral("icon-%1.png").arg(size));

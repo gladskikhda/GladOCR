@@ -402,8 +402,13 @@ qt_add_resources(gladocr "editor"
 # --- App icon ------------------------------------------------------------------
 # Multi-resolution raster icons embedded for the window / taskbar icon on every
 # platform, plus the vector source for reference and future use.
-file(GLOB_RECURSE ICON_PNG_FILES
-    "${CMAKE_SOURCE_DIR}/resources/icons/gladocr-[0-9]*.png")
+if(APPLE)
+    file(GLOB ICON_PNG_FILES CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/resources/icons/macos/gladocr-[0-9]*.png")
+else()
+    file(GLOB ICON_PNG_FILES CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/resources/icons/gladocr-[0-9]*.png")
+endif()
 
 qt_add_resources(gladocr "app_icons"
     PREFIX "/icons"

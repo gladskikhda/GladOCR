@@ -478,8 +478,9 @@ if(UNIX AND NOT APPLE)
         "${CMAKE_SOURCE_DIR}/resources/icons/hicolor/*/apps/gladocr.png")
 
     foreach(icon_rel ${HICOLOR_PNGS})
+        get_filename_component(icon_dir "${icon_rel}" DIRECTORY)
         install(FILES "${CMAKE_SOURCE_DIR}/resources/icons/hicolor/${icon_rel}"
-                DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/${icon_rel}")
+                DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/${icon_dir}")
     endforeach()
 
     # Substitute the installed executable path into the desktop entry template.
