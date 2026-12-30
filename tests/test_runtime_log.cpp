@@ -15,6 +15,7 @@
 #include "gladllm/LlamaServerProcess.h"
 #include "gladllm/RequestJournal.h"
 #include "runtime/RuntimeLog.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -52,7 +53,8 @@ private slots:
     void theTwoSourcesAreSeparate()
     {
         SettingsStore settings;
-        RuntimeLog log(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        RuntimeLog log(runtimeSettings);
 
         RequestJournal::Record record;
         record.at = QDateTime::currentDateTime();
@@ -70,7 +72,8 @@ private slots:
     void clearingEmptiesBothSources()
     {
         SettingsStore settings;
-        RuntimeLog log(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        RuntimeLog log(runtimeSettings);
 
         RequestJournal::Record record;
         record.at = QDateTime::currentDateTime();
@@ -91,7 +94,8 @@ private slots:
     void theJournalPaneFollowsTheCap()
     {
         SettingsStore settings;
-        RuntimeLog log(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        RuntimeLog log(runtimeSettings);
 
         QQmlEngine engine;
         QQmlComponent pane(&engine);
@@ -138,7 +142,8 @@ private slots:
     void theCopyHoldsBothSources()
     {
         SettingsStore settings;
-        RuntimeLog log(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        RuntimeLog log(runtimeSettings);
 
         LlamaServerProcess::Options options;
         LlamaServerProcess server(options);

@@ -144,7 +144,6 @@ qt_add_library(gladocr_runtime STATIC
     runtime/ModelDescriptors.h
     runtime/ModelDescriptors.cpp
     runtime/LogDocumentSync.h
-    runtime/LogDocumentSync.cpp
 )
 target_include_directories(gladocr_runtime PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(gladocr_runtime

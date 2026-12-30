@@ -19,6 +19,7 @@
 #include "gladllm/LlamaServerProcess.h"
 #include "gladllm/RequestJournal.h"
 #include "runtime/RuntimeLog.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -64,6 +65,7 @@ private:
 
     QString m_qmlRoot;
     std::unique_ptr<SettingsStore> m_settings;
+    std::unique_ptr<RuntimeSettingsAdapter> m_runtimeSettings;
     std::unique_ptr<RuntimeLog> m_log;
     std::unique_ptr<FakeUiController> m_uiController;
     std::unique_ptr<QQmlEngine> m_engine;
@@ -80,7 +82,8 @@ void TestServerLogWindowQml::initTestCase()
     QVERIFY(!m_qmlRoot.isEmpty());
 
     m_settings = std::make_unique<SettingsStore>();
-    m_log = std::make_unique<RuntimeLog>(*m_settings);
+    m_runtimeSettings = std::make_unique<RuntimeSettingsAdapter>(*m_settings);
+    m_log = std::make_unique<RuntimeLog>(*m_runtimeSettings);
     m_uiController = std::make_unique<FakeUiController>();
 
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeLog", m_log.get());

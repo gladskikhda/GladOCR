@@ -185,7 +185,7 @@ int main(int argc, char *argv[])
 
     // Loggers outlive their owners by construction: declared first so the
     // owners' teardown cannot touch a dead log target.
-    gladocr::RuntimeLog runtimeLog(settingsStore);
+    gladocr::RuntimeLog runtimeLog(runtimeSettings);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "RuntimeLog", &runtimeLog);
 
     gladllm::RuntimePaths runtimePaths(settingsStore.runtimeRootDir(), settingsStore.runtimeModelsDir());

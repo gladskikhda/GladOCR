@@ -15,6 +15,7 @@
 #include "gladllm/RequestJournal.h"
 #include "models/FixModel.h"
 #include "runtime/RuntimeLog.h"
+#include "runtime/RuntimeSettingsAdapter.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -228,7 +229,8 @@ private slots:
     {
         SettingsStore settings;
         settings.setMode(ConnectionMode::External);
-        RuntimeLog log(settings);
+        RuntimeSettingsAdapter runtimeSettings(settings);
+        RuntimeLog log(runtimeSettings);
 
         RequestJournal::instance().clear();
         RequestJournal::Record record;
