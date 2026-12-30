@@ -347,13 +347,14 @@ Item {
                 spacing: Theme.spacingSmall
 
                 LLOLabel {//Current task
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: root.taskStatus
                     textFormat: Text.PlainText
                     color: Theme.textMuted
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
                 }
-                Item { Layout.fillWidth: true }
                 BusyIndicator {
                     running: TaskStatus.running() || Controller.projectBusy
                              || Runtime.busyState === Runtime.StartingRuntime

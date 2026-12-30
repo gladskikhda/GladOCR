@@ -8,7 +8,7 @@ TabBar {
 
     required property var titles
 
-    implicitHeight: 32
+    implicitHeight: Math.max(Theme.px(32), contentHeight)
 
     background: Rectangle {
         color: "transparent"
@@ -26,11 +26,14 @@ TabBar {
 
         required property string modelData
 
-        implicitHeight: 32
-        padding: 12
+        implicitHeight: Math.max(Theme.px(32), contentItem.implicitHeight + topPadding + bottomPadding)
+        leftPadding: 12
+        rightPadding: 12
+        topPadding: 4
+        bottomPadding: 4
         text: tabItem.modelData
 
-        background: Rectangle { color: "transparent" }
+        background: Item {}
 
         contentItem: Text {
             text: tabItem.text

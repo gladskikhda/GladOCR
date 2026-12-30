@@ -77,7 +77,7 @@ Item {
                 required property var modelData
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 78
+                Layout.preferredHeight: Math.max(Theme.px(78), cardRow.implicitHeight + 2 * Theme.spacingMedium)
                 radius: Theme.radius
                 color: root.choice === choiceCard.index
                        ? Theme.surfaceSunken
@@ -94,6 +94,7 @@ Item {
                 }
 
                 RowLayout {
+                    id: cardRow
                     anchors.fill: parent
                     anchors.margins: Theme.spacingMedium
                     anchors.rightMargin: 20

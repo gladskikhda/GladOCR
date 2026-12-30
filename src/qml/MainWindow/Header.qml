@@ -109,8 +109,8 @@ ToolBar {
                 TextField {
                     id: pagesField
                     font: Theme.bodySmall
-                    implicitWidth: 120
-                    implicitHeight: 22
+                    implicitWidth: Math.max(120, leftPadding + rightPadding + 68)
+                    implicitHeight: Math.max(Theme.px(22), pagesPrefix.implicitHeight + topPadding + bottomPadding)
                     topPadding: 2
                     bottomPadding: 2
                     // The text starts where the prefix and the buttons'

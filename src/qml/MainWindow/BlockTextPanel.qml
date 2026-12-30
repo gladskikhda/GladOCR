@@ -36,7 +36,7 @@ Rectangle {
                                   + (scoreLabel.visible ? scoreLabel.implicitWidth : 0)
                                   + (approveButton.visible ? approveButton.implicitWidth : 0)
                                   + (documentMark.visible ? documentMark.implicitWidth : 0)
-                                  + Theme.spacingSmall * 4
+                                  + Theme.spacingSmall * 7
     readonly property real noteRoom: noteLabel.visible
                                       ? Math.min(noteLabel.implicitWidth, root.noteLimit)
                                       : 0
@@ -96,6 +96,7 @@ Rectangle {
                     id: scorePrefix
                     visible: root.scoreText.length > 0
                     text: qsTr("· Score:")
+                    wrapMode: Text.NoWrap
                     color: Theme.textMuted
                 }
 
@@ -103,6 +104,7 @@ Rectangle {
                     id: scoreLabel
                     visible: root.scoreText.length > 0
                     text: root.scoreText
+                    wrapMode: Text.NoWrap
                     color: root.scoreColor
                     font.bold: true
                 }
@@ -131,6 +133,7 @@ Rectangle {
                     objectName: "documentMark"
                     visible: root.inDocument
                     text: qsTr("In the document")
+                    wrapMode: Text.NoWrap
                     color: Theme.textMuted
                     font: Theme.caption
                 }

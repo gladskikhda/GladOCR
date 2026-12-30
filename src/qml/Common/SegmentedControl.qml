@@ -25,7 +25,7 @@ Rectangle {
     readonly property int optionPadding: 10
 
     implicitWidth: row.implicitWidth + 4
-    implicitHeight: 24
+    implicitHeight: Math.max(Theme.px(24), row.implicitHeight + 4)
     radius: Theme.controlRadius
     color: Theme.surfaceAlt
     border.color: Theme.divider

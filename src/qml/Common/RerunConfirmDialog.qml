@@ -14,7 +14,7 @@ Dialog {
     parent: Overlay.overlay
     anchors.centerIn: parent
     modal: true
-    width: 420
+    width: Math.max(420, (footer ? footer.implicitWidth : 0) + leftPadding + rightPadding)
     standardButtons: Dialog.NoButton
 
     LLOLabel {

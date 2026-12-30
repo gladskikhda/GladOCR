@@ -54,6 +54,15 @@ ListView {
         id: metrics
         font: fontProbe.font
     }
+    Text {
+        id: menuFontProbe
+        visible: false
+        font.pixelSize: Theme.bodySize
+    }
+    FontMetrics {
+        id: menuMetrics
+        font: menuFontProbe.font
+    }
 
     readonly property int sizeColumn: Math.ceil(metrics.advanceWidth("1023.9 GiB"))
                                      + Theme.spacingSmall
@@ -193,7 +202,7 @@ ListView {
         function measureLabels() {
             let w = 0
             for (const label of [qsTr("Open folder"), qsTr("Delete build")]) {
-                w = Math.max(w, metrics.advanceWidth(label))
+                w = Math.max(w, menuMetrics.advanceWidth(label))
             }
             labelColumn = w
         }
