@@ -1,6 +1,7 @@
 #include "app/I18n.h"
 
 #include "config/SettingsStore.h"
+#include "gladllm/ModuleResources.h"
 
 #include <QCoreApplication>
 #include <QLibraryInfo>
@@ -65,13 +66,11 @@ void I18n::install(const QString &language)
         emit catalogMissing();
     }
 
-    m_moduleTranslator = new QTranslator(this);
-    if (m_moduleTranslator->load(QStringLiteral(":/gladllm/i18n/gladllm_ru.qm"))) {
+    m_moduleTranslator = gladllm::createTranslator(QLocale(QLocale::Russian), this).release();
+    if (m_moduleTranslator) {
         QCoreApplication::installTranslator(m_moduleTranslator);
     } else {
-        qWarning("The gladllm Russian catalog is missing (%s)", qPrintable(QStringLiteral(":/gladllm/i18n/gladllm_ru.qm")));
-        delete m_moduleTranslator;
-        m_moduleTranslator = nullptr;
+        qWarning("The gladllm Russian catalog is missing");
     }
 
     m_qtTranslator = new QTranslator(this);

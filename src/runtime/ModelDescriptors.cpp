@@ -96,7 +96,7 @@ QList<ModelDescriptor> modelDescriptorsFromProfiles(const QList<ModelProfiles::P
             binding.alias = it.value().alias;
             binding.launch = it.value().launch;
             binding.isDefault = it.value().isDefault || profile.isDefault;
-            binding.wholePage = (it.key() == QLatin1String("layout"));
+            binding.fullVisionBudget = (it.key() == QLatin1String("layout"));
             binding.appFields = QJsonObject{{QStringLiteral("parser"), it.value().parser}};
             descriptor.tasks.insert(it.key(), binding);
         }

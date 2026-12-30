@@ -44,6 +44,7 @@
 #include "app/ProblemLog.h"
 #include "app/UiController.h"
 #include "app/VerificationPromptStore.h"
+#include "app/ZipWriter.h"
 #include "config/RequestProfileStore.h"
 #include "core/ModelProfiles.h"
 #include "core/StatusMessage.h"
@@ -51,7 +52,6 @@
 #include "gladllm/LaunchProfileStore.h"
 #include "gladllm/RuntimeController.h"
 #include "gladllm/TaskRegistry.h"
-#include "gladllm/ZipWriter.h"
 #include "parsers/BlockRender.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeSettingsAdapter.h"
@@ -64,7 +64,6 @@ using gladllm::KnownModels;
 using gladllm::LaunchProfileStore;
 using gladllm::RuntimeController;
 using gladllm::TaskRegistry;
-using gladllm::ZipWriter;
 
 namespace {
 constexpr int kImportTimeoutMs = 10000;

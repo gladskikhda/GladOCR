@@ -9,13 +9,12 @@
 #include <QTemporaryDir>
 
 #include "app/ProjectStore.h"
+#include "app/ZipWriter.h"
 #include "gladllm/ArchiveExtractor.h"
-#include "gladllm/ZipWriter.h"
 
 using namespace gladocr;
 using gladllm::ArchiveExtractor;
 using gladllm::ExtractResult;
-using gladllm::ZipWriter;
 
 namespace {
 

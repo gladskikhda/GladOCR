@@ -15,12 +15,11 @@
 #include <QSet>
 
 #include "app/PageRotation.h"
+#include "app/ZipWriter.h"
 #include "gladllm/ArchiveExtractor.h"
-#include "gladllm/ZipWriter.h"
 
 using gladllm::ArchiveExtractor;
 using gladllm::ExtractResult;
-using gladllm::ZipWriter;
 
 namespace gladocr {
 

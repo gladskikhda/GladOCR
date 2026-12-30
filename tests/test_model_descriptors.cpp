@@ -39,12 +39,12 @@ void TestModelDescriptors::theBridgeAnswersWhatTheProfilesAnswer()
 
     const gladllm::ModelTaskBinding *mineruLayout = models.binding(QStringLiteral("mineru"), QStringLiteral("layout"));
     QVERIFY(mineruLayout);
-    QVERIFY(mineruLayout->wholePage);
+    QVERIFY(mineruLayout->fullVisionBudget);
     QCOMPARE(mineruLayout->appFields.value(QStringLiteral("parser")).toString(), QStringLiteral("mineru-layout"));
 
     const gladllm::ModelTaskBinding *mineruBlock = models.binding(QStringLiteral("mineru"), QStringLiteral("blockRecognition"));
     QVERIFY(mineruBlock);
-    QVERIFY(!mineruBlock->wholePage);
+    QVERIFY(!mineruBlock->fullVisionBudget);
     QCOMPARE(mineruBlock->appFields.value(QStringLiteral("parser")).toString(), QStringLiteral("raw"));
 }
 

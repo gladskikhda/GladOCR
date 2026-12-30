@@ -206,6 +206,8 @@ qt_add_library(gladocr_app STATIC
     app/ProblemLog.cpp
     app/ProjectStore.h
     app/ProjectStore.cpp
+    app/ZipWriter.h
+    app/ZipWriter.cpp
     app/BlockWorkList.h
     app/BlockWorkList.cpp
     app/BlockRunGate.h
@@ -244,7 +246,7 @@ target_link_libraries(gladocr_app
     # Qt6::Qml is PUBLIC for the same reason as in gladocr_runtime (UiController.h).
     PUBLIC gladocr_runtime gladocr_config gladocr_core gladocr_models gladocr_parsers Qt6::Qml
     PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Pdf Qt6::Quick
-            Qt6::WebEngineCore
+            Qt6::WebEngineCore ZLIB::ZLIB
 )
 
 # DjVu input support is compiled only when DjVuLibre was found.
