@@ -24,7 +24,8 @@ QVariant RequestProfileListModel::data(const QModelIndex &index, int role) const
 
 QHash<int, QByteArray> RequestProfileListModel::roleNames() const
 {
-    return {{IdRole, "modelId"}, {DisplayRole, "displayName"}};
+    static const QHash<int, QByteArray> roles = {{IdRole, "modelId"}, {DisplayRole, "displayName"}};
+    return roles;
 }
 
 void RequestProfileListModel::resetFrom(const QList<ModelProfiles::Profile> &profiles)

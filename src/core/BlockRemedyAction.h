@@ -11,4 +11,9 @@ enum class BlockRemedyAction {
     Read = 2,
 };
 
+inline bool isValidBlockRemedyAction(int action)
+{
+    return action >= static_cast<int>(BlockRemedyAction::Nothing) && action <= static_cast<int>(BlockRemedyAction::Read);
+}
+
 }  // namespace gladocr

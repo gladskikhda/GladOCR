@@ -86,7 +86,7 @@ bool RequestParametersModel::setValue(int row, const QString &text)
 
     p.value = parsed;
     const QModelIndex idx = index(row);
-    emit dataChanged(idx, idx, {ValueTextRole});
+    emit dataChanged(idx, idx, {ValueTextRole, ChoiceIndexRole});
     return true;
 }
 

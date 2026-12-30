@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -535,6 +536,20 @@ private slots:
         QCOMPARE(model.data(model.index(0), RequestParametersModel::ValueTextRole), QStringLiteral("0.5"));
 
         QVERIFY(!model.setValue(5, "1"));
+
+        RequestParameter choiceParam;
+        choiceParam.name = QStringLiteral("mode");
+        choiceParam.kind = RequestValueKind::String;
+        choiceParam.value = QStringLiteral("a");
+        choiceParam.choices = {{QStringLiteral("A"), QStringLiteral("a")}, {QStringLiteral("B"), QStringLiteral("b")}};
+        model.resetFrom({choiceParam});
+        QSignalSpy spy(&model, &QAbstractItemModel::dataChanged);
+        QVERIFY(model.setValue(0, QStringLiteral("b")));
+        QCOMPARE(model.data(model.index(0), RequestParametersModel::ChoiceIndexRole).toInt(), 1);
+        QCOMPARE(spy.count(), 1);
+        const QList<int> roles = spy.at(0).at(2).value<QList<int>>();
+        QVERIFY(roles.contains(RequestParametersModel::ValueTextRole));
+        QVERIFY(roles.contains(RequestParametersModel::ChoiceIndexRole));
     }
 
     // --- RequestProfileStore (persisted state, draft/save lifecycle) ---

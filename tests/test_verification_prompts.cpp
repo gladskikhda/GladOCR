@@ -334,6 +334,15 @@ void TestVerificationPrompts::theActionDefaultsToFix()
 
     // A type the taxonomy does not know is not remedied.
     QCOMPARE(int(store->actionFor(QStringLiteral("no-such-type"))), int(BlockRemedyAction::Nothing));
+
+    // Out-of-range integers are ignored.
+    const int formulaRow = model->rowOfType(QStringLiteral("formula"));
+    model->setAction(formulaRow, -1);
+    QCOMPARE(int(model->actionAt(formulaRow)), int(BlockRemedyAction::Fix));
+    model->setAction(formulaRow, 99);
+    QCOMPARE(int(model->actionAt(formulaRow)), int(BlockRemedyAction::Fix));
+    model->setAllActions(99);
+    QCOMPARE(int(model->actionAt(formulaRow)), int(BlockRemedyAction::Fix));
 }
 
 // The action survives the save and the reload; the file keeps only what

@@ -164,7 +164,7 @@ int VerificationBlocksModel::enabledCount() const
 
 void VerificationBlocksModel::setAction(int row, int action)
 {
-    if (row < 0 || row >= m_blocks.size())
+    if (row < 0 || row >= m_blocks.size() || !isValidBlockRemedyAction(action))
         return;
     const auto value = static_cast<BlockRemedyAction>(action);
     if (m_blocks[row].action == value)
@@ -177,6 +177,8 @@ void VerificationBlocksModel::setAction(int row, int action)
 
 void VerificationBlocksModel::setAllActions(int action)
 {
+    if (!isValidBlockRemedyAction(action))
+        return;
     bool changed = false;
     const auto value = static_cast<BlockRemedyAction>(action);
     for (int i = 0; i < m_blocks.size(); ++i) {

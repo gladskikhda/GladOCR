@@ -183,7 +183,7 @@ void PageListModel::removePage(int index)
     endRemoveRows();
 
     if (index < m_recognized.size())
-        emit dataChanged(this->index(index), this->index(m_recognized.size() - 1));
+        emit dataChanged(this->index(index), this->index(m_recognized.size() - 1), {PageIndexRole});
     if (wasSelected)
         emit selectionChanged();
 }
@@ -214,7 +214,7 @@ void PageListModel::movePage(int from, int to)
     endMoveRows();
 
     if (m_recognized.size() > 0)
-        emit dataChanged(index(0), index(m_recognized.size() - 1));
+        emit dataChanged(index(0), index(m_recognized.size() - 1), {PageIndexRole});
 }
 
 void PageListModel::clear()
