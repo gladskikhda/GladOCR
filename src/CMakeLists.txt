@@ -89,6 +89,7 @@ target_link_libraries(gladocr_config PUBLIC gladocr_core Qt6::Core Qt6::Gui)
 # stubs, so the class always has a definition.
 if(WIN32)
     target_sources(gladocr_config PRIVATE ${CMAKE_SOURCE_DIR}/src/config/SecretStore_win.cpp)
+    target_link_libraries(gladocr_config PRIVATE advapi32)
 elseif(APPLE)
     target_sources(gladocr_config PRIVATE ${CMAKE_SOURCE_DIR}/src/config/SecretStore_mac.cpp)
     find_library(SECURITY_FRAMEWORK Security REQUIRED)
