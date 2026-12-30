@@ -129,10 +129,12 @@ SecretStore::Status secretStoreBackendExists(const QString &id)
     // value: the item is there even when the app may not read it. That is
     // what lets the user delete a key another build has left behind.
     CFDictionaryRef query = queryFor(id);
-    const void *keys[] = {kSecReturnAttributes, kSecMatchLimit};
-    const void *values[] = {kCFBooleanTrue, kSecMatchLimitOne};
-    CFDictionaryRef match = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFMutableDictionaryRef match = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, query);
     CFRelease(query);
+    if (!match)
+        return SecretStore::Status::Failed;
+    CFDictionarySetValue(match, kSecReturnAttributes, kCFBooleanTrue);
+    CFDictionarySetValue(match, kSecMatchLimit, kSecMatchLimitOne);
     CFTypeRef result = nullptr;
     const OSStatus status = SecItemCopyMatching(match, &result);
     CFRelease(match);

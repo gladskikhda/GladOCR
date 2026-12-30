@@ -40,7 +40,7 @@ QString storeTr(const char *text)
 // The secret struct of the protocol: (session, parameters, value, type).
 struct SecretPayload {
     QDBusObjectPath session;
-    QHash<QString, QVariant> parameters;
+    QByteArray parameters;
     QByteArray value;
     QString contentType;
 };
@@ -97,7 +97,7 @@ QList<QDBusObjectPath> asPaths(const QVariant &value)
 
 // Unlocks the items and returns the ones that are ready. A prompt path means
 // a locked collection: only the user can open it, so the read fails.
-bool unlockItems(const QList<QDBusObjectPath> &items)
+bool unlockItems(const QList<QDBusObjectPath> &items, QList<QDBusObjectPath> *unlockedOut)
 {
     if (items.isEmpty())
         return true;
@@ -110,10 +110,17 @@ bool unlockItems(const QList<QDBusObjectPath> &items)
         return false;
     }
     const QList<QVariant> args = reply.arguments();
-    if (args.size() < 2 || !qdbus_cast<QDBusObjectPath>(args.at(1)).path().isEmpty()) {
+    if (args.size() < 2) {
         secretStoreSetError(storeTr("The keyring is locked — unlock it and try again"));
         return false;
     }
+    const QString prompt = qdbus_cast<QDBusObjectPath>(args.at(1)).path();
+    if (!prompt.isEmpty() && prompt != QLatin1String("/")) {
+        secretStoreSetError(storeTr("The keyring is locked — unlock it and try again"));
+        return false;
+    }
+    if (unlockedOut)
+        *unlockedOut = asPaths(args.at(0));
     return true;
 }
 
@@ -137,7 +144,7 @@ SecretStore::Status secretStoreBackendExists(const QString &id)
 
     // The search answers with the paths of the items; the value stays sealed.
     QDBusMessage search = QDBusMessage::createMethodCall(QLatin1String(kServiceName), QLatin1String(kObjectPath), QLatin1String(kServiceInterface), QStringLiteral("SearchItems"));
-    QHash<QString, QVariant> attributes;
+    QHash<QString, QString> attributes;
     attributes.insert(QStringLiteral("service"), QString::fromLatin1(kAppService));
     attributes.insert(QStringLiteral("account"), id);
     search << attributes;
@@ -176,17 +183,19 @@ SecretStore::Status secretStoreBackendRead(const QString &id, QString *value)
         return SecretStore::Status::Failed;
     }
 
-    const QList<QDBusObjectPath> unlocked = asPaths(searchReply.arguments().at(0));
+    QList<QDBusObjectPath> unlocked = asPaths(searchReply.arguments().at(0));
     const QList<QDBusObjectPath> locked = asPaths(searchReply.arguments().at(1));
     if (unlocked.isEmpty() && locked.isEmpty()) {
         secretStoreSetError(storeTr("Secret Service: there is no such key"));
         return SecretStore::Status::NotFound;
     }
-    if (!unlockItems(locked)) {
+    QList<QDBusObjectPath> newlyUnlocked;
+    if (!unlockItems(locked, &newlyUnlocked)) {
         // A locked keyring is not a missing key: the key is there, and only
         // the user can open it.
         return SecretStore::Status::Refused;
     }
+    unlocked.append(newlyUnlocked);
 
     for (const QDBusObjectPath &path : unlocked) {
         QDBusMessage get = QDBusMessage::createMethodCall(QLatin1String(kServiceName), path.path(), QLatin1String(kItemInterface), QStringLiteral("GetSecret"));
