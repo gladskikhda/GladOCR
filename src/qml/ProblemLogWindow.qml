@@ -159,7 +159,7 @@ ApplicationWindow {
             // Wrapped, not elided: a decoder message is a paragraph, and
             // truncating it here would defeat the point of the window.
             wrapMode: TextEdit.Wrap
-            font.family: "monospace"
+            font.family: Theme.monoFamily
             font.pixelSize: Theme.captionSize
             font.preferShaping: false
             color: Theme.textPrimary

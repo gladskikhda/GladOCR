@@ -266,9 +266,16 @@ Item {
                         acceptedButtons: Qt.NoButton
 
                         ToolTip {
+                            id: diagnosticsTip
                             visible: diagnosticsHover.containsMouse
                             delay: 600
                             text: diagnosticsLabel.text
+                            contentItem: Text {
+                                text: diagnosticsTip.text
+                                textFormat: Text.PlainText
+                                font: diagnosticsTip.font
+                                color: Theme.textPrimary
+                            }
                         }
                     }
                 }
@@ -403,10 +410,17 @@ Item {
                     }
 
                     ToolTip {
+                        id: runtimeTip
                         visible: runtimeBadge.containsMouse
                         text: qsTr("Runtime log — click to open. %1").arg(root.stateDetail())
                         delay: 600
                         font.pixelSize: Theme.captionSize
+                        contentItem: Text {
+                            text: runtimeTip.text
+                            textFormat: Text.PlainText
+                            font: runtimeTip.font
+                            color: Theme.textPrimary
+                        }
                     }
 
                     RowLayout {

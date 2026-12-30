@@ -109,8 +109,8 @@ Item {
                     onEditingFinished: {
                         if (text === paramRow.model.valueText)
                             return
-                        if (!root.setValue(paramRow.index, text))
-                            text = Qt.binding(() => paramRow.model.valueText)
+                        root.setValue(paramRow.index, text)
+                        text = Qt.binding(() => paramRow.model.valueText)
                     }
                 }
 

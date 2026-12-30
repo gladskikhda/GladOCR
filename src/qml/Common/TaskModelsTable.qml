@@ -65,6 +65,23 @@ Item {
     // properties, so a change is a change of the entry and the row binds to
     // the entry itself — not to a snapshot of a plain object (ADR 200).
     property list<QtObject> draft: []
+    property int decisionThresholdDraft: Math.round(Settings.decisionMatchThreshold * 100)
+    property bool decisionThresholdOverrideDraft: Settings.decisionMatchThresholdOverride
+    property bool decisionThresholdEdited: false
+
+    function reloadRequestDrafts() {
+        const seen = []
+        for (const task of table.taskIds) {
+            const store = RoleProfiles.profiles(task)
+            if (store && seen.indexOf(store) < 0) {
+                seen.push(store)
+                store.reloadDraft()
+            }
+        }
+        table.decisionThresholdDraft = Math.round(Settings.decisionMatchThreshold * 100)
+        table.decisionThresholdOverrideDraft = Settings.decisionMatchThresholdOverride
+        table.decisionThresholdEdited = false
+    }
 
     Component {
         id: draftEntryComponent
@@ -225,6 +242,10 @@ Item {
             if (!entry.endpointEdited)
                 entry.endpoint = Settings.baseUrlForRole(task)
         }
+        if (!table.decisionThresholdEdited) {
+            table.decisionThresholdDraft = Math.round(Settings.decisionMatchThreshold * 100)
+            table.decisionThresholdOverrideDraft = Settings.decisionMatchThresholdOverride
+        }
         table.publishRuntimeModes()
     }
 
@@ -249,6 +270,7 @@ Item {
             entry.endpoint = Settings.baseUrlForRole(task)
             entry.apiKey = ""
         }
+        table.reloadRequestDrafts()
         connectionTab.resetValues()
         table.publishRuntimeModes()
     }
@@ -324,10 +346,22 @@ Item {
         }
     }
 
-    // All three tabs are written, and the answer tells the host whether they
+    // Both tabs are written, and the answer tells the host whether they
     // were: a tab that asks the user a question first has written nothing.
     function saveTabs() {
-        const requestSaved = requestTab.saveValues()
+        const seen = []
+        for (const task of table.taskIds) {
+            const store = RoleProfiles.profiles(task)
+            if (store && seen.indexOf(store) < 0) {
+                seen.push(store)
+                store.saveDraft()
+            }
+        }
+        if (table.decisionThresholdEdited) {
+            Settings.decisionMatchThresholdOverride = table.decisionThresholdOverrideDraft
+            Settings.decisionMatchThreshold = table.decisionThresholdDraft / 100
+            table.decisionThresholdEdited = false
+        }
         connectionTab.saveValues()
         table.applyConnectionDrafts()
         for (const task of table.taskIds) {
@@ -335,11 +369,22 @@ Item {
             if (entry)
                 entry.modelName = Settings.modelNameForRole(task)
         }
-        return requestSaved
+        return true
     }
 
     function resetTabs() {
-        requestTab.resetValues()
+        const seen = []
+        for (const task of table.taskIds) {
+            const store = RoleProfiles.profiles(task)
+            if (store && seen.indexOf(store) < 0) {
+                seen.push(store)
+                store.loadDefaultDraft()
+            }
+        }
+        table.decisionThresholdDraft = Math.round(Settings.defaultDecisionMatchThreshold * 100)
+        table.decisionThresholdOverrideDraft = false
+        table.decisionThresholdEdited = true
+        requestTab.syncThreshold(table.decisionThresholdDraft)
         connectionTab.resetValues()
     }
 
@@ -795,7 +840,7 @@ Item {
 
         onAboutToShow: {
             taskSettingsPopup.rebuildTabs()
-            requestTab.loadValues()
+            requestTab.syncThreshold(table.decisionThresholdDraft)
             connectionTab.loadValues()
         }
 
@@ -858,6 +903,11 @@ Item {
                 RequestTab {
                     id: requestTab
                     role: taskSettingsPopup.task
+                    onThresholdEdited: (value) => {
+                        table.decisionThresholdDraft = value
+                        table.decisionThresholdOverrideDraft = true
+                        table.decisionThresholdEdited = true
+                    }
                     onEdited: table.edited()
                 }
 

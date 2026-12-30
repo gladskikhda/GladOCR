@@ -76,7 +76,7 @@ ComboBox {
         y: control.height + 2
         width: control.width
         height: Math.min(contentItem.implicitHeight + padding * 2,
-                          Overlay.overlay.height - topMargin - bottomMargin)
+                          Overlay.overlay ? Overlay.overlay.height - topMargin - bottomMargin : 400)
         topMargin: 6
         bottomMargin: 6
         padding: 4

@@ -40,6 +40,8 @@ Item {
     }
 
     function open() {
+        if (!versionMenu.parent)
+            return
         const margin = Theme.spacing
         const anchor = menuButton.mapToItem(versionMenu.parent, 0, menuButton.height + 2)
         versionMenu.x = Math.max(margin,

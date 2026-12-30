@@ -27,11 +27,19 @@ ColumnLayout {
 
     spacing: Theme.spacingSmall
 
+    property bool syncingFromInput: false
+
     function syncFields() {
-        endpointField.text = form.endpointDraft
-        keyCell.text = form.keyEdited ? form.keyDraft
-                                      : (form.keyPresent ? keyCell.maskText : "")
-        keyCell.edited = form.keyEdited
+        if (form.syncingFromInput)
+            return
+        if (endpointField.text !== form.endpointDraft)
+            endpointField.text = form.endpointDraft
+        const nextKey = form.keyEdited ? form.keyDraft
+                                       : (form.keyPresent ? keyCell.maskText : "")
+        if (keyCell.text !== nextKey)
+            keyCell.text = nextKey
+        if (keyCell.edited !== form.keyEdited)
+            keyCell.edited = form.keyEdited
     }
 
     Component.onCompleted: form.syncFields()
@@ -74,7 +82,9 @@ ColumnLayout {
         onTextEdited: {
             // The draft follows the field: a stale copy would come back when
             // the key is typed and would take the typed endpoint with it.
+            form.syncingFromInput = true
             form.endpointDraft = text
+            form.syncingFromInput = false
             form.edited(text, form.keyDraft, form.keyEdited)
         }
     }
@@ -112,8 +122,10 @@ ColumnLayout {
         revealed: form.localReveal || form.revealed
         emptyHint: qsTr("the shared key")
         onTyped: (plain) => {
-            form.keyDraft = plain
+            form.syncingFromInput = true
             form.keyEdited = true
+            form.keyDraft = plain
+            form.syncingFromInput = false
             form.edited(form.endpointDraft, plain, true)
         }
     }

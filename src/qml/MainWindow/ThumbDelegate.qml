@@ -143,8 +143,10 @@ Item {
         anchors.margins: 2
         spacing: 0
         z: 2
-        visible: thumbHover.hovered && !Controller.busy && !Controller.importing && !Controller.checkBusy && listView.draggedIndex === -1
-        opacity: visible ? 1.0 : 0.0
+        readonly property bool shown: thumbHover.hovered && !Controller.busy && !Controller.importing && !Controller.checkBusy && listView.draggedIndex === -1
+        visible: opacity > 0
+        enabled: shown
+        opacity: shown ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 100 } }
 
         // The button lives in a wrapper that stays enabled: a disabled control
@@ -233,6 +235,8 @@ Item {
         y: Theme.spacing
 
         onOpened: {
+            if (!Overlay.overlay)
+                return
             // The position is taken when the popup opens: a binding over
             // mapToItem would be evaluated once and would not follow the card.
             const anchor = positionButton.mapToItem(Overlay.overlay, 0, 0)
@@ -304,8 +308,10 @@ Item {
         anchors.margins: 2
         radius: 3
         z: 2
-        visible: (thumbHover.hovered || dragActive) && !Controller.busy && !Controller.importing && !Controller.checkBusy
-        opacity: visible ? 1.0 : 0.0
+        readonly property bool shown: (thumbHover.hovered || dragActive) && !Controller.busy && !Controller.importing && !Controller.checkBusy
+        visible: opacity > 0
+        enabled: shown
+        opacity: shown ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 100 } }
         color: dragActive ? Theme.accent : Theme.surfaceAlt
         border.color: Theme.divider

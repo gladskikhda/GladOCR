@@ -27,6 +27,8 @@ ListView {
     property var activeRow: null
 
     function showPopup(popup, button) {
+        if (!popup.parent)
+            return
         const margin = Theme.spacing
         const anchor = button.mapToItem(popup.parent, 0, button.height + 2)
         popup.x = Math.max(margin,

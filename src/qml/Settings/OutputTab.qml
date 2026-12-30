@@ -58,7 +58,8 @@ ColumnLayout {
     }
 
     function saveValues() {
-        Settings.parserId = root.parserModel[parserBox.currentIndex].id
+        if (parserBox.currentIndex >= 0 && parserBox.currentIndex < root.parserModel.length)
+            Settings.parserId = root.parserModel[parserBox.currentIndex].id
         Settings.splitPages = splitPagesCheck.checked
         Settings.keepHeadersAndPageNumbers = pageNumbersCheck.checked
         Settings.tablesAsHtml = tablesAsHtmlCheck.checked
@@ -73,13 +74,43 @@ ColumnLayout {
     Connections {
         target: Settings
         function onParserIdChanged() { root.syncParser() }
-        function onSplitPagesChanged() { splitPagesCheck.checked = Settings.splitPages }
-        function onKeepHeadersAndPageNumbersChanged() { pageNumbersCheck.checked = Settings.keepHeadersAndPageNumbers }
-        function onTablesAsHtmlChanged() { tablesAsHtmlCheck.checked = Settings.tablesAsHtml }
-        function onOrientationCheckEnabledChanged() { orientationCheckBox.checked = Settings.orientationCheckEnabled }
-        function onOrientationAutoTurnEnabledChanged() { orientationAutoTurnCheck.checked = Settings.orientationAutoTurnEnabled }
+        function onSplitPagesChanged() {
+            const was = root.loading
+            root.loading = true
+            splitPagesCheck.checked = Settings.splitPages
+            root.loading = was
+        }
+        function onKeepHeadersAndPageNumbersChanged() {
+            const was = root.loading
+            root.loading = true
+            pageNumbersCheck.checked = Settings.keepHeadersAndPageNumbers
+            root.loading = was
+        }
+        function onTablesAsHtmlChanged() {
+            const was = root.loading
+            root.loading = true
+            tablesAsHtmlCheck.checked = Settings.tablesAsHtml
+            root.loading = was
+        }
+        function onOrientationCheckEnabledChanged() {
+            const was = root.loading
+            root.loading = true
+            orientationCheckBox.checked = Settings.orientationCheckEnabled
+            root.loading = was
+        }
+        function onOrientationAutoTurnEnabledChanged() {
+            const was = root.loading
+            root.loading = true
+            orientationAutoTurnCheck.checked = Settings.orientationAutoTurnEnabled
+            root.loading = was
+        }
         function onPdfLandscapeChanged() { root.orientationIndex = Settings.pdfLandscape ? 1 : 0 }
-        function onPdfMarginMmChanged() { marginSpin.value = Settings.pdfMarginMm }
+        function onPdfMarginMmChanged() {
+            const was = root.loading
+            root.loading = true
+            marginSpin.value = Settings.pdfMarginMm
+            root.loading = was
+        }
     }
 
     LLOLabel {
@@ -94,6 +125,7 @@ ColumnLayout {
         Layout.preferredWidth: 340
         model: root.parserModel
         textRole: "label"
+        onModelChanged: root.syncParser()
         onActivated: if (!root.loading) root.edited()
     }
 

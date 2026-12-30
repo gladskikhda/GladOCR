@@ -20,6 +20,7 @@ Item {
 
     // The user changed a request parameter.
     signal edited()
+    signal thresholdEdited(int value)
 
     // The load and the reset write the threshold themselves: those are the
     // app's own writes, not the user's edit.
@@ -47,6 +48,10 @@ Item {
             Settings.decisionMatchThresholdOverride = false
             root.setThreshold(Math.round(Settings.defaultDecisionMatchThreshold * 100))
         }
+    }
+
+    function syncThreshold(value) {
+        root.setThreshold(value)
     }
 
     function setThreshold(value) {
@@ -81,7 +86,7 @@ Item {
                 // of the user's, not the app's own write.
                 onValueChanged: {
                     if (!root.writingThreshold) {
-                        Settings.decisionMatchThresholdOverride = true
+                        root.thresholdEdited(value)
                         root.edited()
                     }
                 }

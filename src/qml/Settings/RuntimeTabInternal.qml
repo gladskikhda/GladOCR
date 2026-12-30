@@ -422,6 +422,8 @@ ColumnLayout {
                     Layout.minimumWidth: 90
                     model: [qsTr("Stable"), qsTr("Beta")]
                     enabled: !RuntimeInstaller.busy
+                    Component.onCompleted: root.syncChannelBox()
+                    onModelChanged: root.syncChannelBox()
                     onActivated: {
                         RuntimeInstaller.channel = currentIndex === 1 ? "beta" : "stable"
                         root.edited()

@@ -669,6 +669,8 @@ Item {
 
                         onPressed: (mouse) => {
                             const sel = imageArea.selectedDelegate
+                            if (!sel)
+                                return
                             startX = sel.boxX
                             startY = sel.boxY
                             startW = sel.boxWidth
@@ -679,6 +681,8 @@ Item {
                         }
                         onPositionChanged: (mouse) => {
                             const sel = imageArea.selectedDelegate
+                            if (!sel)
+                                return
                             const p = mapToItem(imageArea, mouse.x, mouse.y)
                             const r = imageArea.resizeRect(handle.modelData.mode,
                                 startX, startY, startW, startH,
