@@ -43,7 +43,6 @@ public:
 
     QStringList managedTasks() const override;
     bool isManagedTask(const QString &task) const override;
-    QString modelRecipeId() const override;
     QString modelIdForTask(const QString &task) const override;
     QString modelNameForTask(const QString &task) const override;
     QString baseUrlForTask(const QString &task) const override;
@@ -56,7 +55,7 @@ public:
 
     QString selectedQuant(const QString &modelId) const override;
     void setSelectedQuant(const QString &modelId, const QString &quantId) override;
-    void activateRepository(const QString &repo, const QString &task) override;
+    void activateModel(const QString &modelId, const QString &task) override;
     void save() override;
 
 private:

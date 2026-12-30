@@ -182,6 +182,7 @@ public:
     QString modelRecipeId() const;
     void setModelRecipeId(const QString &recipeId);
 
+    void selectModelProfileById(const QString &profileId, const QString &role);
     void selectModelProfile(const QString &repo, const QString &role);
 
     QString parserId() const;

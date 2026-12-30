@@ -75,7 +75,7 @@ void TestRuntimeSettingsAdapter::activationSelectsTheProfile()
     settings.resetToDefaults();
     gladocr::RuntimeSettingsAdapter adapter(settings);
 
-    adapter.activateRepository(QStringLiteral("unsloth/gemma-4-E4B-it-qat-GGUF"), QStringLiteral("fix"));
+    adapter.activateModel(QStringLiteral("gemma-4-e4b"), QStringLiteral("fix"));
     QCOMPARE(settings.fixRequestProfileId(), QStringLiteral("gemma-4-e4b"));
 }
 

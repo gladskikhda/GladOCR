@@ -152,11 +152,6 @@ bool RuntimeSettingsAdapter::isManagedTask(const QString &task) const
     return m_settings.isManagedRole(task);
 }
 
-QString RuntimeSettingsAdapter::modelRecipeId() const
-{
-    return m_settings.modelRecipeId();
-}
-
 QString RuntimeSettingsAdapter::modelIdForTask(const QString &task) const
 {
     return m_settings.requestProfileIdForRole(task);
@@ -212,9 +207,9 @@ void RuntimeSettingsAdapter::setSelectedQuant(const QString &modelId, const QStr
     m_settings.setSelectedQuant(modelId, quantId);
 }
 
-void RuntimeSettingsAdapter::activateRepository(const QString &repo, const QString &task)
+void RuntimeSettingsAdapter::activateModel(const QString &modelId, const QString &task)
 {
-    m_settings.selectModelProfile(repo, task);
+    m_settings.selectModelProfileById(modelId, task);
 }
 
 void RuntimeSettingsAdapter::save()

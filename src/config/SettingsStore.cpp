@@ -580,13 +580,17 @@ void SettingsStore::setModelRecipeId(const QString &recipeId)
     emit modelRecipeIdChanged();
 }
 
-void SettingsStore::selectModelProfile(const QString &repo, const QString &role)
+void SettingsStore::selectModelProfileById(const QString &profileId, const QString &role)
 {
-    const QString profileId = ModelProfiles::idForRepo(ModelProfiles::instance(), repo);
     if (profileId.isEmpty() || !ModelProfiles::roleFor(profileId, role))
         return;
     const RoleSettings &settings = roleSettings(connectionRoleFromName(role));
     (this->*settings.setRequestProfileId)(profileId);
+}
+
+void SettingsStore::selectModelProfile(const QString &repo, const QString &role)
+{
+    selectModelProfileById(ModelProfiles::idForRepo(ModelProfiles::instance(), repo), role);
 }
 
 QString SettingsStore::parserId() const
