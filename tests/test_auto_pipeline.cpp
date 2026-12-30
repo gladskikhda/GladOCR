@@ -187,6 +187,7 @@ private slots:
     void theProgressComesFromTheRunningStage();
     void aRefusedWorkListIsAFailure();
     void aStoppedQueueEndsTheRun();
+    void stoppingDuringSkippedStageDoesNotAdvanceRestartedRun();
     void theRemedyStageRunsBothLegs();
     void theRemedyStageSkipsTheTypesTheOperatorLeftAlone();
     void aRefusedRemedyIsAFailure();
@@ -670,6 +671,39 @@ void TestAutoPipeline::theRemedyStageSkipsTheTypesTheOperatorLeftAlone()
     // The stage skips itself: the pipeline moves on without starting a run.
     QVERIFY(stage.skipReason({0}).contains(QStringLiteral("Nothing to fix")));
     QVERIFY(!fixture.remedyQueue().active());
+}
+
+void TestAutoPipeline::stoppingDuringSkippedStageDoesNotAdvanceRestartedRun()
+{
+    QStringList log;
+    FakeStage first("markup", "Markup", &log);
+    first.setSkipReason("no model");
+    FakeStage second("recognition", "Recognition", &log);
+    second.setEndImmediately(false);
+
+    AutoPipelineController controller({[] { return QList<int>{0}; }, [] { return true; }});
+    controller.setStages({&first, &second});
+
+    bool stoppedOnce = false;
+    connect(&controller, &AutoPipelineController::stateChanged, &controller, [&]() {
+        if (!stoppedOnce && controller.isRunning() && controller.stageIndex() == 0) {
+            stoppedOnce = true;
+            controller.stop();
+        }
+    });
+
+    QVERIFY(controller.start());
+    QVERIFY(!controller.isRunning());
+
+    first.setSkipReason(QString());
+    first.setEndImmediately(false);
+    QVERIFY(controller.start());
+    QCOMPARE(controller.stageIndex(), 0);
+    QCOMPARE(log, QStringList({"markup"}));
+
+    QCoreApplication::processEvents();
+    QCOMPARE(controller.stageIndex(), 0);
+    QCOMPARE(log, QStringList({"markup"}));
 }
 
 // The queue refused the work: the stage has to say so.

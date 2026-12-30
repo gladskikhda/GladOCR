@@ -58,6 +58,7 @@ void ExportRenderer::render(const Request &request, const ResultCallback &callba
     }
 
     m_busy = true;
+    ++m_renderGeneration;
     m_output = request.output;
     m_pages = request.pages;
     m_nextPage = 0;
@@ -101,11 +102,12 @@ void ExportRenderer::ensurePage()
 
 void ExportRenderer::startRun()
 {
+    const quint64 gen = m_renderGeneration;
     runJs(QStringLiteral("typeof window.beginExport === 'function'"
                          " && window.beginExport(%1, %2)")
               .arg(jsonString(m_styleSheet), m_splitPages ? QStringLiteral("true") : QStringLiteral("false")),
-          [this](const QVariant &ok) {
-              if (!m_busy)
+          [this, gen](const QVariant &ok) {
+              if (!m_busy || gen != m_renderGeneration)
                   return;
               if (!ok.toBool()) {
                   fail(tr("Cannot load the export page."));
@@ -125,13 +127,14 @@ void ExportRenderer::appendNextPage()
     }
 
     const PageInput page = m_pages.at(m_nextPage);
+    const quint64 gen = m_renderGeneration;
     emit progress(m_nextPage, m_pages.size());
 
     runJs(QStringLiteral("typeof window.appendExportPage === 'function'"
                          " && window.appendExportPage(%1, %2)")
               .arg(QString::number(page.first), jsonString(page.second)),
-          [this](const QVariant &ok) {
-              if (!m_busy)
+          [this, gen](const QVariant &ok) {
+              if (!m_busy || gen != m_renderGeneration)
                   return;
               if (!ok.toBool()) {
                   fail(tr("Cannot load the export page."));
@@ -144,10 +147,11 @@ void ExportRenderer::appendNextPage()
 
 void ExportRenderer::startFontWait()
 {
+    const quint64 gen = m_renderGeneration;
     emit progress(m_pages.size(), m_pages.size());
 
-    runJs(QStringLiteral("typeof window.finishExport === 'function' && window.finishExport()"), [this](const QVariant &ok) {
-        if (!m_busy)
+    runJs(QStringLiteral("typeof window.finishExport === 'function' && window.finishExport()"), [this, gen](const QVariant &ok) {
+        if (!m_busy || gen != m_renderGeneration)
             return;
         if (!ok.toBool()) {
             fail(tr("Cannot load the export page."));
@@ -165,10 +169,11 @@ void ExportRenderer::pollFonts()
         deliver();
         return;
     }
-    runJs(QStringLiteral("window.__fontsSettled === true"), [this](const QVariant &settled) {
+    const quint64 gen = m_renderGeneration;
+    runJs(QStringLiteral("window.__fontsSettled === true"), [this, gen](const QVariant &settled) {
         if (!settled.toBool())
             return;
-        if (!m_busy)
+        if (!m_busy || gen != m_renderGeneration)
             return;
         m_pollTimer->stop();
         deliver();
@@ -178,7 +183,12 @@ void ExportRenderer::pollFonts()
 void ExportRenderer::deliver()
 {
     if (m_output == Output::Html) {
-        runJs(QStringLiteral("document.getElementById('export-root').innerHTML"), [this](const QVariant &html) { finish(true, html.toString(), {}); });
+        const quint64 gen = m_renderGeneration;
+        runJs(QStringLiteral("document.getElementById('export-root').innerHTML"), [this, gen](const QVariant &html) {
+            if (!m_busy || gen != m_renderGeneration)
+                return;
+            finish(true, html.toString(), {});
+        });
         return;
     }
     startPdfPrint();
@@ -189,11 +199,14 @@ void ExportRenderer::startPdfPrint()
     if (m_printing)
         return;
     m_printing = true;
+    const quint64 gen = m_renderGeneration;
     connect(
         m_page.get(),
         &QWebEnginePage::pdfPrintingFinished,
         this,
-        [this](const QString &, bool ok) {
+        [this, gen](const QString &, bool ok) {
+            if (gen != m_renderGeneration)
+                return;
             m_printing = false;
             if (!m_busy)
                 return;
@@ -228,6 +241,7 @@ void ExportRenderer::finish(bool success, const QString &html, const QString &er
 {
     m_pollTimer->stop();
     m_watchdog->stop();
+    ++m_renderGeneration;
     m_busy = false;
     m_printing = false;
 

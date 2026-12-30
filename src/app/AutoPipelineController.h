@@ -89,6 +89,7 @@ private:
     bool m_running = false;
     bool m_stopping = false;
     bool m_startingStage = false;
+    quint64 m_runGeneration = 0;
     QStringList m_skips;
     QStringList m_failures;
     StatusMessage m_summary;

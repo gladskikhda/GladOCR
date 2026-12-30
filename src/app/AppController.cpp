@@ -107,7 +107,10 @@ AppController::AppController(SettingsStore &settings,
                  [this] { refreshAllPageVerifications(); },
                  [this] { ensureDefaultSelection(); },
                  [this] { updateBoxesForCurrent(); },
-                 [this] { notifyDocumentChanged(); }},
+                 [this] {
+                     m_freeSlots.clear();
+                     notifyDocumentChanged();
+                 }},
                 this)
 {
     // The gate is the one-run-at-a-time rule across the decision queue and
@@ -901,6 +904,7 @@ bool AppController::removePage(int index)
 
     if (m_document.isEmpty()) {
         m_editStore.clear();
+        m_freeSlots.clear();
         m_currentPage = 0;
         m_pageModel.clear();
         m_boxModel.setBoxes({});
@@ -912,6 +916,15 @@ bool AppController::removePage(int index)
     }
 
     m_editStore.remapAfterRemove(index);
+    {
+        QHash<int, QList<FreeSlot>> remapped;
+        for (auto it = m_freeSlots.cbegin(); it != m_freeSlots.cend(); ++it) {
+            if (it.key() == index)
+                continue;
+            remapped.insert(it.key() > index ? it.key() - 1 : it.key(), it.value());
+        }
+        m_freeSlots = std::move(remapped);
+    }
 
     if (m_currentPage > index)
         --m_currentPage;
@@ -946,6 +959,12 @@ bool AppController::movePage(int from, int to)
     m_pageModel.movePage(from, to);
 
     m_editStore.remapAfterMove(from, to);
+    {
+        QHash<int, QList<FreeSlot>> remapped;
+        for (auto it = m_freeSlots.cbegin(); it != m_freeSlots.cend(); ++it)
+            remapped.insert(remapIndexAfterMove(it.key(), from, to), it.value());
+        m_freeSlots = std::move(remapped);
+    }
 
     m_currentPage = remapIndexAfterMove(m_currentPage, from, to);
 
@@ -2198,6 +2217,7 @@ void AppController::notifyDocumentChanged()
         m_thumbnailCache.clear();
     }
     m_reportedUnrenderablePages.clear();
+    m_previewCachePage = -1;
     emit documentChanged();
     emit pageChanged();
     emit imageChanged();
@@ -2400,13 +2420,13 @@ void AppController::requestEditorMarkdown(const QString &markdown)
     // synchronously, and an encode already in flight from an older request
     // must not land after it and overwrite the newer answer.
     const quint64 generation = ++m_previewMarkdownGeneration;
-    if (m_previewCacheRevision == m_imageRevision && m_previewCacheCropRevision == m_cropRevision && m_previewCacheText == markdown) {
+    const int page = m_currentPage.load();
+    if (m_previewCachePage == page && m_previewCacheRevision == m_imageRevision && m_previewCacheCropRevision == m_cropRevision && m_previewCacheText == markdown) {
         m_editorCropRefs = m_previewCacheRefs;
         emit editorMarkdownReady(m_previewCacheResult, m_inspector.blockBoxMap(), encodedBlockSegments());
         return;
     }
 
-    const int page = m_currentPage.load();
     const int imageRevision = m_imageRevision;
     const int cropRevision = m_cropRevision;
 
@@ -2437,6 +2457,7 @@ void AppController::requestEditorMarkdown(const QString &markdown)
             return;
         m_previewCacheRevision = imageRevision;
         m_previewCacheCropRevision = cropRevision;
+        m_previewCachePage = page;
         m_previewCacheText = markdown;
         m_previewCacheResult = result.first;
         m_previewCacheRefs = result.second;

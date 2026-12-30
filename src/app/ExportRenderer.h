@@ -78,6 +78,7 @@ private:
     QTimer *m_watchdog = nullptr;
     int m_pollCount = 0;
     bool m_printing = false;
+    quint64 m_renderGeneration = 0;
 };
 
 }  // namespace gladocr

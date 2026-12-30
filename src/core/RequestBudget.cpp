@@ -7,18 +7,18 @@ namespace gladocr {
 int RequestBudget::room() const
 {
     if (contextSize <= 0)
-        return answerTokens + reasoningTokens;  // the context is unknown: nothing to clip
+        return qMax(0, answerTokens) + qMax(0, reasoningTokens);  // the context is unknown: nothing to clip
     return qMax(0, contextSize - promptTokens);
 }
 
 int RequestBudget::effectiveAnswer() const
 {
-    return qMin(answerTokens, room());
+    return qMin(qMax(0, answerTokens), room());
 }
 
 int RequestBudget::effectiveReasoning() const
 {
-    return qMin(reasoningTokens, qMax(0, room() - effectiveAnswer()));
+    return qMin(qMax(0, reasoningTokens), qMax(0, room() - effectiveAnswer()));
 }
 
 int RequestBudget::maxTokens() const

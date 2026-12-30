@@ -86,6 +86,7 @@ bool AutoPipelineController::start()
     m_summary = StatusMessage();
     m_stopping = false;
     m_running = true;
+    ++m_runGeneration;
     emit stateChanged();
     runStage(0);
     return true;
@@ -145,9 +146,15 @@ void AutoPipelineController::runStage(int index)
     if (!stage) {
         // The stage was destroyed before the run reached it.
         m_startingStage = false;
-        if (m_stopping)
+        if (m_stopping) {
             finish(false);
-        QTimer::singleShot(0, this, [this, index]() { runStage(index + 1); });
+            return;
+        }
+        const quint64 gen = m_runGeneration;
+        QTimer::singleShot(0, this, [this, index, gen]() {
+            if (gen == m_runGeneration)
+                runStage(index + 1);
+        });
         return;
     }
 
@@ -155,9 +162,15 @@ void AutoPipelineController::runStage(int index)
     if (!reason.isEmpty()) {
         m_startingStage = false;
         m_skips.append(QStringLiteral("%1 — %2").arg(stage->title(), reason));
-        if (m_stopping)
+        if (m_stopping) {
             finish(false);
-        QTimer::singleShot(0, this, [this, index]() { runStage(index + 1); });
+            return;
+        }
+        const quint64 gen = m_runGeneration;
+        QTimer::singleShot(0, this, [this, index, gen]() {
+            if (gen == m_runGeneration)
+                runStage(index + 1);
+        });
         return;
     }
 
@@ -207,6 +220,7 @@ void AutoPipelineController::onStageFailed(const StatusMessage &message)
 void AutoPipelineController::finish(bool ok)
 {
     m_stopTimer.stop();
+    ++m_runGeneration;
     m_running = false;
     m_stopping = false;
     m_startingStage = false;

@@ -654,6 +654,7 @@ private:
     int m_cropRevision = 0;
     mutable int m_previewCacheRevision = -1;
     mutable int m_previewCacheCropRevision = -1;
+    mutable int m_previewCachePage = -1;
     mutable QString m_previewCacheText;
     mutable QString m_previewCacheResult;
     mutable QList<QPair<QString, QString>> m_previewCacheRefs;

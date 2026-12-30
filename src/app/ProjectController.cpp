@@ -117,13 +117,24 @@ void ProjectController::apply(const ProjectData &data)
         }
 
         int index = -1;
+        bool slotOutOfRange = false;
+        const int slot = entry.sourcePageIndex >= 0 ? entry.sourcePageIndex : 0;
         for (Occurrence &range : occurrences[sourceIndex]) {
-            const int slot = entry.sourcePageIndex >= 0 ? entry.sourcePageIndex : 0;
-            if (slot < range.count && !range.used.contains(slot)) {
+            if (slot >= range.count) {
+                slotOutOfRange = true;
+                continue;
+            }
+            if (!range.used.contains(slot)) {
                 range.used.insert(slot);
                 index = range.first + slot;
+                slotOutOfRange = false;
                 break;
             }
+        }
+        if (index < 0 && slotOutOfRange) {
+            skipped.append(QString::number(p + 1));
+            m_deps.problem(StatusMessage::translate("ProjectController", "Page %1 references source page %2 which does not exist.").arg(p + 1).arg(slot + 1), ProblemLog::Warning);
+            continue;
         }
         if (index < 0) {
             const int before = m_deps.document.pageCount();
@@ -141,10 +152,12 @@ void ProjectController::apply(const ProjectData &data)
             Occurrence range;
             range.first = before;
             range.count = added;
-            const int slot = entry.sourcePageIndex >= 0 ? entry.sourcePageIndex : 0;
             if (slot < added) {
                 range.used.insert(slot);
                 index = before + slot;
+            } else {
+                skipped.append(QString::number(p + 1));
+                m_deps.problem(StatusMessage::translate("ProjectController", "Page %1 references source page %2 which does not exist.").arg(p + 1).arg(slot + 1), ProblemLog::Warning);
             }
             occurrences[sourceIndex].append(range);
         }

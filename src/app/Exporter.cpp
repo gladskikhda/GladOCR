@@ -519,7 +519,8 @@ QPageLayout Exporter::defaultPdfLayout()
 
 Exporter::Result Exporter::writePdfFallback(const QList<Page> &pages, const QString &path, const CropProvider &crop, const QPageLayout &layout, bool splitPages)
 {
-    QFile::remove(path);
+    if (QFile::exists(path) && !QFile::remove(path))
+        return Result::fail(StatusMessage::translate("Exporter", "Failed to overwrite PDF: %1").arg(path));
 
     QPdfWriter writer(path);
     writer.setPageLayout(layout);
@@ -541,8 +542,9 @@ Exporter::Result Exporter::writePdfFallback(const QList<Page> &pages, const QStr
                 const QRegularExpressionMatch m = it.next();
                 out += original.sliced(last, m.capturedStart() - last);
                 const QString alt = m.captured(1);
-                const int boxIndex = m.captured(2).toInt();
-                const QImage img = crop(pages.at(i).number, boxIndex);
+                bool ok = false;
+                const int boxIndex = m.captured(2).toInt(&ok);
+                const QImage img = ok ? crop(pages.at(i).number, boxIndex) : QImage();
                 if (!img.isNull()) {
                     const QString key = QStringLiteral("media://page%1img%2").arg(i).arg(boxIndex);
                     doc.addResource(QTextDocument::ImageResource, QUrl(key), img);

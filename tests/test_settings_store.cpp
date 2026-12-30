@@ -1063,6 +1063,24 @@ private slots:
         QCOMPARE(store.managedRoles().size(), 4);
         QCOMPARE(store.externalRoles().size(), 0);
     }
+
+    void negativeReasoningBudgetClampsToZero()
+    {
+        clearSettings();
+        SettingsStore store;
+        store.setFixReasoningBudgetTokens(-50);
+        store.setReadReasoningBudgetTokens(-10);
+        QCOMPARE(store.fixReasoningBudgetTokens(), 0);
+        QCOMPARE(store.readReasoningBudgetTokens(), 0);
+
+        QSettings raw;
+        raw.setValue(QStringLiteral("tasks/fix/reasoningBudgetTokens"), -20);
+        raw.setValue(QStringLiteral("tasks/read/reasoningBudgetTokens"), -5);
+        raw.sync();
+        SettingsStore reloaded;
+        QCOMPARE(reloaded.fixReasoningBudgetTokens(), 0);
+        QCOMPARE(reloaded.readReasoningBudgetTokens(), 0);
+    }
 };
 
 QTEST_MAIN(TestSettingsStore)

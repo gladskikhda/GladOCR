@@ -36,7 +36,8 @@ bool noChangesWord(const QString &line)
                                       QStringLiteral("нечегоисправлять"),
                                       QStringLiteral("нетправок")};
     QString compact = line.left(24);
-    compact.remove(QRegularExpression(QStringLiteral("[.:!\\s]")));
+    static const QRegularExpression punctuation(QStringLiteral("[.:!\\s]"));
+    compact.remove(punctuation);
     return words.contains(compact.toLower());
 }
 
@@ -135,7 +136,8 @@ QString mathNormalize(const QString &text)
     // The fill commands are spacing, not content: the renderer cannot draw
     // them, and the tag says where the equation number stands anyway.
     out = LatexText::withoutFillCommands(out);
-    out.remove(QRegularExpression(QStringLiteral("\\s+")));
+    static const QRegularExpression whitespace(QStringLiteral("\\s+"));
+    out.remove(whitespace);
     // The display wrapper is carrier, not content: "$$x$$" and "\[x\]" are the
     // same formula.
     static const QRegularExpression dollars(QStringLiteral("^\\$\\$([\\s\\S]*)\\$\\$$"));

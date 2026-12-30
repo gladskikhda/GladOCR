@@ -1432,27 +1432,29 @@ void SettingsStore::setFixModelName(const QString &name)
 
 int SettingsStore::fixReasoningBudgetTokens() const
 {
-    return m_settings.value(kFixReasoningBudgetTokens, kDefaultFixReasoningBudgetTokens).toInt();
+    return (std::max)(0, m_settings.value(kFixReasoningBudgetTokens, kDefaultFixReasoningBudgetTokens).toInt());
 }
 
 void SettingsStore::setFixReasoningBudgetTokens(int tokens)
 {
-    if (fixReasoningBudgetTokens() == tokens)
+    const int clamped = (std::max)(0, tokens);
+    if (fixReasoningBudgetTokens() == clamped)
         return;
-    m_settings.setValue(kFixReasoningBudgetTokens, tokens);
+    m_settings.setValue(kFixReasoningBudgetTokens, clamped);
     emit fixReasoningBudgetTokensChanged();
 }
 
 int SettingsStore::readReasoningBudgetTokens() const
 {
-    return m_settings.value(kReadReasoningBudgetTokens, kDefaultReadReasoningBudgetTokens).toInt();
+    return (std::max)(0, m_settings.value(kReadReasoningBudgetTokens, kDefaultReadReasoningBudgetTokens).toInt());
 }
 
 void SettingsStore::setReadReasoningBudgetTokens(int tokens)
 {
-    if (readReasoningBudgetTokens() == tokens)
+    const int clamped = (std::max)(0, tokens);
+    if (readReasoningBudgetTokens() == clamped)
         return;
-    m_settings.setValue(kReadReasoningBudgetTokens, tokens);
+    m_settings.setValue(kReadReasoningBudgetTokens, clamped);
     emit readReasoningBudgetTokensChanged();
 }
 
