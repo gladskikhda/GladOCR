@@ -253,7 +253,7 @@ public:
     bool hasImage() const;
     bool hasResult() const;
     int pageCount() const { return m_document.pageCount(); }
-    int currentPage() const { return m_currentPage; }
+    int currentPage() const { return m_currentPage.load(); }
     int imageRevision() const { return m_imageRevision; }
     int docRevision() const { return m_docRevision; }
 
@@ -540,7 +540,8 @@ private:
     // base64 PNG. Runs on a worker; croppedImage copies the crops out under
     // the document lock. The refs list collects the data: URI each image
     // reference became, so the editor pull can map them back.
-    QString encodePreviewMarkdown(int pageIndex, const QString &markdown, QList<QPair<QString, QString>> *refs = nullptr);
+    static QString
+    encodePreviewMarkdown(const QString &markdown, QImage pageImage, const DocumentModel::RenderRequest &renderRequest, const QList<QRectF> &boxRects, QList<QPair<QString, QString>> *refs = nullptr);
 
     // The verification queue's result sources (ADR 164): a decision verdict
     // lands on the effective layer, a block-recognition reply is an OCR
@@ -647,7 +648,7 @@ private:
     int m_importDone = 0;
     int m_importTotal = 0;
     std::shared_ptr<ImportState> m_import;
-    int m_currentPage = 0;
+    std::atomic<int> m_currentPage{0};
     int m_imageRevision = 0;
     int m_docRevision = 0;
     int m_cropRevision = 0;

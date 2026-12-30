@@ -27,9 +27,10 @@ QImage OcrImageProvider::requestImage(const QString &id, QSize *size, const QSiz
         if (ok)
             image = m_controller->pageThumbnail(index);
     } else {
-        image = m_controller->previewImage(m_controller->currentPage());
+        const int page = m_controller->currentPage();
+        image = m_controller->previewImage(page);
         if (image.isNull())
-            image = m_controller->pageThumbnail(m_controller->currentPage());
+            image = m_controller->pageThumbnail(page);
     }
 
     if (image.isNull())

@@ -242,7 +242,9 @@ QFuture<CheckResult> FixModel::check(const CheckRequest &request, const Connecti
     const int thinkingBudget = parameterNumber(request.parameters, QLatin1String(kReasoningBudgetParameter));
     // The server has already shown that it ignores the reasoning budget: the
     // thinking is left out from the start, and the user is told why.
-    const bool thinkingKnownToFail = thinkingBudget > 0 && m_thinkingIgnoredBudget.value(config.baseUrl) == thinkingBudget;
+    const auto ignoredBudget = m_thinkingIgnoredBudget;
+    const auto client = m_activeClient;
+    const bool thinkingKnownToFail = thinkingBudget > 0 && ignoredBudget->value(config.baseUrl) == thinkingBudget;
 
     CheckRequest effective = request;
     if (thinkingKnownToFail)
@@ -253,50 +255,53 @@ QFuture<CheckResult> FixModel::check(const CheckRequest &request, const Connecti
 
     auto body = std::make_shared<QByteArray>();
     auto *watcher = new QFutureWatcher<CheckResult>();
-    QObject::connect(watcher, &QFutureWatcher<CheckResult>::finished, watcher, [this, request, effective, config, promise, watcher, body, thinkingBudget, thinkingKnownToFail]() mutable {
-        watcher->deleteLater();
-        CheckResult result = watcher->result();
+    QObject::connect(
+        watcher, &QFutureWatcher<CheckResult>::finished, watcher, [ignoredBudget, client, request, effective, config, promise, watcher, body, thinkingBudget, thinkingKnownToFail]() mutable {
+            watcher->deleteLater();
+            CheckResult result = watcher->future().resultCount() > 0 ? watcher->result() : CheckResult::makeError(StatusMessage::translate("FixModel", "The request did not produce a result."));
 
-        if (thinkingKnownToFail) {
-            result.notes = StatusMessage::join({result.notes, StatusMessage::translate("FixModel", "The thinking was left out: the server ignores the reasoning budget (reasoning_budget_tokens).")},
-                                               QStringLiteral(" "));
+            if (thinkingKnownToFail) {
+                result.notes = StatusMessage::join(
+                    {result.notes, StatusMessage::translate("FixModel", "The thinking was left out: the server ignores the reasoning budget (reasoning_budget_tokens).")}, QStringLiteral(" "));
+                promise->addResult(result);
+                promise->finish();
+                return;
+            }
+
+            if (thinkingBudget > 0 && thinkingAteTheAnswer(*body)) {
+                // The thinking spent the whole budget and the answer is missing:
+                // the answer is requested again, without the thinking.
+                ignoredBudget->insert(config.baseUrl, thinkingBudget);
+                CheckRequest retry = request;
+                retry.parameters = withoutThinking(request.parameters);
+                auto *second = new QFutureWatcher<CheckResult>();
+                QObject::connect(second, &QFutureWatcher<CheckResult>::finished, second, [promise, second]() {
+                    second->deleteLater();
+                    CheckResult retryResult =
+                        second->future().resultCount() > 0 ? second->result() : CheckResult::makeError(StatusMessage::translate("FixModel", "The request did not produce a result."));
+                    retryResult.notes =
+                        StatusMessage::join({retryResult.notes, StatusMessage::translate("FixModel", "The server ignored the reasoning budget — the answer was requested again without the thinking.")},
+                                            QStringLiteral(" "));
+                    promise->addResult(retryResult);
+                    promise->finish();
+                });
+                second->setFuture(exchange(client, retry, config, nullptr));
+                return;
+            }
+
             promise->addResult(result);
             promise->finish();
-            return;
-        }
-
-        if (thinkingBudget > 0 && thinkingAteTheAnswer(*body)) {
-            // The thinking spent the whole budget and the answer is missing:
-            // the answer is requested again, without the thinking.
-            m_thinkingIgnoredBudget.insert(config.baseUrl, thinkingBudget);
-            CheckRequest retry = request;
-            retry.parameters = withoutThinking(request.parameters);
-            auto *second = new QFutureWatcher<CheckResult>();
-            QObject::connect(second, &QFutureWatcher<CheckResult>::finished, second, [promise, second]() {
-                second->deleteLater();
-                CheckResult retryResult = second->result();
-                retryResult.notes = StatusMessage::join(
-                    {retryResult.notes, StatusMessage::translate("FixModel", "The server ignored the reasoning budget — the answer was requested again without the thinking.")}, QStringLiteral(" "));
-                promise->addResult(retryResult);
-                promise->finish();
-            });
-            second->setFuture(exchange(retry, config, nullptr));
-            return;
-        }
-
-        promise->addResult(result);
-        promise->finish();
-    });
-    watcher->setFuture(exchange(effective, config, body));
+        });
+    watcher->setFuture(exchange(client, effective, config, body));
 
     return promise->future();
 }
 
-QFuture<CheckResult> FixModel::exchange(const CheckRequest &request, const ConnectionConfig &config, const std::shared_ptr<QByteArray> &rawBody)
+QFuture<CheckResult> FixModel::exchange(std::shared_ptr<gladllm::LlamaClient> client, const CheckRequest &request, const ConnectionConfig &config, const std::shared_ptr<QByteArray> &rawBody)
 {
     return runChatExchange<CheckResult>([request]() { return buildRequest(request); },
                                         config,
-                                        m_activeClient,
+                                        std::move(client),
                                         [request, rawBody](const QByteArray &body) {
                                             if (rawBody)
                                                 *rawBody = body;

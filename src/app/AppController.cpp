@@ -56,7 +56,7 @@ AppController::AppController(SettingsStore &settings,
                              QObject *parent)
     : QObject(parent), m_settings(settings), m_runtime(runtime), m_verification(verification), m_checkRequestProfiles(checkRequestProfiles), m_layoutRequestProfiles(layoutRequestProfiles),
       m_fixRequestProfiles(fixRequestProfiles), m_inspector({m_document,
-                                                             [this] { return m_currentPage; },
+                                                             [this] { return m_currentPage.load(); },
                                                              [this] { return m_docRevision; },
                                                              [this] { return m_cropRevision; },
                                                              [this](int index) { return pageText(index); },
@@ -83,7 +83,7 @@ AppController::AppController(SettingsStore &settings,
                                                                       m_workList,
                                                                       runtime,
                                                                       verification,
-                                                                      [this] { return m_currentPage; },
+                                                                      [this] { return m_currentPage.load(); },
                                                                       [this] { return m_importing; },
                                                                       [this] { return m_layout.busy(); },
                                                                       [this] { return checkBusy(); },
@@ -95,7 +95,7 @@ AppController::AppController(SettingsStore &settings,
                  m_boxModel,
                  m_editStore,
                  m_documentLock,
-                 [this] { return m_currentPage; },
+                 [this] { return m_currentPage.load(); },
                  [this](int index) {
                      m_currentPage = index;
                      m_pageModel.setCurrent(index);
@@ -916,7 +916,7 @@ bool AppController::removePage(int index)
     if (m_currentPage > index)
         --m_currentPage;
     else if (m_currentPage == index)
-        m_currentPage = (std::min)(m_currentPage, m_document.pageCount() - 1);
+        m_currentPage = (std::min)(m_currentPage.load(), m_document.pageCount() - 1);
 
     m_pageModel.removePage(index);
     m_pageModel.setCurrent(m_currentPage);
@@ -1113,7 +1113,8 @@ bool AppController::removeBlock(int boxIndex)
         boxes.removeAt(boxIndex);
         ++m_cropRevision;
     }
-    m_freeSlots[m_currentPage] = slotsAfterRemoval(m_freeSlots.value(m_currentPage), boxIndex, removed.rect);
+    const int current = m_currentPage.load();
+    m_freeSlots[current] = slotsAfterRemoval(m_freeSlots.value(current), boxIndex, removed.rect);
     m_boxModel.removeBox(boxIndex);
     // The removed block could have been the one holding the page back: both
     // the aggregate and the markup-only completion are derived from the set.
@@ -1148,7 +1149,8 @@ bool AppController::moveBlock(int from, int to)
             return false;
         boxes.move(from, to);
     }
-    m_freeSlots[m_currentPage] = slotsAfterMove(m_freeSlots.value(m_currentPage), from, to);
+    const int current = m_currentPage.load();
+    m_freeSlots[current] = slotsAfterMove(m_freeSlots.value(current), from, to);
     m_boxModel.moveBox(from, to);
     refreshPageDocument(m_currentPage);
 
@@ -1185,12 +1187,13 @@ bool AppController::addBlockAt(const QString &type, qreal x, qreal y, qreal widt
     box.rect = QRectF(qBound(qreal(0.0), x, qreal(1.0) - w), qBound(qreal(0.0), y, qreal(1.0) - h), w, h);
     // The block takes the place its position on the page gives it (ADR 310):
     // the page text follows the order of the blocks.
-    const QList<FreeSlot> freed = m_freeSlots.value(m_currentPage);
+    const int current = m_currentPage.load();
+    const QList<FreeSlot> freed = m_freeSlots.value(current);
     Placement placement;
     int boxCount = 0;
     {
         QWriteLocker locker(&m_documentLock);
-        DocumentPage &page = m_document.page(m_currentPage);
+        DocumentPage &page = m_document.page(current);
         if (page.result.pages.isEmpty())
             page.result.pages.append(OcrPage());
         QList<BoundingBox> &boxes = page.result.pages[0].boxes;
@@ -1200,7 +1203,7 @@ bool AppController::addBlockAt(const QString &type, qreal x, qreal y, qreal widt
         page.recognized = true;
         ++m_cropRevision;
     }
-    m_freeSlots[m_currentPage] = slotsAfterPlacement(freed, placement);
+    m_freeSlots[current] = slotsAfterPlacement(freed, placement);
 
     m_pageModel.setRecognized(m_currentPage, true);
     if (m_document.page(m_currentPage).recognitionMode == PageRecognitionMode::None)
@@ -1883,9 +1886,12 @@ bool AppController::applyBoxTransition(int pageIndex, int boxIndex, const std::f
 
 void AppController::setRecognitionMode(int pageIndex, PageRecognitionMode mode)
 {
-    if (!m_document.isValidIndex(pageIndex))
-        return;
-    m_document.page(pageIndex).recognitionMode = mode;
+    {
+        QWriteLocker locker(&m_documentLock);
+        if (!m_document.isValidIndex(pageIndex))
+            return;
+        m_document.page(pageIndex).recognitionMode = mode;
+    }
     m_pageModel.setRecognitionMode(pageIndex, int(mode));
 }
 
@@ -2400,9 +2406,28 @@ void AppController::requestEditorMarkdown(const QString &markdown)
         return;
     }
 
-    const int page = m_currentPage;
+    const int page = m_currentPage.load();
     const int imageRevision = m_imageRevision;
     const int cropRevision = m_cropRevision;
+
+    QImage pageImage;
+    DocumentModel::RenderRequest renderRequest;
+    QList<QRectF> boxRects;
+    {
+        QReadLocker locker(&m_documentLock);
+        if (m_document.isValidIndex(page)) {
+            const DocumentPage &docPage = m_document.page(page);
+            if (docPage.recognized && !docPage.result.pages.isEmpty()) {
+                const QList<BoundingBox> &boxes = docPage.result.pages[0].boxes;
+                boxRects.reserve(boxes.size());
+                for (const BoundingBox &box : boxes)
+                    boxRects.append(box.rect);
+                pageImage = docPage.image;
+                if (pageImage.isNull())
+                    renderRequest = m_document.renderRequestFor(page);
+            }
+        }
+    }
 
     auto *watcher = new QFutureWatcher<QPair<QString, QList<QPair<QString, QString>>>>(this);
     connect(watcher, &QFutureWatcher<QPair<QString, QList<QPair<QString, QString>>>>::finished, this, [this, watcher, markdown, imageRevision, cropRevision, generation, page]() {
@@ -2425,23 +2450,22 @@ void AppController::requestEditorMarkdown(const QString &markdown)
         // mid-encode must not pair a request-time map with fresh segments.
         emit editorMarkdownReady(result.first, m_inspector.blockBoxMap(), encodedBlockSegments());
     });
-    const QPointer<AppController> self(this);
-    watcher->setFuture(QtConcurrent::run([self, page, markdown]() {
-        if (!self)
-            return QPair<QString, QList<QPair<QString, QString>>>();
+    watcher->setFuture(QtConcurrent::run([markdown, pageImage, renderRequest, boxRects]() {
         QList<QPair<QString, QString>> refs;
-        const QString encoded = self->encodePreviewMarkdown(page, markdown, &refs);
+        const QString encoded = AppController::encodePreviewMarkdown(markdown, pageImage, renderRequest, boxRects, &refs);
         return qMakePair(encoded, refs);
     }));
 }
 
-QString AppController::encodePreviewMarkdown(int pageIndex, const QString &markdown, QList<QPair<QString, QString>> *refs)
+QString
+AppController::encodePreviewMarkdown(const QString &markdown, QImage pageImage, const DocumentModel::RenderRequest &renderRequest, const QList<QRectF> &boxRects, QList<QPair<QString, QString>> *refs)
 {
     static const QRegularExpression re(QStringLiteral(R"(!\[([^\]]*)\]\(image://ocr/crop/(\d+)\))"));
 
     QString result;
     qsizetype last = 0;
     auto it = re.globalMatch(markdown);
+    bool renderAttempted = !pageImage.isNull();
 
     QStringView markdownView(markdown);
     while (it.hasNext()) {
@@ -2449,8 +2473,24 @@ QString AppController::encodePreviewMarkdown(int pageIndex, const QString &markd
         const qsizetype start = m.capturedStart();
         result += markdownView.sliced(last, start - last);
 
-        const int boxIndex = m.captured(2).toInt();
-        const QImage img = croppedImage(pageIndex, boxIndex);
+        bool ok = false;
+        const int boxIndex = m.captured(2).toInt(&ok);
+        QImage img;
+        if (ok && boxIndex >= 0 && boxIndex < boxRects.size()) {
+            const QRectF norm = boxRects.at(boxIndex);
+            if (norm.width() > 0.0 && norm.height() > 0.0) {
+                if (pageImage.isNull() && !renderAttempted) {
+                    renderAttempted = true;
+                    pageImage = DocumentModel::renderDetached(renderRequest);
+                }
+                if (!pageImage.isNull()) {
+                    QRect px(qRound(norm.x() * pageImage.width()), qRound(norm.y() * pageImage.height()), qRound(norm.width() * pageImage.width()), qRound(norm.height() * pageImage.height()));
+                    px = px.intersected(pageImage.rect());
+                    if (px.width() >= 1 && px.height() >= 1)
+                        img = pageImage.copy(px);
+                }
+            }
+        }
         if (!img.isNull()) {
             QByteArray bytes;
             QBuffer buffer(&bytes);
