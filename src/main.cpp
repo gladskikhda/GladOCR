@@ -30,6 +30,7 @@
 #include "gladllm/RuntimeController.h"
 #include "gladllm/RuntimeInstaller.h"
 #include "gladllm/RuntimePaths.h"
+#include "gladllm/SecretStore.h"
 #include "gladllm/SingleInstanceGuard.h"
 #include "gladllm/TaskRegistry.h"
 #include "runtime/ModelDescriptors.h"
@@ -46,6 +47,8 @@ void setApplicationIdentity()
     QCoreApplication::setApplicationName(QStringLiteral("GladOCR"));
     gladllm::setApplicationName(QStringLiteral("GladOCR"));
     gladllm::setManagedAlias(QStringLiteral("gladocr-local"));
+    gladllm::SecretStore::setServiceName(QStringLiteral("org.gladocr.app"));
+    gladllm::SecretStore::setCredentialPrefix(QStringLiteral("GladOCR"));
 }
 
 QIcon makeWindowIcon()

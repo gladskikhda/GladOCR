@@ -489,13 +489,13 @@ private slots:
         request.typePrompt = QStringLiteral("Verify the text block.");
         request.modelId = QStringLiteral("ocr-verifier");
         request.parameters = {
-            {QStringLiteral("temperature"), 0, RequestValueKind::Number, 0.0, QString(), {}},
-            {QStringLiteral("repeat_penalty"), 1, RequestValueKind::Number, 1.0, QString(), {}},
-            {QStringLiteral("presence_penalty"), 2, RequestValueKind::Number, 0.0, QString(), {}},
-            {QStringLiteral("frequency_penalty"), 3, RequestValueKind::Number, 0.0, QString(), {}},
-            {QStringLiteral("max_tokens"), 4, RequestValueKind::Number, 512.0, QString(), {}},
-            {QStringLiteral("stream"), 5, RequestValueKind::Boolean, false, QString(), {}},
-            {QStringLiteral("cache_prompt"), 6, RequestValueKind::Boolean, true, QString(), {}},
+            {.name = QStringLiteral("temperature"), .kind = RequestValueKind::Number, .value = 0.0, .order = 0},
+            {.name = QStringLiteral("repeat_penalty"), .kind = RequestValueKind::Number, .value = 1.0, .order = 1},
+            {.name = QStringLiteral("presence_penalty"), .kind = RequestValueKind::Number, .value = 0.0, .order = 2},
+            {.name = QStringLiteral("frequency_penalty"), .kind = RequestValueKind::Number, .value = 0.0, .order = 3},
+            {.name = QStringLiteral("max_tokens"), .kind = RequestValueKind::Number, .value = 512.0, .order = 4},
+            {.name = QStringLiteral("stream"), .kind = RequestValueKind::Boolean, .value = false, .order = 5},
+            {.name = QStringLiteral("cache_prompt"), .kind = RequestValueKind::Boolean, .value = true, .order = 6},
         };
 
         const QByteArray body = model.build(request, QByteArrayLiteral("data:image/png;base64,AAAA"));

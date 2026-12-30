@@ -51,12 +51,10 @@ qt_add_library(gladocr_core STATIC
     core/ServiceMarkers.h
     core/ServiceLabels.h
     core/RequestProfile.h
-    core/RequestProfile.cpp
     core/RequestBudget.h
     core/RequestBudget.cpp
     core/StatusMessage.h
     core/StatusMessage.cpp
-    core/ValueParsing.h
     core/ModelProfiles.h
     core/ModelProfiles.cpp
     core/BlockRemedyAction.h
@@ -71,11 +69,9 @@ target_link_libraries(gladocr_core PUBLIC gladllm Qt6::Core Qt6::Network)
 # RequestProfileStore stays here because it carries OCR request parameters.
 qt_add_library(gladocr_config STATIC
     config/SecretStore.h
-    config/SecretStore.cpp
     config/SettingsStore.h
     config/SettingsStore.cpp
     config/RequestParametersModel.h
-    config/RequestParametersModel.cpp
     config/RequestProfileListModel.h
     config/RequestProfileListModel.cpp
     config/RequestProfileStore.h
@@ -83,23 +79,6 @@ qt_add_library(gladocr_config STATIC
 )
 target_include_directories(gladocr_config PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(gladocr_config PUBLIC gladocr_core Qt6::Core Qt6::Gui)
-
-# One secret-store backend per platform (ADR 227): the macOS Keychain, the
-# Windows Credential Manager, the Linux Secret Service. The other two are
-# stubs, so the class always has a definition.
-if(WIN32)
-    target_sources(gladocr_config PRIVATE ${CMAKE_SOURCE_DIR}/src/config/SecretStore_win.cpp)
-    target_link_libraries(gladocr_config PRIVATE advapi32)
-elseif(APPLE)
-    target_sources(gladocr_config PRIVATE ${CMAKE_SOURCE_DIR}/src/config/SecretStore_mac.cpp)
-    find_library(SECURITY_FRAMEWORK Security REQUIRED)
-    target_link_libraries(gladocr_config PRIVATE ${SECURITY_FRAMEWORK})
-else()
-    target_sources(gladocr_config PRIVATE ${CMAKE_SOURCE_DIR}/src/config/SecretStore_linux.cpp)
-    # The Secret Service is spoken over the session bus: QtDBus is the only
-    # dependency it needs (Linux only — Qt ships no DBus module on macOS).
-    target_link_libraries(gladocr_config PRIVATE Qt6::DBus)
-endif()
 
 # ---- gladocr_models ------------------------------------------------------------
 qt_add_library(gladocr_models STATIC

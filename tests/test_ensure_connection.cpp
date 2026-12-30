@@ -167,9 +167,11 @@ private slots:
         ModelProfiles::Profile selfTestProfile;
         selfTestProfile.id = QStringLiteral("unlimited-ocr");
         ModelProfiles::Role selfTestRole;
-        selfTestRole.request = {RequestParameter{QStringLiteral("temperature"), 1, RequestValueKind::Number, 0.0, QString(), {}},
-                                RequestParameter{QStringLiteral("max_tokens"), 2, RequestValueKind::Number, 1024.0, QString(), {}},
-                                RequestParameter{QStringLiteral("stream"), 3, RequestValueKind::Boolean, false, QString(), {}}};
+        selfTestRole.request = {
+            RequestParameter{.name = QStringLiteral("temperature"), .kind = RequestValueKind::Number, .value = 0.0, .order = 1},
+            RequestParameter{.name = QStringLiteral("max_tokens"), .kind = RequestValueKind::Number, .value = 1024.0, .order = 2},
+            RequestParameter{.name = QStringLiteral("stream"), .kind = RequestValueKind::Boolean, .value = false, .order = 3},
+        };
         selfTestProfile.roles.insert(QStringLiteral("blockRecognition"), selfTestRole);
         RequestProfileStore profiles(store);
         profiles.setModelProfiles({selfTestProfile});
@@ -217,9 +219,11 @@ private slots:
         ModelProfiles::Profile selfTestProfile;
         selfTestProfile.id = QStringLiteral("unlimited-ocr");
         ModelProfiles::Role selfTestRole;
-        selfTestRole.request = {RequestParameter{QStringLiteral("temperature"), 1, RequestValueKind::Number, 0.0, QString(), {}},
-                                RequestParameter{QStringLiteral("max_tokens"), 2, RequestValueKind::Number, 1024.0, QString(), {}},
-                                RequestParameter{QStringLiteral("stream"), 3, RequestValueKind::Boolean, false, QString(), {}}};
+        selfTestRole.request = {
+            RequestParameter{.name = QStringLiteral("temperature"), .kind = RequestValueKind::Number, .value = 0.0, .order = 1},
+            RequestParameter{.name = QStringLiteral("max_tokens"), .kind = RequestValueKind::Number, .value = 1024.0, .order = 2},
+            RequestParameter{.name = QStringLiteral("stream"), .kind = RequestValueKind::Boolean, .value = false, .order = 3},
+        };
         selfTestProfile.roles.insert(QStringLiteral("blockRecognition"), selfTestRole);
         RequestProfileStore profiles(store);
         profiles.setModelProfiles({selfTestProfile});
