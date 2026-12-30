@@ -2,6 +2,7 @@
 
 #include "core/BoxTransitions.h"
 
+#include <algorithm>
 #include <cmath>
 #include <exception>
 #include <memory>
@@ -46,7 +47,9 @@ constexpr double kDpi = 300.0;
 constexpr int kFullCacheLimit = 4;
 constexpr int kThumbMaxWidth = 220;
 constexpr int kThumbMaxHeight = 300;
-constexpr qint64 kMaxDecodeBytes = 256ll * 1024 * 1024;
+constexpr int kMaxDecodeMiB = 256;
+constexpr qint64 kMaxPdfRenderPixels = 16000000;
+constexpr int kMaxPdfRenderSide = 16384;
 
 QSize fitWithin(const QSize &size, const QSize &bounds)
 {
@@ -60,7 +63,17 @@ QSize fitWithin(const QSize &size, const QSize &bounds)
 
 QSize pdfPixelSize(const QSizeF &pointSize)
 {
-    return QSize(qRound(pointSize.width() / 72.0 * kDpi), qRound(pointSize.height() / 72.0 * kDpi));
+    QSize size(qRound(pointSize.width() / 72.0 * kDpi), qRound(pointSize.height() / 72.0 * kDpi));
+    if (size.isEmpty())
+        return size;
+    if (size.width() > kMaxPdfRenderSide || size.height() > kMaxPdfRenderSide)
+        size.scale(kMaxPdfRenderSide, kMaxPdfRenderSide, Qt::KeepAspectRatio);
+    const double pixels = double(size.width()) * double(size.height());
+    if (pixels > double(kMaxPdfRenderPixels)) {
+        const double scale = std::sqrt(double(kMaxPdfRenderPixels) / pixels);
+        size = QSize((std::max)(1, int(std::floor(size.width() * scale))), (std::max)(1, int(std::floor(size.height() * scale))));
+    }
+    return size;
 }
 
 }  // namespace
@@ -200,7 +213,14 @@ bool DocumentModel::removePage(int index)
         return false;
     const QString sourcePath = m_pages.at(index).sourcePath;
     m_pages.removeAt(index);
-    m_fullCache.clear();
+    QList<int> remapped;
+    remapped.reserve(m_fullCache.size());
+    for (const int cached : std::as_const(m_fullCache)) {
+        if (cached == index)
+            continue;
+        remapped.append(cached > index ? cached - 1 : cached);
+    }
+    m_fullCache = std::move(remapped);
     evictUnusedSourceDocuments(sourcePath);
     return true;
 }
@@ -210,7 +230,14 @@ bool DocumentModel::movePage(int from, int to)
     if (!isValidIndex(from) || !isValidIndex(to) || from == to)
         return false;
     m_pages.move(from, to);
-    m_fullCache.clear();
+    for (int &cached : m_fullCache) {
+        if (cached == from)
+            cached = to;
+        else if (from < to && cached > from && cached <= to)
+            --cached;
+        else if (to < from && cached >= to && cached < from)
+            ++cached;
+    }
     return true;
 }
 
@@ -334,8 +361,9 @@ QImage DocumentModel::renderSource(const DocumentPage &page, QString *error)
         }
         QImage image = pdf->render(page.sourcePageIndex, page.pixelSize);
         if (image.isNull()) {
-            image = QImage(page.pixelSize.isEmpty() ? QSize(800, 1000) : page.pixelSize, QImage::Format_ARGB32);
-            image.fill(Qt::white);
+            if (error)
+                *error = QStringLiteral("Failed to render PDF %1, page %2").arg(page.sourcePath).arg(page.sourcePageIndex + 1);
+            return QImage();
         }
         return image;
     }
@@ -421,8 +449,9 @@ QImage DocumentModel::renderDetachedSource(const RenderRequest &request, QString
         }
         QImage image = pdf->render(page.sourcePageIndex, page.pixelSize);
         if (image.isNull()) {
-            image = QImage(page.pixelSize.isEmpty() ? QSize(800, 1000) : page.pixelSize, QImage::Format_ARGB32);
-            image.fill(Qt::white);
+            if (error)
+                *error = QStringLiteral("Failed to render PDF %1, page %2").arg(page.sourcePath).arg(page.sourcePageIndex + 1);
+            return QImage();
         }
         return image;
     }
@@ -487,7 +516,7 @@ QImage DocumentModel::decodeSourceCopy(const DocumentPage &page, QString *error)
 {
     QImageReader reader(page.sourcePath);
     reader.setAutoTransform(true);
-    reader.setAllocationLimit(kMaxDecodeBytes);
+    reader.setAllocationLimit(kMaxDecodeMiB);
     // A render request names the size the decoded page must have; the
     // thumbnail one is the only strictly smaller one, and decoding straight
     // at it keeps a 100 MP scan from passing through memory in full. The
@@ -516,8 +545,11 @@ void DocumentModel::ensureFullImage(int index, QString *error)
 {
     if (!isValidIndex(index))
         return;
-    if (!m_pages[index].image.isNull())
+    if (!m_pages[index].image.isNull()) {
+        m_fullCache.removeAll(index);
+        m_fullCache.prepend(index);
         return;
+    }
     m_pages[index].image = renderFull(m_pages[index], error);
     m_fullCache.removeAll(index);
     m_fullCache.prepend(index);

@@ -335,6 +335,31 @@ private slots:
         QVERIFY2(worst < 32ll * 1024 * 1024, "resident memory grows with the number of renders: a render cache is no longer releasing what it drops");
 #endif
     }
+
+    void fullCacheSurvivesRemoveAndMove()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString pdfPath = dir.filePath(QStringLiteral("cache.pdf"));
+        QVERIFY(writePdf(pdfPath, 8));
+
+        DocumentModel model;
+        QVERIFY(model.appendFile(pdfPath));
+        for (int i = 0; i < 6; ++i)
+            QVERIFY(!model.fullImage(i).isNull());
+
+        QVERIFY(model.removePage(4));
+        QVERIFY(model.movePage(0, 5));
+        for (int i = 0; i < model.pageCount(); ++i)
+            QVERIFY(!model.fullImage(i).isNull());
+
+        int resident = 0;
+        for (int i = 0; i < model.pageCount(); ++i) {
+            if (!model.page(i).image.isNull())
+                ++resident;
+        }
+        QVERIFY2(resident <= 4, qPrintable(QStringLiteral("expected at most 4 resident full images, got %1").arg(resident)));
+    }
 };
 
 QTEST_MAIN(TestDocumentModel)
