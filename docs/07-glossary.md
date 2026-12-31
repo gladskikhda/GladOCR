@@ -818,6 +818,24 @@ appendix at the end of this file.
   `.part` files. On explicit cancel, application shutdown, or startup after a
   crash (when `install.lock` is free), incomplete staging and partial files are
   removed.
+- **375.** `GladLLM v0.4.0` adoption, deduplication, and seam cleanup:
+  (1) shared `SecretStore`, `RequestProfile`, `RequestParametersModel`,
+  `RuntimeLog`, `LogDocumentSync`, and `defaultSecretProvider` now live in
+  `gladllm` (`gladocr::RuntimeLog` inherits `gladllm::RuntimeLog` and keeps
+  `QQuickTextDocument` attachments; `ZipWriter` moved into `gladocr_app` with
+  `ZLIB::ZLIB PRIVATE`); (2) `RuntimeSettings::modelRecipeId()` is removed,
+  `activateRepository(repo, task)` is replaced by
+  `activateModel(modelId, task)` via `SettingsStore::selectModelProfileById`,
+  and `CheckFailure` becomes an alias of the generalized `gladllm::RuntimeError`;
+  (3) `GladLLM v0.4.0` adds private ZLIB, optional `GLADLLM_WITH_GUI` /
+  `GLADLLM_WITH_QML` (`GladLLM::qml`), `LLAMA_API_KEY` passed via environment
+  variable, `RuntimeController` decomposition (`ServerDiagnostics`,
+  `ExternalEndpointResolver`, `MemoryEstimateReport`), `ManagedServerPool`
+  (single-server by default, round-robin `slotId` when `--parallel > 1`),
+  quantized KV cache estimation (`q8_0`/`q5_*`/`q4_*`/`bf16`),
+  `ServerCapabilities` argv filtering, locked `ModelRegistry::load()`, and
+  per-class `gladllm::*` i18n contexts (removing the global `QObject`
+  context).
 
 ### Models & tasks
 

@@ -869,6 +869,23 @@
   полностью докачанный `.part`. При явной отмене, закрытии приложения или
   запуске после аварийного завершения (если свободен `install.lock`)
   недокачанные файлы удаляются.
+- **375.** Переход на `GladLLM v0.4.0`, дедупликация и очистка швов:
+  (1) общие `SecretStore`, `RequestProfile`, `RequestParametersModel`,
+  `RuntimeLog`, `LogDocumentSync` и `defaultSecretProvider` перенесены в
+  `gladllm` (`gladocr::RuntimeLog` наследует `gladllm::RuntimeLog` и сохраняет
+  привязку `QQuickTextDocument`; `ZipWriter` перенесён в `gladocr_app` с
+  `ZLIB::ZLIB PRIVATE`); (2) удалён `RuntimeSettings::modelRecipeId()`,
+  `activateRepository(repo, task)` заменён на `activateModel(modelId, task)`
+  через `SettingsStore::selectModelProfileById`, а `CheckFailure` стал псевдонимом
+  обобщённого `gladllm::RuntimeError`; (3) в `GladLLM v0.4.0` добавлены
+  приватная линковка ZLIB, опциональные `GLADLLM_WITH_GUI` / `GLADLLM_WITH_QML`
+  (`GladLLM::qml`), передача `LLAMA_API_KEY` через переменную окружения,
+  декомпозиция `RuntimeController` (`ServerDiagnostics`,
+  `ExternalEndpointResolver`, `MemoryEstimateReport`), `ManagedServerPool`
+  (один сервер по умолчанию, round-robin `slotId` при `--parallel > 1`), учёт
+  типов KV-квантизации (`q8_0`/`q5_*`/`q4_*`/`bf16`), фильтрация аргументов по
+  `ServerCapabilities`, блокировка `ModelRegistry::load()` и по-классовые
+  контексты переводов `gladllm::*` (вместо глобального `QObject`).
 
 ### Модели и задачи
 
