@@ -16,6 +16,7 @@
 //
 // The test loads the shipped QML and watches the steps' own state.
 
+#include "gladui/ModuleResources.h"
 #include <QAbstractListModel>
 #include <QDir>
 #include <QQmlComponent>
@@ -404,11 +405,13 @@ void TestSetupWizardQml::initTestCase()
     registerSingleton("PageStatus");
     registerSingleton("RoleProfiles");
     registerSingleton("TaskStatus");
-    registerSingleton("Theme");
 
     registerModuleTypes();
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -416,7 +419,7 @@ void TestSetupWizardQml::initTestCase()
 
     // The steps are loaded from the source tree, so the Common components they
     // use read Theme without importing GladOCR: a context property covers them.
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 

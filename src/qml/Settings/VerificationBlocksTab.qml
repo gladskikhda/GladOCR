@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -86,7 +86,7 @@ Item {
         Layout.preferredHeight: Theme.rowHeightCompact
         spacing: Theme.spacing
 
-        LLOCheckBox {
+        GladCheckBox {
             checked: typeRow.checkEnabled
             Accessible.name: BlockNames.displayName(typeRow.name, typeRow.type)
             onClicked: {
@@ -98,7 +98,7 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.preferredWidth: root.nameColumnWidth
             Layout.minimumWidth: 0
             text: BlockNames.displayName(typeRow.name, typeRow.type)
@@ -130,7 +130,7 @@ Item {
             columns: 3
             columnSpacing: Theme.spacing
             Layout.topMargin: Theme.spacingSmall
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Thinking during fix")
                 font.pixelSize: Theme.bodySize
                 color: Theme.textPrimary
@@ -145,7 +145,7 @@ Item {
             }
             Item { Layout.fillWidth: true }
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Thinking during recognition (LLM)")
                 font.pixelSize: Theme.bodySize
                 color: Theme.textPrimary
@@ -161,7 +161,7 @@ Item {
             Item { Layout.fillWidth: true }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacingSmall
             font.pixelSize: Theme.footnoteSize
@@ -173,7 +173,7 @@ Item {
                        + "and the status line says so.")
         }
 
-        LLOCheckBox {
+        GladCheckBox {
             id: showConfidenceCheckBox
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing
@@ -187,12 +187,12 @@ Item {
             Layout.topMargin: Theme.spacingLarge
             spacing: Theme.spacing
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Block types to check")
                 font.pixelSize: Theme.bodySize
                 color: Theme.textPrimary
             }
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Select all")
                 font.pixelSize: Theme.footnoteSize
                 color: selAllHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -207,12 +207,12 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                 }
             }
-            LLOLabel {
+            GladLabel {
                 text: "\u00b7"
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
             }
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Deselect all")
                 font.pixelSize: Theme.footnoteSize
                 color: selNoneHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -227,12 +227,12 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                 }
             }
-            LLOLabel {
+            GladLabel {
                 text: "\u00b7"
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
             }
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Reset")
                 font.pixelSize: Theme.footnoteSize
                 color: resetTypesHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -260,7 +260,7 @@ Item {
             Layout.topMargin: Theme.spacingSmall
             spacing: Theme.spacing
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("All → fix")
                 font.pixelSize: Theme.footnoteSize
                 color: allFixHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -277,12 +277,12 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                 }
             }
-            LLOLabel {
+            GladLabel {
                 text: "\u00b7"
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
             }
-            LLOLabel {
+            GladLabel {
                 text: qsTr("All → read")
                 font.pixelSize: Theme.footnoteSize
                 color: allReadHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -297,12 +297,12 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                 }
             }
-            LLOLabel {
+            GladLabel {
                 text: "\u00b7"
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
             }
-            LLOLabel {
+            GladLabel {
                 text: qsTr("All → nothing")
                 font.pixelSize: Theme.footnoteSize
                 color: allNothingHover.hovered ? Theme.textPrimary : Theme.linkColor
@@ -347,7 +347,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: Theme.spacingTiny
 
-                        LLOLabel {
+                        GladLabel {
                             Layout.fillWidth: true
                             text: BlockNames.groupTitle(groupSection.modelData.group)
                             font.pixelSize: Theme.bodySize
@@ -370,14 +370,14 @@ Item {
             Layout.topMargin: Theme.spacing
             spacing: Theme.spacing
 
-            LLOLabel {
+            GladLabel {
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
                 text: qsTr("Selected %1 of %2")
                       .arg(Verification.blockModel.enabledCount)
                       .arg(Verification.blockModel.totalCount)
             }
-            LLOLabel {
+            GladLabel {
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
                 text: qsTr("Fix %1 · Read %2 · Nothing %3")
@@ -401,7 +401,7 @@ Item {
                 color: Theme.helpColor
                 Accessible.ignored: true
             }
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor

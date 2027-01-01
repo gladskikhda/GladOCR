@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import GladUI
 
 // The "results are already in scope" confirmation for the rerunnable runs —
 // the footer asks whether to redo everything or to fill in only what is
@@ -17,27 +18,27 @@ Dialog {
     width: Math.max(420, (footer ? footer.implicitWidth : 0) + leftPadding + rightPadding)
     standardButtons: Dialog.NoButton
 
-    LLOLabel {
+    GladLabel {
         width: parent.width
         text: root.prompt
     }
 
     footer: DialogButtonBox {
-        LLOButton {
+        GladButton {
             text: qsTr("Only what's not done")
             onClicked: {
                 root.close()
                 root.continueRequested()
             }
         }
-        LLOButton {
+        GladButton {
             text: qsTr("Redo all")
             onClicked: {
                 root.close()
                 root.redoRequested()
             }
         }
-        LLOButton {
+        GladButton {
             text: qsTr("Cancel")
             flat: true
             onClicked: root.reject()

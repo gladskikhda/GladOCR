@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 ListView {
     id: root
 
@@ -111,7 +112,7 @@ ListView {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingTiny
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -119,7 +120,7 @@ ListView {
                     color: Theme.textPrimary
                     text: buildRow.displayBuild.length ? buildRow.displayBuild : buildRow.tag
                 }
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     elide: Text.ElideMiddle
                     wrapMode: Text.NoWrap
@@ -139,7 +140,7 @@ ListView {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.preferredWidth: root.sizeColumn
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideRight
@@ -149,7 +150,7 @@ ListView {
                     text: root.fmtBytes(buildRow.sizeBytes)
                 }
 
-                LLOButton {
+                GladButton {
                     Layout.minimumWidth: root.actionColumn
                     text: buildRow.active ? qsTr("Active") : qsTr("Activate")
                     font: Theme.buttonSmall
@@ -164,7 +165,7 @@ ListView {
                     }
                 }
 
-                LLOButton {
+                GladButton {
                     id: menuButton
                     implicitWidth: 26
                     text: ""
@@ -231,7 +232,7 @@ ListView {
                         root.actionError(err)
                 }
 
-                LLOLabel {
+                GladLabel {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.spacing
                     anchors.verticalCenter: parent.verticalCenter
@@ -254,7 +255,7 @@ ListView {
                     deleteBuildDialog.open()
                 }
 
-                LLOLabel {
+                GladLabel {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.spacing
                     anchors.verticalCenter: parent.verticalCenter
@@ -280,7 +281,7 @@ ListView {
 
         onOpened: deleteButton.forceActiveFocus()
 
-        contentItem: LLOLabel {
+        contentItem: GladLabel {
             width: deleteBuildDialog.availableWidth
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.bodySmallSize
@@ -302,11 +303,11 @@ ListView {
                 spacing: Theme.spacing
 
                 Item { Layout.fillWidth: true }
-                LLOButton {
+                GladButton {
                     text: qsTr("Cancel")
                     onClicked: deleteBuildDialog.close()
                 }
-                LLOButton {
+                GladButton {
                     id: deleteButton
                     text: qsTr("Delete")
                     emphasis: true

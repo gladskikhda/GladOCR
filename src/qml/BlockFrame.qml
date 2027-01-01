@@ -4,6 +4,7 @@ import QtQuick
 
 import GladOCR
 
+import GladUI
 // The frame of a block in the preview (ADR 238, ADR 338). The rule lives here
 // and not in the delegate of the preview, so the test can read the shipped
 // file — the same reason the page status has its own singleton.

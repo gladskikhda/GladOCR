@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 RowLayout {
     id: root
 
@@ -29,14 +30,14 @@ RowLayout {
         value: root.progress
     }
 
-    LLOButton {
+    GladButton {
         text: qsTr("Resume")
         emphasis: true
         visible: root.resumeVisible
         onClicked: root.resumeClicked()
     }
 
-    LLOButton {
+    GladButton {
         text: qsTr("Cancel")
         visible: root.cancelVisible
         onClicked: root.cancelClicked()

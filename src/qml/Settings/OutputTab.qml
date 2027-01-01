@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 ColumnLayout {
     id: root
@@ -113,12 +113,12 @@ ColumnLayout {
         }
     }
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("Output parser")
         font.pixelSize: Theme.bodySize
         color: Theme.textPrimary
     }
-    LLOComboBox {
+    GladComboBox {
         id: parserBox
         // The parser names are short: the dropdown does not need the whole
         // width of the section.
@@ -164,7 +164,7 @@ ColumnLayout {
 
     Item { implicitHeight: 6 }
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("PDF export")
         font.pixelSize: Theme.bodySize
         color: Theme.textPrimary
@@ -175,7 +175,7 @@ ColumnLayout {
         columnSpacing: Theme.spacing
         rowSpacing: root.spacing
 
-        LLOLabel {
+        GladLabel {
             text: qsTr("Orientation")
             font: Theme.body
         }
@@ -192,11 +192,11 @@ ColumnLayout {
         }
         Item { Layout.fillWidth: true }
 
-        LLOLabel {
+        GladLabel {
             text: qsTr("Margins (mm)")
             font: Theme.body
         }
-        LLOSpinBox {
+        GladSpinBox {
             id: marginSpin
             Layout.preferredWidth: 110
             font.pixelSize: Theme.bodySize

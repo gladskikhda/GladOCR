@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 // One window for every setting (ADR 297): the sections on the left, the
 // content of the picked section on the right, one Save and one Cancel for
@@ -158,25 +158,25 @@ ApplicationWindow {
     }
 
     footer: SettingsFooter {
-        LLOButton {
+        GladButton {
             subtle: true
             text: qsTr("Setup wizard")
             onClicked: window.requestWizard()
         }
-        LLOButton {
+        GladButton {
             subtle: true
             text: qsTr("Reset all settings")
             onClicked: resetDialog.open()
         }
         Item { Layout.fillWidth: true }
-        LLOButton {
+        GladButton {
             text: qsTr("Cancel")
             onClicked: {
                 window.cancelAll()
                 window.close()
             }
         }
-        LLOButton {
+        GladButton {
             emphasis: true
             text: qsTr("Save")
             onClicked: {
@@ -217,7 +217,7 @@ ApplicationWindow {
                 anchors.margins: Theme.spacingLarge
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: nav.currentSectionTitle
                     font.pixelSize: Theme.subheadingSize
@@ -282,7 +282,7 @@ ApplicationWindow {
             border.width: 1
         }
 
-        contentItem: LLOLabel {
+        contentItem: GladLabel {
             width: resetDialog.availableWidth
             wrapMode: Text.WordWrap
             color: Theme.textPrimary
@@ -316,7 +316,7 @@ ApplicationWindow {
             border.width: 1
         }
 
-        contentItem: LLOLabel {
+        contentItem: GladLabel {
             width: closeConfirmDialog.availableWidth
             wrapMode: Text.WordWrap
             color: Theme.textPrimary

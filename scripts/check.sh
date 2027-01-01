@@ -123,6 +123,11 @@ leak=$(grep -rnE '#include "(config|core|models|parsers|app|runtime)/' "$ROOT/ex
 [ -z "$leak" ] || { echo "gladllm includes a GladOCR header:" >&2; echo "$leak" >&2; exit 1; }
 echo "gladllm boundary: clean"
 
+say "Checking gladui boundary"
+ui_leak=$(grep -rnE '#include "(config|core|models|parsers|app|runtime)/' "$ROOT/extern/gladui" || true)
+[ -z "$ui_leak" ] || { echo "gladui includes a GladOCR header:" >&2; echo "$ui_leak" >&2; exit 1; }
+echo "gladui boundary: clean"
+
 # ---- QML lint -------------------------------------------------------------
 # qmllint only picks up .qmllint.ini from the analysed file's directory upwards,
 # so it runs with src/qml as the working directory. The config demotes the
@@ -149,7 +154,7 @@ if [ "$DO_LINT" -eq 1 ]; then
         # The module lives beside its target (ADR 176), so the import path is
         # build/src — build/ still carries the pre-ADR-176 copy of the module
         # and would lint that stale tree instead.
-        if ! (cd "$ROOT" && xargs "$QMLLINT" --max-warnings 0 -I "build/src" < "$LIST") > "${TMPDIR:-/tmp}/gladocr-qmllint.log" 2>&1; then
+        if ! (cd "$ROOT" && xargs "$QMLLINT" --max-warnings 0 -I "$BUILD_DIR/src" -I "$BUILD_DIR/extern/gladui" < "$LIST") > "${TMPDIR:-/tmp}/gladocr-qmllint.log" 2>&1; then
             cat "${TMPDIR:-/tmp}/gladocr-qmllint.log"
             echo "qmllint reported problems (see above)" >&2
             exit 1

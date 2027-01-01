@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
-import "../Common"
+import GladUI
 
 Rectangle {
     id: panelRoot
@@ -15,7 +15,7 @@ Rectangle {
     // stays — the narrowest column must still fit it uncropped.
     readonly property bool compactHeader: width < 240
 
-    LLOLabel {
+    GladLabel {
         anchors.centerIn: parent
         visible: Controller.hasImage && Controller.pageCount === 0
         text: qsTr("No pages")
@@ -33,7 +33,7 @@ Rectangle {
             Layout.preferredHeight: Theme.panelMenuHeight
             Layout.minimumWidth: implicitWidth
 
-            LLOLabel {
+            GladLabel {
                 visible: !panelRoot.compactHeader
                 text: qsTr("Pages")
                 color: Theme.textMuted

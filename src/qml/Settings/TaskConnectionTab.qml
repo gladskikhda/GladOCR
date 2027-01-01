@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 // The connection of one task: its endpoint, its key and its model alias.
 // An empty endpoint or an empty key means the shared value.
@@ -114,7 +114,7 @@ ColumnLayout {
 
     Component.onCompleted: root.loadValues()
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("Model alias")
         font.pixelSize: Theme.bodySmallSize
         color: Theme.textPrimary
@@ -135,7 +135,7 @@ ColumnLayout {
         }
     }
 
-    LLOLabel {
+    GladLabel {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         font.pixelSize: Theme.footnoteSize

@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -71,11 +71,11 @@ Item {
             visible: root.decisionRole
             spacing: Theme.spacing
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Match threshold (%)")
                 font.pixelSize: Theme.bodySmallSize
             }
-            LLOSpinBox {
+            GladSpinBox {
                 id: thresholdSpin
                 font.pixelSize: Theme.bodySmallSize
                 from: 0
@@ -94,7 +94,7 @@ Item {
             Item { Layout.fillWidth: true }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: root.decisionRole
             wrapMode: Text.WordWrap
@@ -105,7 +105,7 @@ Item {
                   : qsTr("The model's own per-type thresholds are in force; they were measured on the corpus the model was calibrated on, and another corpus needs its own number — measure it with OCRtest/decision_models/thresholds.py.")
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: root.decisionRole
             wrapMode: Text.WordWrap
@@ -129,7 +129,7 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: root.decisionRole && !root.hasParams
             wrapMode: Text.WordWrap
@@ -138,7 +138,7 @@ Item {
             text: qsTr("The decision model answers in a single forward pass and generates no text, so it has no sampling parameters — the threshold above is its only setting here.")
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: root.hasParams
             font.pixelSize: Theme.footnoteSize

@@ -6,8 +6,8 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 import "Setup"
-import "Common"
 
 Dialog {
     id: wizard
@@ -132,19 +132,19 @@ Dialog {
             anchors.bottomMargin: Theme.spacingLarge
             spacing: Theme.spacing
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Step %1 of %2").arg(wizard.current + 1)
                                              .arg(wizard.steps.length)
                 font.pixelSize: Theme.captionSize
                 color: Theme.textSecondary
             }
-            LLOButton {
+            GladButton {
                 text: qsTr("Skip")
                 subtle: true
                 onClicked: wizard.dismissWizard()
             }
             Item { Layout.fillWidth: true }
-            LLOButton {
+            GladButton {
                 text: qsTr("Back")
                 visible: wizard.canGoBack
                 onClicked: {
@@ -155,7 +155,7 @@ Dialog {
                     wizard.current = Math.max(0, wizard.current - 1)
                 }
             }
-            LLOButton {
+            GladButton {
                 text: wizard.current === wizard.lastStep ? qsTr("Finish") : qsTr("Next")
                 emphasis: true
                 enabled: wizard.canProceed

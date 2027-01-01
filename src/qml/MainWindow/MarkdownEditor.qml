@@ -5,7 +5,7 @@ import QtWebChannel
 import QtWebEngine
 
 import GladOCR
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -79,7 +79,7 @@ Item {
 
     // A failed editor.html load used to leave a permanently blank pane; the
     // banner is cleared by the next successful load.
-    LLOLabel {
+    GladLabel {
         anchors.centerIn: parent
         width: parent.width - 2 * Theme.paddingWindow
         visible: root._loadError !== ""

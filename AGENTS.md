@@ -65,10 +65,23 @@
      `QSettings`), not hardcoded.
   4. Build system — **CMake** (not qmake).
   5. When decisions change — update `07-glossary.md`.
-  6. UI text and icon sizes — use `Theme.*Size` / `Theme.*` fonts from
-     `src/qml/Theme.qml`; never hardcode a font or icon size in QML. The
-     sizes are px, multiplied by the per-OS `uiScale` (ADR 293); the UI
-     font family is the system stack set in `main.cpp` (ADR 293).
+  6. **UI design code and `GladUI` invariants** — shared UI components,
+     `Theme.qml`, the 44 Lucide UI SVG icons, Russian control translations,
+     `VisualDefaults`, and `WindowPlacement` live in the `extern/gladui` git
+     submodule (`GladUI v0.1.0`, `https://github.com/gladskikhda/GladUI`).
+     OCR-specific bounding-box overlay colors live in `src/qml/OcrTheme.qml`.
+     The sizes in `Theme.qml` are px, multiplied by the per-OS `uiScale`
+     (ADR 293); the UI font family is the system stack set via
+     `gladui::applyVisualStyle` in `main.cpp`.
+     - **No magic numbers in the UI.** All UI values (font sizes, spacings,
+       paddings, heights, radii, icon sizes, etc.) must come from `Theme.qml`
+       tokens (`GladUI`).
+     - **Adding new values to `Theme.qml` requires explicit user approval.**
+     - **Check `GladUI` before creating a new control.** When a new control is
+       needed, evaluate and agree with the user whether it should live in
+       `GladUI`.
+     - **Strict adherence to the `GladUI` design code.** Any new color requires
+       explicit user approval.
   7. **Comments only in the most extreme cases** — when the code cannot be
      understood from the surrounding context and from the names of the classes,
      functions and variables. Never restate what the code says, never narrate

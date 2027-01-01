@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "Common"
+import GladUI
 
 Dialog {
     id: exportOptionsDialog
@@ -30,7 +30,7 @@ Dialog {
 
     header: Item {
         implicitHeight: 38
-        LLOLabel {
+        GladLabel {
             anchors.left: parent.left
             anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
@@ -63,11 +63,11 @@ Dialog {
 
             Item { Layout.fillWidth: true }
 
-            LLOButton {
+            GladButton {
                 text: qsTr("Cancel")
                 onClicked: exportOptionsDialog.reject()
             }
-            LLOButton {
+            GladButton {
                 emphasis: true
                 text: qsTr("Export")
                 onClicked: exportOptionsDialog.accept()
@@ -99,20 +99,20 @@ Dialog {
 
         ButtonGroup { id: scopeGroup }
 
-        LLORadioButton {
+        GladRadioButton {
             id: scopeAll
             text: qsTr("All recognized pages")
             font.pixelSize: Theme.captionSize
             checked: true
             ButtonGroup.group: scopeGroup
         }
-        LLORadioButton {
+        GladRadioButton {
             id: scopeCurrent
             text: qsTr("Current page (%1)").arg(Controller.currentPage + 1)
             font.pixelSize: Theme.captionSize
             ButtonGroup.group: scopeGroup
         }
-        LLORadioButton {
+        GladRadioButton {
             id: scopeRange
             text: qsTr("Page range")
             font.pixelSize: Theme.captionSize
@@ -125,11 +125,11 @@ Dialog {
             spacing: Theme.spacing
             enabled: scopeRange.checked
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("from")
                 color: scopeRange.checked ? Theme.textSecondary : Theme.textMuted
             }
-            LLOSpinBox {
+            GladSpinBox {
                 id: fromSpin
                 implicitWidth: 100
                 editable: true
@@ -137,11 +137,11 @@ Dialog {
                 from: 1
                 to: Controller.pageCount
             }
-            LLOLabel {
+            GladLabel {
                 text: qsTr("to")
                 color: scopeRange.checked ? Theme.textSecondary : Theme.textMuted
             }
-            LLOSpinBox {
+            GladSpinBox {
                 id: toSpin
                 implicitWidth: 100
                 editable: true
@@ -153,7 +153,7 @@ Dialog {
 
         Item { implicitHeight: 6 }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             font.pixelSize: Theme.captionSize
             color: Theme.textMuted

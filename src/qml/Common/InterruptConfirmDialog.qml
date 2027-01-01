@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import GladUI
 
 // The "this will interrupt recognition" confirmation — the footer asks it
 // before restarting or stopping the server.
@@ -24,7 +25,7 @@ Dialog {
         border.width: 1
     }
 
-    contentItem: LLOLabel {
+    contentItem: GladLabel {
         width: root.availableWidth
         wrapMode: Text.WordWrap
         color: root.promptColor

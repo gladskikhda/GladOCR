@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 // The task rows shared by the Models window (ADR 168) and the setup
 // wizard's hardware step (ADR 170): task | runtime ▾ | model ▾ | quant ▾ |
 // name (external) | ⚙. The table edits a draft — task -> {key: profile id,
@@ -470,14 +471,14 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
             Item { Layout.preferredWidth: table.taskColumnWidth }
-            LLOLabel {
+            GladLabel {
                 Layout.preferredWidth: table.runtimeColumnWidth
                 visible: table.showRuntimeColumn
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.textMuted
                 text: qsTr("Server")
             }
-            LLOLabel {
+            GladLabel {
                 Layout.preferredWidth: table.modelColumnWidth
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.textMuted
@@ -512,7 +513,7 @@ Item {
                     Layout.preferredWidth: table.taskColumnWidth
                     implicitHeight: modelBox.implicitHeight
 
-                    LLOLabel {
+                    GladLabel {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: Theme.spacingSmall
@@ -541,7 +542,7 @@ Item {
                     }
                 }
 
-                LLOComboBox {
+                GladComboBox {
                     id: modelBox
                     Layout.preferredWidth: table.modelColumnWidth
                     Layout.minimumWidth: 140
@@ -582,7 +583,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 0
 
-                                LLOLabel {
+                                GladLabel {
                                     width: parent.width
                                     elide: Text.ElideRight
                                     wrapMode: Text.NoWrap
@@ -590,7 +591,7 @@ Item {
                                     text: modelEntry.modelData.title
                                     color: Theme.textPrimary
                                 }
-                                LLOLabel {
+                                GladLabel {
                                     width: parent.width
                                     visible: modelEntry.modelData.provenance !== undefined
                                              && modelEntry.modelData.provenance.length > 0
@@ -637,7 +638,7 @@ Item {
                     }
                 }
 
-                LLOComboBox {
+                GladComboBox {
                     id: quantBox
                     visible: !taskRow.external
                     Layout.preferredWidth: table.quantColumnWidth
@@ -853,7 +854,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     font.pixelSize: Theme.bodySize
                     font.bold: true

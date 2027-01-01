@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 // The external server: the one shared connection of the external tasks
 // (ADR 226). A task with an endpoint of its own overrides it; the tasks
@@ -102,7 +102,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Shared server")
                     font.pixelSize: Theme.bodySize
                     font.bold: true
@@ -118,7 +118,7 @@ ColumnLayout {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 font.pixelSize: Theme.footnoteSize
@@ -136,7 +136,7 @@ ColumnLayout {
                     size: Theme.iconSizeSmall
                     color: ConnectionProbe.ok ? Theme.success : Theme.error
                 }
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.footnoteSize
@@ -154,7 +154,7 @@ ColumnLayout {
                 columnSpacing: Theme.spacingMedium
                 rowSpacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Endpoint base URL")
                     font.pixelSize: Theme.bodySmallSize
                     color: Theme.textPrimary
@@ -164,14 +164,14 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         text: qsTr("API key")
                         font.pixelSize: Theme.bodySmallSize
                         color: Theme.textPrimary
                         verticalAlignment: Text.AlignVCenter
                     }
-                    LLOCheckBox {
+                    GladCheckBox {
                         text: qsTr("Show")
                         font.pixelSize: Theme.footnoteSize
                         checked: extRoot.revealKeys
@@ -204,7 +204,7 @@ ColumnLayout {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 id: plaintextKeyWarning
                 Layout.fillWidth: true
                 font.pixelSize: Theme.footnoteSize
@@ -239,12 +239,12 @@ ColumnLayout {
                             size: Theme.iconSizeSmall
                             color: Theme.accentAttention
                         }
-                        LLOLabel {
+                        GladLabel {
                             text: extRoot.storeError()
                             font.pixelSize: Theme.footnoteSize
                             color: Theme.textPrimary
                         }
-                        LLOButton {
+                        GladButton {
                             text: qsTr("Retry")
                             flat: true
                             onClicked: Settings.refreshSecretState()

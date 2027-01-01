@@ -23,6 +23,7 @@
 
 #include "app/UiController.h"
 #include "config/SettingsStore.h"
+#include "gladui/ModuleResources.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -53,28 +54,19 @@ private:
 
 void TestUiIcons::initTestCase()
 {
+    gladuiInitResources();
     m_qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
     QVERIFY(!m_qmlRoot.isEmpty());
-    m_iconDir = QFINDTESTDATA(QStringLiteral("../resources/icons/ui"));
-    QVERIFY(!m_iconDir.isEmpty());
+    m_iconDir = QStringLiteral(":/gladui/icons/ui");
+    QVERIFY(QDir(m_iconDir).exists());
 
     m_settings = std::make_unique<SettingsStore>();
     m_uiController = std::make_unique<UiController>(*m_settings);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
-    // The component and the theme it paints itself with are loaded from the
-    // source tree, under the module the app uses.
-    const auto registerFile = [](const QString &path, const char *name, bool singleton) {
-        const QUrl url = QUrl::fromLocalFile(path);
-        if (singleton)
-            qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
-        else
-            qmlRegisterType(url, "GladOCR", 1, 0, name);
-    };
-    registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
-    registerFile(m_qmlRoot + QStringLiteral("/Common/Icon.qml"), "Icon", false);
-
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -134,7 +126,7 @@ void TestUiIcons::theComponentHandsTheRequestedColorToTheEffect()
 {
     m_warnings.clear();
 
-    QQmlComponent component(m_engine.get(), QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Common/Icon.qml")));
+    QQmlComponent component(m_engine.get(), QUrl(QStringLiteral("qrc:/qt/qml/GladUI/Icon.qml")));
     QVERIFY2(component.isReady(), qPrintable(component.errorString()));
 
     std::unique_ptr<QObject> icon(component.create());
@@ -157,7 +149,7 @@ void TestUiIcons::theEffectColorizesTheShippedGlyph()
 {
     m_warnings.clear();
 
-    QQmlComponent component(m_engine.get(), QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Common/Icon.qml")));
+    QQmlComponent component(m_engine.get(), QUrl(QStringLiteral("qrc:/qt/qml/GladUI/Icon.qml")));
     QVERIFY2(component.isReady(), qPrintable(component.errorString()));
 
     std::unique_ptr<QObject> icon(component.create());
@@ -167,7 +159,7 @@ void TestUiIcons::theEffectColorizesTheShippedGlyph()
 
     QObject *image = findByClassName(icon.get(), QLatin1String("QQuickImage"));
     QVERIFY2(image, "the icon must draw the glyph as an image");
-    QCOMPARE(image->property("source").toUrl().toString(), QStringLiteral("qrc:/icons/ui/monitor.svg"));
+    QCOMPARE(image->property("source").toUrl().toString(), QStringLiteral("qrc:/gladui/icons/ui/monitor.svg"));
 
     QObject *effect = findByClassName(icon.get(), QLatin1String("QQuickMultiEffect"));
     QVERIFY2(effect, "the icon must colorize the glyph with an effect");

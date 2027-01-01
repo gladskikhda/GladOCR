@@ -18,7 +18,7 @@ against.
 | Vditor (incl. Lute) | WYSIWYG Markdown editor of the work panel (`resources/editor/vditor/`, vendored 4.0.1 by `scripts/fetch-vditor-dist.sh`) | MIT | [`licenses/Vditor-LICENSE.txt`](licenses/Vditor-LICENSE.txt) |
 | zlib           | ZIP/gzip decompression + CRC-32 in the runtime installer (`ArchiveExtractor`) | zlib License | [`licenses/zlib-LICENSE.txt`](licenses/zlib-LICENSE.txt) |
 | DjVuLibre      | DjVu document decoding through `ddjvuapi` | GPL-2.0-or-later | [`licenses/DjVuLibre-COPYING`](licenses/DjVuLibre-COPYING) |
-| Lucide icons   | Toolbar/block UI icons (`resources/icons/ui/`) | ISC (with MIT portions) | [`licenses/Lucide-LICENSE.txt`](licenses/Lucide-LICENSE.txt) |
+| Lucide icons   | Toolbar/block UI icons (via `extern/gladui/resources/icons/ui/`) | ISC (with MIT portions) | [`licenses/Lucide-LICENSE.txt`](licenses/Lucide-LICENSE.txt) |
 
 ---
 
@@ -159,15 +159,10 @@ against.
 - **Project:** Lucide (https://lucide.dev/), via the `lucide-static` package
   v0.553.0.
 - **License:** ISC, with portions derived from Feather under the MIT license.
-- **Usage:** 39 monochrome 24×24 stroke SVG icons (`box`, `check`,
-  `chevron-down`, `chevron-up`, `circle-check`, `clipboard-copy`, `code`,
-  `file-search`, `file-text`, `folder`, `hash`, `image`, `info`, `layout-grid`,
-  `layout-template`, `loader-circle`, `minus`, `monitor`, `moon`, `move`,
-  `newspaper`, `play`, `plus`, `rotate-ccw`, `rotate-cw`, `scan-text`,
-  `server`, `settings`, `sigma`, `square`, `sun`, `table`, `trash-2`, `type`,
-  `upload`, `wand-sparkles`, `wrench`, `x`, `zap`) shipped in
-  `resources/icons/ui/` and embedded through the `ui_icons` qrc resource; they
-  are colorized at runtime by `src/qml/Common/Icon.qml` (ADR 151).
+- **Usage:** 44 monochrome 24×24 stroke SVG icons are now shipped via the
+  `extern/gladui` git submodule (`GladUI v0.1.0`,
+  `resources/icons/ui/`, embedded at `qrc:/gladui/icons/ui/<name>.svg`) and
+  colorized at runtime by `GladUI`'s `Icon.qml` (ADR 151, ADR 376).
 - **Modification:** the upstream `stroke="currentColor"` is replaced with
   `stroke="#ffffff"` in every shipped file, because the runtime colorization
   mixes the glyph by its luminance — a black glyph would keep its own color in

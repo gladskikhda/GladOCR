@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 // The endpoint and the key of one task: what the gear of the task row opens.
 // The drafts live in the row — the form shows them and hands the changes
@@ -56,7 +56,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacingSmall
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: form.taskTitle
             font.pixelSize: Theme.bodySize
@@ -66,7 +66,7 @@ ColumnLayout {
         }
     }
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("Endpoint")
         font.pixelSize: Theme.bodySmallSize
         color: Theme.textPrimary
@@ -89,7 +89,7 @@ ColumnLayout {
         }
     }
 
-    LLOLabel {
+    GladLabel {
         Layout.fillWidth: true
         visible: Settings.isPlaintextKeyEndpoint(endpointField.text)
         wrapMode: Text.WordWrap
@@ -102,12 +102,12 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing
 
-        LLOLabel {
+        GladLabel {
             text: qsTr("API key")
             font.pixelSize: Theme.bodySmallSize
             color: Theme.textPrimary
         }
-        LLOCheckBox {
+        GladCheckBox {
             text: qsTr("Show")
             font.pixelSize: Theme.footnoteSize
             checked: form.localReveal

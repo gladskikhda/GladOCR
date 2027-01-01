@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
+import GladUI
 import "../Common"
 
 // The wizard's hardware step (ADR 170): the detected GPU/memory, the runtime
@@ -50,7 +51,7 @@ Item {
         anchors.margins: 20
         spacing: Theme.spacing
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("Hardware and models")
             font.pixelSize: Theme.bodySize
@@ -58,7 +59,7 @@ Item {
             font.bold: true
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("The app has detected your hardware and picked the runtime "
                        + "backend and default models — a quantization that fits "
@@ -70,7 +71,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Detected hardware")
                 font.bold: true
             }
@@ -79,11 +80,11 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: HardwareInfo.gpuName.length > 0 ? HardwareInfo.gpuName : qsTr("CPU (no GPU detected)")
                 }
-                LLOLabel {
+                GladLabel {
                     text: (HardwareInfo.gpuName.length > 0 ? qsTr("VRAM") : qsTr("RAM"))
                           + ": " + HardwareInfo.memoryLabel
                     color: Theme.textSecondary
@@ -95,7 +96,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Runtime backend")
                 font.bold: true
             }
@@ -104,7 +105,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOComboBox {
+                GladComboBox {
                     id: backendBox
 
                     Layout.preferredWidth: 220
@@ -136,7 +137,7 @@ Item {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     Layout.maximumWidth: 340
                     wrapMode: Text.WordWrap
@@ -146,7 +147,7 @@ Item {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 font.pixelSize: Theme.captionSize
                 color: Theme.textMuted
                 text: RuntimeInstaller.platformLabel

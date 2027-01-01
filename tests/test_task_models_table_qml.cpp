@@ -6,6 +6,7 @@
 // properties; the test checks that the entries are there, that an unsaved
 // edit survives a sync, and that the Cancel path throws it away.
 
+#include "gladui/ModuleResources.h"
 #include <QAbstractListModel>
 #include <QCoreApplication>
 #include <QDir>
@@ -340,15 +341,17 @@ void TestTaskModelsTableQml::initTestCase()
     registerSingleton("PageStatus");
     registerSingleton("RoleProfiles");
     registerSingleton("TaskStatus");
-    registerSingleton("Theme");
 
     // The QML module of the app (qt_add_qml_module) turns every file into a
     // type of the GladOCR module. The table is loaded from the source tree here,
     // so the same types are registered by hand — otherwise the components it
-    // uses (LLOLabel, LaunchTab, …) would not resolve.
+    // uses (GladLabel, LaunchTab, …) would not resolve.
     registerModuleTypes();
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -357,7 +360,7 @@ void TestTaskModelsTableQml::initTestCase()
     // Common/*.qml read Theme without importing GladOCR (module-wide visibility
     // inside the app); a context property covers them when the table is
     // loaded from disk.
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 
@@ -468,7 +471,7 @@ QList<QQuickItem *> TestTaskModelsTableQml::itemsByType(QQuickItem *root, const 
     if (!root)
         return found;
     // A QML type's class name carries the engine's suffix
-    // ("LLOComboBox_QMLTYPE_23"), so the name is matched by its prefix.
+    // ("GladComboBox_QMLTYPE_23"), so the name is matched by its prefix.
     const QString name = QString::fromLatin1(root->metaObject()->className());
     if (name == typeName || name.startsWith(typeName + QStringLiteral("_QMLTYPE")))
         found.append(root);
@@ -485,7 +488,7 @@ QQuickItem *TestTaskModelsTableQml::comboBox(QObject *table, const QString &text
     auto *root = qobject_cast<QQuickItem *>(table);
     if (!root)
         return nullptr;
-    const QList<QQuickItem *> combos = itemsByType(root, QStringLiteral("LLOComboBox"));
+    const QList<QQuickItem *> combos = itemsByType(root, QStringLiteral("GladComboBox"));
     for (QQuickItem *combo : combos) {
         if (combo->property("textRole").toString() == textRole)
             return combo;
@@ -1038,7 +1041,7 @@ void TestTaskModelsTableQml::theClickOutsideTheGearReachesTheButtonBelow()
     QTest::qWait(20);
 
     // A button in the corner of the window, outside the popup.
-    QQmlComponent buttonComponent(m_engine.get(), QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Common/LLOButton.qml")));
+    QQmlComponent buttonComponent(m_engine.get(), QUrl(QStringLiteral("qrc:/qt/qml/GladUI/GladButton.qml")));
     QObject *button = buttonComponent.create();
     QVERIFY(button);
     auto *buttonItem = qobject_cast<QQuickItem *>(button);
@@ -1225,14 +1228,14 @@ void TestTaskModelsTableQml::theModelDropdownShowsTheProvenance()
     QCOMPARE(entries.size(), 2);
 
     // The model that names its origin shows the line under its name.
-    const QList<QQuickItem *> first = itemsByType(entries.at(0), QStringLiteral("LLOLabel"));
+    const QList<QQuickItem *> first = itemsByType(entries.at(0), QStringLiteral("GladLabel"));
     QCOMPARE(first.size(), 2);
     QCOMPARE(first.at(0)->property("text").toString(), QStringLiteral("MinerU"));
     QCOMPARE(first.at(1)->property("text").toString(), QStringLiteral("opendatalab/MinerU2.5-Pro (Apache-2.0)"));
     QVERIFY(first.at(1)->property("visible").toBool());
 
     // The one that says nothing about it shows its name alone.
-    const QList<QQuickItem *> second = itemsByType(entries.at(1), QStringLiteral("LLOLabel"));
+    const QList<QQuickItem *> second = itemsByType(entries.at(1), QStringLiteral("GladLabel"));
     QCOMPARE(second.size(), 2);
     QCOMPARE(second.at(0)->property("text").toString(), QStringLiteral("GLM-OCR"));
     QVERIFY(!second.at(1)->property("visible").toBool());

@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
+import GladUI
 
-LLOLabel {
+GladLabel {
     property string note: ""
 
     visible: note.length > 0

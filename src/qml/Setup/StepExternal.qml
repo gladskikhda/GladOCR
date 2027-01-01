@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 import "../Settings"
 
 Item {
@@ -39,7 +39,7 @@ Item {
         anchors.margins: 20
         spacing: Theme.spacingMedium
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("External server")
             font.pixelSize: Theme.bodySize
@@ -47,7 +47,7 @@ Item {
             font.bold: true
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("Configure the connection to your OpenAI-compatible server.")
         }

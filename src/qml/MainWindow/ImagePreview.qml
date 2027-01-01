@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 Item {
     id: root
@@ -40,12 +40,12 @@ Item {
     readonly property color drawColor: {
         const type = drawBlockName !== "" ? BlockNames.blockType(drawBlockName) : "text"
         if (type === "image")
-            return Theme.overlayImageOuter
+            return OcrTheme.overlayImageOuter
         if (type === "table")
-            return Theme.overlayTableOuter
+            return OcrTheme.overlayTableOuter
         if (type === "equation" || type === "formula")
-            return Theme.overlayFormulaOuter
-        return Theme.overlayTextOuter
+            return OcrTheme.overlayFormulaOuter
+        return OcrTheme.overlayTextOuter
     }
     // The cursor in the viewport's frame: the draw chip follows it.
     property point pointerPos: Qt.point(0, 0)
@@ -249,7 +249,7 @@ Item {
             onPaintedHeightChanged: root.geometryChanged()
         }
 
-        LLOLabel {
+        GladLabel {
             anchors.centerIn: parent
             visible: Controller.previewRenderingPage === Controller.currentPage
             text: qsTr("Rendering page…")
@@ -264,7 +264,7 @@ Item {
             padding: 6
         }
 
-        LLOLabel {
+        GladLabel {
             anchors.centerIn: parent
             visible: pageImage.status === Image.Error
             text: qsTr("Could not load the page image")
@@ -421,16 +421,16 @@ Item {
 
                     // One hue per block kind: the inner frame and the fill
                     // keep the type of the block readable.
-                    readonly property color kindInner: boxKind == 1 ? Theme.overlayImageInner
-                                                                      : boxKind == 2 ? Theme.overlayTableInner
-                                                                      : boxKind == 3 ? Theme.overlayFormulaInner
-                                                                      : boxKind == 4 ? Theme.overlayServiceInner
-                                                                      : Theme.overlayTextInner
-                    readonly property color kindFill: boxKind == 1 ? Theme.overlayImageFill
-                                                                     : boxKind == 2 ? Theme.overlayTableFill
-                                                                     : boxKind == 3 ? Theme.overlayFormulaFill
-                                                                     : boxKind == 4 ? Theme.overlayServiceFill
-                                                                     : Theme.overlayTextFill
+                    readonly property color kindInner: boxKind == 1 ? OcrTheme.overlayImageInner
+                                                                      : boxKind == 2 ? OcrTheme.overlayTableInner
+                                                                      : boxKind == 3 ? OcrTheme.overlayFormulaInner
+                                                                      : boxKind == 4 ? OcrTheme.overlayServiceInner
+                                                                      : OcrTheme.overlayTextInner
+                    readonly property color kindFill: boxKind == 1 ? OcrTheme.overlayImageFill
+                                                                     : boxKind == 2 ? OcrTheme.overlayTableFill
+                                                                     : boxKind == 3 ? OcrTheme.overlayFormulaFill
+                                                                     : boxKind == 4 ? OcrTheme.overlayServiceFill
+                                                                     : OcrTheme.overlayTextFill
 
                     color: kindFill
                     // Keep the selected frame and its mini toolbar on top of the
@@ -625,7 +625,7 @@ Item {
                     height: 10
                     radius: 2
                     color: Theme.surfaceAlt
-                    border.color: Theme.overlayImageOuter
+                    border.color: OcrTheme.overlayImageOuter
                     border.width: 1
                     // The handles belong to the edit mode: a block is
                     // resized only while the user opened it for editing

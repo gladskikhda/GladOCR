@@ -16,6 +16,7 @@
 
 #include "app/UiController.h"
 #include "config/SettingsStore.h"
+#include "gladui/ModuleResources.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -47,6 +48,7 @@ private:
 
 void TestSettingsNavQml::initTestCase()
 {
+    gladuiInitResources();
     m_qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
     QVERIFY(!m_qmlRoot.isEmpty());
 
@@ -54,19 +56,9 @@ void TestSettingsNavQml::initTestCase()
     m_uiController = std::make_unique<UiController>(*m_settings);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
-    const auto registerFile = [](const QString &path, const char *name, bool singleton) {
-        const QUrl url = QUrl::fromLocalFile(path);
-        if (singleton)
-            qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
-        else
-            qmlRegisterType(url, "GladOCR", 1, 0, name);
-    };
-    registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
-    registerFile(m_qmlRoot + QStringLiteral("/Common/Icon.qml"), "Icon", false);
-    registerFile(m_qmlRoot + QStringLiteral("/Common/LLOLabel.qml"), "LLOLabel", false);
-    registerFile(m_qmlRoot + QStringLiteral("/Settings/SettingsSectionNav.qml"), "SettingsSectionNav", false);
-
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -100,8 +92,8 @@ void TestSettingsNavQml::theListShowsTheFiveSections()
         const QString icon = entry.toMap().value(QStringLiteral("icon")).toString();
         const QString id = entry.toMap().value(QStringLiteral("id")).toString();
         QVERIFY2(!icon.isEmpty(), qPrintable(id));
-        const QString glyph = QFINDTESTDATA(QStringLiteral("../../resources/icons/ui/") + icon + QStringLiteral(".svg"));
-        QVERIFY2(!glyph.isEmpty(), qPrintable(icon));
+        const QString glyph = QStringLiteral(":/gladui/icons/ui/") + icon + QStringLiteral(".svg");
+        QVERIFY2(QFile::exists(glyph), qPrintable(icon));
     }
 }
 
@@ -147,8 +139,7 @@ std::unique_ptr<QObject> TestSettingsNavQml::loadNav()
         sections.append(entry);
     }
 
-    const QString path = QDir(m_qmlRoot).filePath(QStringLiteral("Settings/SettingsSectionNav.qml"));
-    QQmlComponent component(m_engine.get(), QUrl::fromLocalFile(path));
+    QQmlComponent component(m_engine.get(), QUrl(QStringLiteral("qrc:/qt/qml/GladUI/SettingsSectionNav.qml")));
     if (!component.isReady()) {
         m_warnings.append(component.errorString());
         return nullptr;

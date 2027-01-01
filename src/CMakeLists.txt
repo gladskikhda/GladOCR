@@ -236,15 +236,13 @@ qt_add_library(gladocr_app STATIC
     app/ExportController.cpp
     app/UiController.h
     app/UiController.cpp
-    app/WindowPlacement.h
-    app/WindowPlacement.cpp
     app/PdfDocument.h
     app/PdfDocument.cpp
 )
 target_include_directories(gladocr_app PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(gladocr_app
     # Qt6::Qml is PUBLIC for the same reason as in gladocr_runtime (UiController.h).
-    PUBLIC gladocr_runtime gladocr_config gladocr_core gladocr_models gladocr_parsers Qt6::Qml
+    PUBLIC gladocr_runtime gladocr_config gladocr_core gladocr_models gladocr_parsers GladUI::gladui Qt6::Qml
     PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent Qt6::Pdf Qt6::Quick
             Qt6::WebEngineCore ZLIB::ZLIB
 )
@@ -398,17 +396,6 @@ qt_add_resources(gladocr "app_icons"
         "${CMAKE_SOURCE_DIR}/resources/icons/app-icon.svg"
 )
 
-# --- UI icon set (Lucide, ISC) --------------------------------------------------
-# Monochrome 24x24 stroke SVGs, colorized at runtime by Common/Icon.qml.
-file(GLOB UI_ICON_FILES CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/resources/icons/ui/*.svg")
-
-qt_add_resources(gladocr "ui_icons"
-    PREFIX "/icons/ui"
-    BASE "${CMAKE_SOURCE_DIR}/resources/icons/ui"
-    FILES ${UI_ICON_FILES}
-)
-
 # --- Windows: embed the .ico as the executable resource icon -------------------
 if(WIN32)
     target_sources(gladocr PRIVATE
@@ -500,7 +487,7 @@ endforeach()
 # BlockNames and RoleProfiles live in the module root, not in a subdirectory,
 # because qmllint resolves a singleton through the *nearest* qmldir and a
 # subdirectory qmldir (generated per directory) does not declare it.
-foreach(_singleton Theme.qml BlockNames.qml RoleProfiles.qml PageStatus.qml BlockFrame.qml TaskStatus.qml)
+foreach(_singleton OcrTheme.qml BlockNames.qml RoleProfiles.qml PageStatus.qml BlockFrame.qml TaskStatus.qml)
     set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/qml/${_singleton}"
         PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 endforeach()
@@ -508,9 +495,13 @@ endforeach()
 qt_add_qml_module(gladocr
     URI GladOCR
     VERSION 1.0
+    DEPENDENCIES
+        GladUI
+    IMPORT_PATH
+        "${CMAKE_BINARY_DIR}/extern/gladui"
     QML_FILES ${GLADOCR_QML_FILES}
-    QML_FILES
 )
+target_link_libraries(gladocr PRIVATE GladUI::gladui GladUI::gladuiplugin)
 
 # The .qm goes into the app's resources as it stands — the app loads it from
 # ":/i18n/gladocr_ru.qm". QM_FILES_OUTPUT_VARIABLE must not be used here: it

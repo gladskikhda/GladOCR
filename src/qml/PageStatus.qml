@@ -4,6 +4,7 @@ import QtQuick
 
 import GladOCR
 
+import GladUI
 QtObject {
     // The page status (ADR 338): one vocabulary with the block. The
     // orientation the check could not settle outranks everything — the page

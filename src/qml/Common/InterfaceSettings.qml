@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 // Language and theme pickers. Both the Interface settings tab and the wizard's
 // first step show exactly these, and both apply the pick immediately — there
 // is no Save step for interface settings.
@@ -16,12 +17,12 @@ ColumnLayout {
 
     signal edited()
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("Language")
         font.pixelSize: Theme.bodySize
         color: Theme.textPrimary
     }
-    LLOComboBox {
+    GladComboBox {
         id: languageBox
         // The picker is as wide as the theme switch below it: the two controls
         // of the section share one measure. The layout rounds the switch's
@@ -47,7 +48,7 @@ ColumnLayout {
 
     Item { implicitHeight: 6 }
 
-    LLOLabel {
+    GladLabel {
         text: qsTr("Theme")
         font.pixelSize: Theme.bodySize
         color: Theme.textPrimary

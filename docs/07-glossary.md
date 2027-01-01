@@ -3024,6 +3024,19 @@ appendix at the end of this file.
   off the screen does not come back off it. The settings carry a zero size
   while no geometry was stored: that is what tells the first start from a
   restore.
+- **376.** `GladUI v0.1.0` adoption: shared QML design system and controls
+  (`Theme`, `GladButton`, `GladLabel`, `GladCheckBox`, `GladRadioButton`,
+  `GladComboBox`, `GladSpinBox`, `Icon`, `IconToolButton`, `DialogButtons`,
+  `SegmentedControl`, `SecretKeyField`, `ParamsTableEditor`, `SettingsSurface`,
+  `SettingsFooter`, `SettingsTabBar`, `SettingsSectionNav`, `OptionCheck`,
+  `SliderNumberField`), the 44 Lucide UI SVG icons, Russian control translations
+  (`gladui::createTranslator`), `VisualDefaults`, and `WindowPlacement` are
+  consumed from the `extern/gladui` git submodule
+  (`https://github.com/gladskikhda/GladUI`, `v0.1.0`). OCR-specific bounding-box
+  colors (`overlay*`) moved into `src/qml/OcrTheme.qml`. Local duplicates are
+  removed, `Main.qml` binds `Theme.dark` and `Theme.language` to `UiController`,
+  and `AGENTS.md` enforces strict `Theme.qml` token and `GladUI` control/color
+  governance.
 
 ### Security & secrets
 

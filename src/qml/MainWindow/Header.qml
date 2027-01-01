@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 import "../Common"
 
 ToolBar {
@@ -392,7 +393,7 @@ ToolBar {
         Layout.fillWidth: false
         Layout.alignment: groupRoot.captionLine ? Qt.AlignTop : Qt.AlignBottom
 
-        LLOLabel {
+        GladLabel {
             visible: groupRoot.captionLine
             // The caption's text edge follows the buttons' leftPadding, so it
             // never sticks out to the left of the content under it.

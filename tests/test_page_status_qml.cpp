@@ -1,6 +1,7 @@
 // The page status: the word and the color the page speaks with (ADR 338).
 // The mapping lives in QML, so the test reads the shipped file.
 
+#include "gladui/ModuleResources.h"
 #include <memory>
 #include <QDir>
 #include <QQmlEngine>
@@ -70,10 +71,12 @@ void TestPageStatusQml::initTestCase()
         const QUrl url = QUrl::fromLocalFile(path);
         qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
     };
-    registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme");
     registerFile(m_qmlRoot + QStringLiteral("/PageStatus.qml"), "PageStatus");
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -81,7 +84,7 @@ void TestPageStatusQml::initTestCase()
 
     m_status = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("PageStatus"));
     QVERIFY(m_status);
-    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(m_theme);
 }
 

@@ -1,8 +1,8 @@
 #include <QtTest>
 
-#include "app/WindowPlacement.h"
+#include "gladui/WindowPlacement.h"
 
-using namespace gladocr;
+using namespace gladui;
 
 namespace {
 

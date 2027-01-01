@@ -15,6 +15,7 @@
 
 #include "app/UiController.h"
 #include "config/SettingsStore.h"
+#include "gladui/ModuleResources.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -51,6 +52,7 @@ void TestIconToolButtonQml::initTestCase()
     // every customized control.
     QQuickStyle::setStyle(QStringLiteral("Fusion"));
 
+    gladuiInitResources();
     m_qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
     QVERIFY(!m_qmlRoot.isEmpty());
 
@@ -58,11 +60,9 @@ void TestIconToolButtonQml::initTestCase()
     m_uiController = std::make_unique<UiController>(*m_settings);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
-    // The theme the button paints itself with is loaded from the source tree,
-    // under the module the app uses.
-    qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Theme.qml")), "GladOCR", 1, 0, "Theme");
-
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported) {
             m_warnings.append(error.toString());
@@ -78,8 +78,8 @@ std::unique_ptr<QObject> TestIconToolButtonQml::loadButton()
 {
     m_warnings.clear();
 
-    const QString path = QDir(m_qmlRoot).filePath(QStringLiteral("Common/IconToolButton.qml"));
-    QQmlComponent component(m_engine.get(), QUrl::fromLocalFile(path));
+    const QUrl url(QStringLiteral("qrc:/qt/qml/GladUI/IconToolButton.qml"));
+    QQmlComponent component(m_engine.get(), url);
     if (!component.isReady()) {
         m_warnings.append(component.errorString());
         return nullptr;

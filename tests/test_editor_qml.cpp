@@ -1,3 +1,4 @@
+#include "gladui/ModuleResources.h"
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -85,7 +86,13 @@ void TestEditorQml::initTestCase()
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &m_uiController);
 
     const QString qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
-    qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")), "GladOCR", 1, 0, "Theme");
+    gladuiInitResources();
+    m_engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine.addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
+    if (QObject *theme = m_engine.singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"))) {
+        theme->setProperty("language", m_uiController.language());
+        connect(&m_uiController, &FakeUiController::languageChanged, theme, [theme, this]() { theme->setProperty("language", m_uiController.language()); });
+    }
 
     g_messages = &m_messages;
     qInstallMessageHandler(collectingHandler);

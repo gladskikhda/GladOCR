@@ -5,7 +5,8 @@ import QtQuick.Layouts
 
 import GladOCR
 
-LLOLabel {
+import GladUI
+GladLabel {
     id: root
 
     property string statusText: ""

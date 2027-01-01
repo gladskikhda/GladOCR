@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
+import GladUI
 import "../Common"
 
 // The models section: the task rows (model and quantization per task), the
@@ -75,7 +76,7 @@ Item {
             width: parent.width
             spacing: Theme.spacing
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.helpColor
@@ -89,7 +90,7 @@ Item {
                 onRuntimeSectionRequested: root.runtimeSectionRequested()
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 visible: root.externalCount > 0
                 wrapMode: Text.WordWrap
@@ -98,7 +99,7 @@ Item {
                 text: qsTr("External API will receive the data of these tasks: %1.").arg(root.externalTaskSummary)
             }
 
-            LLOButton {
+            GladButton {
                 text: qsTr("Configure server")
                 flat: true
                 onClicked: root.runtimeSectionRequested()
@@ -146,7 +147,7 @@ Item {
                     anchors.margins: Theme.spacing
                     spacing: Theme.spacingSmall
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         font.pixelSize: Theme.bodySize
                         font.bold: true
@@ -154,7 +155,7 @@ Item {
                         text: qsTr("Downloaded models")
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         id: filesErrorLabel
 
                         Layout.fillWidth: true
@@ -191,7 +192,7 @@ Item {
                             implicitHeight: Theme.controlHeight
                             spacing: Theme.spacingSmall
 
-                            LLOLabel {
+                            GladLabel {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 wrapMode: Text.NoWrap
@@ -199,20 +200,20 @@ Item {
                                 text: fileRow.title
                                 color: Theme.textPrimary
                             }
-                            LLOLabel {
+                            GladLabel {
                                 Layout.preferredWidth: 64
                                 font.pixelSize: Theme.bodySmallSize
                                 text: fileRow.quant
                                 color: Theme.textSecondary
                             }
-                            LLOLabel {
+                            GladLabel {
                                 Layout.preferredWidth: 76
                                 horizontalAlignment: Text.AlignRight
                                 font.pixelSize: Theme.bodySmallSize
                                 text: fileRow.sizeLabel
                                 color: Theme.textSecondary
                             }
-                            LLOLabel {
+                            GladLabel {
                                 Layout.preferredWidth: 165
                                 elide: Text.ElideRight
                                 wrapMode: Text.NoWrap
@@ -272,7 +273,7 @@ Item {
                         }
                     }
 
-                    LLOLabel {
+                    GladLabel {
                         Layout.fillWidth: true
                         visible: ModelInstaller.installedCount === 0
                         wrapMode: Text.WordWrap
@@ -302,7 +303,7 @@ Item {
             Repeater {
                 model: missingDialog.items
 
-                delegate: LLOLabel {
+                delegate: GladLabel {
                     required property var modelData
                     Layout.fillWidth: true
                     text: RoleProfiles.choiceTitles(modelData) + " — "
@@ -313,12 +314,12 @@ Item {
         }
 
         footer: DialogButtonBox {
-            LLOButton {
+            GladButton {
                 text: qsTr("Cancel")
                 flat: true
                 onClicked: missingDialog.close()
             }
-            LLOButton {
+            GladButton {
                 text: qsTr("Download")
                 emphasis: true
                 enabled: !ModelInstaller.busy && !ModelInstaller.taskQueueActive
@@ -345,7 +346,7 @@ Item {
 
         onOpened: deleteFileButton.forceActiveFocus()
 
-        contentItem: LLOLabel {
+        contentItem: GladLabel {
             width: deleteFileDialog.availableWidth
             wrapMode: Text.WordWrap
             font.pixelSize: Theme.captionSize
@@ -369,11 +370,11 @@ Item {
                 spacing: Theme.spacing
 
                 Item { Layout.fillWidth: true }
-                LLOButton {
+                GladButton {
                     text: qsTr("Cancel")
                     onClicked: deleteFileDialog.close()
                 }
-                LLOButton {
+                GladButton {
                     id: deleteFileButton
                     text: qsTr("Delete")
                     emphasis: true

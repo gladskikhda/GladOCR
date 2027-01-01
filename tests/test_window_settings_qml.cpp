@@ -19,8 +19,9 @@
 
 #include <memory>
 
-#include "app/WindowPlacement.h"
 #include "config/SettingsStore.h"
+#include "gladui/ModuleResources.h"
+#include "gladui/WindowPlacement.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -61,7 +62,7 @@ private:
 
     TestSettingsIsolation m_settingsIsolation;
     std::unique_ptr<SettingsStore> m_settings;
-    std::unique_ptr<WindowPlacement> m_placement;
+    std::unique_ptr<gladui::WindowPlacement> m_placement;
     std::unique_ptr<QQmlEngine> m_engine;
     QStringList m_warnings;
 };
@@ -69,7 +70,8 @@ private:
 void TestWindowSettingsQml::initTestCase()
 {
     m_settings = std::make_unique<SettingsStore>();
-    m_placement = std::make_unique<WindowPlacement>();
+    gladuiInitResources();
+    m_placement = std::make_unique<gladui::WindowPlacement>();
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settings.get());
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "WindowPlacement", m_placement.get());
 
@@ -80,6 +82,8 @@ void TestWindowSettingsQml::initTestCase()
     qmlRegisterType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/WindowSettings.qml")), "GladOCR", 1, 0, "WindowSettings");
 
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());

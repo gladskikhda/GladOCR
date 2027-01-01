@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
-import "../Common"
+import GladUI
 
 Rectangle {
     id: imagePanelRoot
@@ -33,7 +33,7 @@ Rectangle {
         }
     }
 
-    LLOLabel {
+    GladLabel {
         anchors.centerIn: parent
         visible: !Controller.hasImage
         text: qsTr("Open an image or PDF to begin")

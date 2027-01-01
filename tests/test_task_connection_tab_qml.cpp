@@ -5,6 +5,7 @@
 // to the OS secret store, and the stored key is never shown back — the tab
 // shows that a key is there, not what it is.
 
+#include "gladui/ModuleResources.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QQmlComponent>
@@ -102,17 +103,19 @@ void TestTaskConnectionTabQml::initTestCase()
 
     // The module's own singletons, read from the source tree.
     const auto registerSingleton = [this](const char *name) { qmlRegisterSingletonType(QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/%1.qml").arg(name)), "GladOCR", 1, 0, name); };
-    registerSingleton("Theme");
 
     registerModuleTypes();
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
     });
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 
@@ -259,7 +262,7 @@ QQuickItem *TestTaskConnectionTabQml::labelWithText(QObject *tab, const QString 
     auto *root = qobject_cast<QQuickItem *>(tab);
     if (!root)
         return nullptr;
-    const QList<QQuickItem *> labels = itemsByType(root, QStringLiteral("LLOLabel"));
+    const QList<QQuickItem *> labels = itemsByType(root, QStringLiteral("GladLabel"));
     for (QQuickItem *label : labels) {
         if (label->property("text").toString() == text)
             return label;

@@ -1,10 +1,8 @@
-#include <QFont>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLibraryInfo>
 #include <QLockFile>
 #include <QQmlApplicationEngine>
-#include <QQuickStyle>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 
 #include "app/AppController.h"
@@ -14,7 +12,6 @@
 #include "app/ProblemLog.h"
 #include "app/UiController.h"
 #include "app/VerificationPromptStore.h"
-#include "app/WindowPlacement.h"
 #include "config/RequestProfileStore.h"
 #include "config/SettingsStore.h"
 #include "core/ModelProfiles.h"
@@ -33,6 +30,9 @@
 #include "gladllm/SecretStore.h"
 #include "gladllm/SingleInstanceGuard.h"
 #include "gladllm/TaskRegistry.h"
+#include "gladui/ModuleResources.h"
+#include "gladui/VisualDefaults.h"
+#include "gladui/WindowPlacement.h"
 #include "runtime/ModelDescriptors.h"
 #include "runtime/RuntimeHost.h"
 #include "runtime/RuntimeLog.h"
@@ -66,28 +66,10 @@ QIcon makeWindowIcon()
     return windowIcon;
 }
 
-// The system UI stack, the first family that exists wins (QFont::setFamilies).
-// Set on the application font so it reaches plain Text as well — QML controls
-// inherit the window font, but a bare Text reads the application font.
-void applyUiFont(QGuiApplication &app)
-{
-#ifdef Q_OS_MACOS
-    const QStringList families = {QStringLiteral("SF Pro Text"), QStringLiteral("SF Pro Display")};
-#elif defined(Q_OS_WIN)
-    const QStringList families = {QStringLiteral("Segoe UI")};
-#else
-    const QStringList families = {QStringLiteral("Ubuntu"), QStringLiteral("Cantarell"), QStringLiteral("Roboto")};
-#endif
-    QFont uiFont;
-    uiFont.setFamilies(families);
-    app.setFont(uiFont);
-}
-
 void applyVisualStyle(QGuiApplication &app)
 {
     app.setWindowIcon(makeWindowIcon());
-    QQuickStyle::setStyle(QStringLiteral("Fusion"));
-    applyUiFont(app);
+    gladui::applyVisualStyle(app);
 }
 
 void prepareRuntimeDirectories(const gladllm::RuntimePaths &paths)
@@ -118,7 +100,7 @@ void connectShutdownHandlers(QGuiApplication &app,
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &modelInstaller, &gladllm::ModelInstaller::shutdown);
 }
 
-void setupQmlEngine(QQmlApplicationEngine &engine, gladocr::AppController &appController, gladocr::UiController &uiController, gladocr::WindowPlacement &windowPlacement)
+void setupQmlEngine(QQmlApplicationEngine &engine, gladocr::AppController &appController, gladocr::UiController &uiController, gladui::WindowPlacement &windowPlacement)
 {
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Controller", &appController);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &uiController);
@@ -141,6 +123,7 @@ int main(int argc, char *argv[])
 
     setApplicationIdentity();
     gladllmInitResources();
+    gladuiInitResources();
     applyVisualStyle(app);
 
     gladocr::SettingsStore settingsStore;
@@ -232,7 +215,7 @@ int main(int argc, char *argv[])
     appController.setProblemLog(&problemLog);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Log", &problemLog);
     gladocr::UiController uiController(settingsStore);
-    gladocr::WindowPlacement windowPlacement;
+    gladui::WindowPlacement windowPlacement;
 
     QQmlApplicationEngine engine;
 

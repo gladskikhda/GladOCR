@@ -5,7 +5,7 @@ import QtQuick.Controls
 
 import GladOCR
 
-import "../Common"
+import GladUI
 
 // Floating action bar for the selected block; the delegate positions it at
 // the block frame (above, or below when there is no room).

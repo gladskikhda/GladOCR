@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 Rectangle {
     id: root
@@ -43,7 +43,7 @@ Rectangle {
             root.editorMarkdown = markdown
         }
     }
-    LLOLabel {
+    GladLabel {
         anchors.centerIn: parent
         verticalAlignment: Text.AlignVCenter
         visible: !Controller.hasResult && !root.previewActive && !root.wysiwygActive
@@ -69,7 +69,7 @@ Rectangle {
 
             // The turn the layout tokens advise for a sideways page (ADR 245):
             // one click applies it — the user turns, the app advises.
-            LLOButton {
+            GladButton {
                 readonly property int turn: Controller.currentPageSuggestedTurn
                 visible: Controller.currentPageOrientationProblem === 1 && turn !== 0
                 text: turn === 180 ? qsTr("Turn upside up")
@@ -78,7 +78,7 @@ Rectangle {
                 onClicked: Controller.rotatePage(turn)
             }
 
-            LLOButton {
+            GladButton {
                 text: qsTr("Revert")
                 visible: Controller.currentPageEditable && Controller.currentPageEdited
                 onClicked: {

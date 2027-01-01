@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "Common"
+import GladUI
 
 ApplicationWindow {
     id: root
@@ -49,19 +49,19 @@ ApplicationWindow {
             anchors.bottomMargin: 10
             spacing: Theme.spacing
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Problem log")
                 font.bold: true
                 color: Theme.textPrimary
             }
             Item { Layout.fillWidth: true }
 
-            LLOLabel {
+            GladLabel {
                 visible: Log.errorCount > 0
                 text: qsTr("%n error(s)", "", Log.errorCount)
                 color: Theme.error
             }
-            LLOLabel {
+            GladLabel {
                 visible: Log.warningCount > 0
                 text: qsTr("%n warning(s)", "", Log.warningCount)
                 color: Theme.warning
@@ -90,18 +90,18 @@ ApplicationWindow {
             anchors.bottomMargin: Theme.spacingLarge
             spacing: Theme.spacingSmall
 
-            LLOButton {
+            GladButton {
                 text: qsTr("Copy log")
                 enabled: Log.count > 0
                 onClicked: Log.copyLog()
             }
-            LLOButton {
+            GladButton {
                 text: qsTr("Clear log")
                 enabled: Log.count > 0
                 onClicked: Log.clear()
             }
             Item { Layout.fillWidth: true }
-            LLOLabel {
+            GladLabel {
                 text: qsTr("%n entr(y/ies)", "", Log.count)
                 color: Theme.textMuted
             }
@@ -175,7 +175,7 @@ ApplicationWindow {
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
     }
 
-    LLOLabel {
+    GladLabel {
         anchors.centerIn: parent
         visible: Log.count === 0
         text: qsTr("Nothing went wrong so far.")

@@ -1,5 +1,6 @@
 #include <QtTest>
 
+#include "gladui/ModuleResources.h"
 #include <atomic>
 #include <cmath>
 #include <memory>
@@ -3439,15 +3440,10 @@ private slots:
         registerSingleton("PageStatus");
         registerSingleton("RoleProfiles");
         registerSingleton("TaskStatus");
+        gladuiInitResources();
         QQmlEngine engine;
         engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
-        // Common/*.qml read Theme without importing GladOCR (module-wide
-        // visibility inside the app); a context property covers them when the
-        // panel is loaded from disk.
-        QQmlComponent themeComponent(&engine, QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")));
-        std::unique_ptr<QObject> theme{themeComponent.create()};
-        QVERIFY2(theme, qPrintable(themeComponent.errorString()));
-        engine.rootContext()->setContextProperty(QStringLiteral("Theme"), theme.get());
+        engine.addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
         const QString panelPath = QFINDTESTDATA(QStringLiteral("../src/qml/MainWindow/WorkPanel.qml"));
         QVERIFY2(QFile::exists(panelPath), qPrintable(panelPath));
         QQmlComponent component(&engine, QUrl::fromLocalFile(panelPath));

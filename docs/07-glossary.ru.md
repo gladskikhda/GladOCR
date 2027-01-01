@@ -3055,7 +3055,19 @@
   последние рабочие координаты, так что уехавшее за экран окно не
   возвращается за экран. Пока геометрия не записана, настройки носят нулевой
   размер: это и отличает первый запуск от восстановления.
-
+- **376.** Переход на `GladUI v0.1.0`: общая дизайн-система и контролы QML
+  (`Theme`, `GladButton`, `GladLabel`, `GladCheckBox`, `GladRadioButton`,
+  `GladComboBox`, `GladSpinBox`, `Icon`, `IconToolButton`, `DialogButtons`,
+  `SegmentedControl`, `SecretKeyField`, `ParamsTableEditor`, `SettingsSurface`,
+  `SettingsFooter`, `SettingsTabBar`, `SettingsSectionNav`, `OptionCheck`,
+  `SliderNumberField`), 44 UI SVG-иконки Lucide, русские переводы контролов
+  (`gladui::createTranslator`), `VisualDefaults` и `WindowPlacement`
+  подключаются из git submodule `extern/gladui`
+  (`https://github.com/gladskikhda/GladUI`, `v0.1.0`). OCR-специфичные цвета
+  рамок (`overlay*`) вынесены в `src/qml/OcrTheme.qml`. Локальные дубликаты
+  удалены, в `Main.qml` добавлены `Binding` для `Theme.dark` и `Theme.language`
+  к `UiController`, а в `AGENTS.md` закреплены инварианты по токенам
+  `Theme.qml`, контролам и цветам `GladUI`.
 
 ### Безопасность и секреты
 

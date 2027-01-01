@@ -5,6 +5,7 @@
 // (ADR 311). The test checks the round trip — the values the user types
 // reach `SettingsStore`, and the values it holds come back into the fields.
 
+#include "gladui/ModuleResources.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QQmlComponent>
@@ -95,17 +96,19 @@ void TestRuntimeTabExternalQml::initTestCase()
     registerSingleton("PageStatus");
     registerSingleton("RoleProfiles");
     registerSingleton("TaskStatus");
-    registerSingleton("Theme");
 
     registerModuleTypes();
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
     });
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 

@@ -7,7 +7,7 @@ import QtQuick.Dialogs
 
 import GladOCR
 
-import "Common"
+import GladUI
 import "MainWindow"
 import "Settings"
 
@@ -27,6 +27,17 @@ ApplicationWindow {
            : qsTr("GladOCR")
 
     color: Theme.background
+
+    Binding {
+        target: Theme
+        property: "dark"
+        value: UiController.dark
+    }
+    Binding {
+        target: Theme
+        property: "language"
+        value: UiController.language
+    }
 
     WindowSettings {
         window: mainWindow
@@ -154,7 +165,7 @@ ApplicationWindow {
             opacity: 0.08
         }
 
-        LLOLabel {
+        GladLabel {
             anchors.centerIn: parent
             text: qsTr("Drop to open")
             font.pixelSize: Theme.headingSize2

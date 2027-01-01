@@ -21,6 +21,7 @@
 #include "app/EditorBridge.h"
 #include "app/UiController.h"
 #include "config/SettingsStore.h"
+#include "gladui/ModuleResources.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -87,13 +88,15 @@ void TestPanelMenusQml::initTestCase()
         else
             qmlRegisterType(url, "GladOCR", 1, 0, name);
     };
-    registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
     registerFile(m_qmlRoot + QStringLiteral("/PageStatus.qml"), "PageStatus", true);
     registerFile(m_qmlRoot + QStringLiteral("/BlockNames.qml"), "BlockNames", true);
     registerFile(fake, "Controller", true);
     registerFile(m_qmlRoot + QStringLiteral("/MainWindow/PageToolBar.qml"), "PageToolBar", false);
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -110,8 +113,8 @@ std::unique_ptr<QObject> TestPanelMenusQml::loadFile(const QString &relativePath
 {
     m_warnings.clear();
 
-    const QString path = QDir(m_qmlRoot).filePath(relativePath);
-    QQmlComponent component(m_engine.get(), QUrl::fromLocalFile(path));
+    const QUrl url = relativePath.startsWith(QLatin1String("qrc:/")) ? QUrl(relativePath) : QUrl::fromLocalFile(QDir(m_qmlRoot).filePath(relativePath));
+    QQmlComponent component(m_engine.get(), url);
     if (!component.isReady()) {
         m_warnings.append(component.errorString());
         return nullptr;
@@ -243,6 +246,7 @@ void TestPanelMenusQml::theThreeMenusShareOneHeight()
 import QtQuick
 import QtQuick.Layouts
 import GladOCR
+import GladUI
 
 ColumnLayout {
     PageToolBar {
@@ -270,6 +274,7 @@ ColumnLayout {
     const std::unique_ptr<QObject> theme = loadInline(QStringLiteral(R"(
 import QtQuick
 import GladOCR
+import GladUI
 
 QtObject {
     property int menuHeight: Theme.panelMenuHeight
@@ -293,7 +298,7 @@ void TestPanelMenusQml::theSelectAllButtonIsTheAppsButton()
     QVERIFY2(findByClassName(button, QLatin1String("Icon")), "the button must carry a glyph");
 
     // The app's button height: the icon-and-caption button of the header.
-    const std::unique_ptr<QObject> appButton = loadFile(QStringLiteral("Common/IconToolButton.qml"), 200, 40);
+    const std::unique_ptr<QObject> appButton = loadFile(QStringLiteral("qrc:/qt/qml/GladUI/IconToolButton.qml"), 200, 40);
     QVERIFY2(appButton, qPrintable(m_warnings.join(QStringLiteral("; "))));
     QCOMPARE(button->height(), appButton->property("implicitHeight").toInt());
 
@@ -311,6 +316,7 @@ void TestPanelMenusQml::theZoomStandsInTheToolbar()
 import QtQuick
 import QtQuick.Layouts
 import GladOCR
+import GladUI
 
 ColumnLayout {
     PageToolBar {

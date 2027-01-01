@@ -25,6 +25,7 @@
 
 #include "app/UiController.h"
 #include "config/SettingsStore.h"
+#include "gladui/ModuleResources.h"
 #include "testsettings.h"
 
 using namespace gladocr;
@@ -67,20 +68,10 @@ void TestSegmentedControlQml::initTestCase()
     m_uiController = std::make_unique<UiController>(*m_settings);
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", m_uiController.get());
 
-    // The switch, its icon and the theme it paints itself with are loaded
-    // from the source tree, under the module the app uses.
-    const auto registerFile = [](const QString &path, const char *name, bool singleton) {
-        const QUrl url = QUrl::fromLocalFile(path);
-        if (singleton)
-            qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
-        else
-            qmlRegisterType(url, "GladOCR", 1, 0, name);
-    };
-    registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
-    registerFile(m_qmlRoot + QStringLiteral("/Common/Icon.qml"), "Icon", false);
-    registerFile(m_qmlRoot + QStringLiteral("/Common/SegmentedControl.qml"), "SegmentedControl", false);
-
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -97,8 +88,8 @@ std::unique_ptr<QObject> TestSegmentedControlQml::loadFile(const QString &relati
 {
     m_warnings.clear();
 
-    const QString path = QDir(m_qmlRoot).filePath(relativePath);
-    QQmlComponent component(m_engine.get(), QUrl::fromLocalFile(path));
+    const QUrl url = relativePath.startsWith(QLatin1String("qrc:/")) ? QUrl(relativePath) : QUrl::fromLocalFile(QDir(m_qmlRoot).filePath(relativePath));
+    QQmlComponent component(m_engine.get(), url);
     if (!component.isReady()) {
         m_warnings.append(component.errorString());
         return nullptr;
@@ -189,7 +180,7 @@ void TestSegmentedControlQml::clickSegment(QObject *control, int index)
 // itself: the owner of the switch decides what the index means.
 void TestSegmentedControlQml::theSwitchReportsTheChoiceWithoutWritingTheIndex()
 {
-    const std::unique_ptr<QObject> control = loadFile(QStringLiteral("Common/SegmentedControl.qml"));
+    const std::unique_ptr<QObject> control = loadFile(QStringLiteral("qrc:/qt/qml/GladUI/SegmentedControl.qml"));
     QVERIFY2(control, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
     control->setProperty("options", QVariantList{QVariantMap{{QStringLiteral("label"), QStringLiteral("Text (MD)")}}, QVariantMap{{QStringLiteral("label"), QStringLiteral("Preview")}}});
@@ -212,6 +203,7 @@ void TestSegmentedControlQml::theBindingToTheStoredValueSurvivesAClick()
     const std::unique_ptr<QObject> control = loadInline(QStringLiteral(R"(
 import QtQuick
 import GladOCR
+import GladUI
 
 SegmentedControl {
     id: sw
@@ -247,7 +239,7 @@ SegmentedControl {
 // moon. The icon takes its place next to the label, so the segment grows.
 void TestSegmentedControlQml::anOptionMayCarryAnIcon()
 {
-    const std::unique_ptr<QObject> control = loadFile(QStringLiteral("Common/SegmentedControl.qml"));
+    const std::unique_ptr<QObject> control = loadFile(QStringLiteral("qrc:/qt/qml/GladUI/SegmentedControl.qml"));
     QVERIFY2(control, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
     control->setProperty("options",
@@ -268,7 +260,7 @@ void TestSegmentedControlQml::anOptionMayCarryAnIcon()
 // missing, but a click on it is not a choice.
 void TestSegmentedControlQml::aSegmentMayBeSwitchedOff()
 {
-    const std::unique_ptr<QObject> control = loadFile(QStringLiteral("Common/SegmentedControl.qml"));
+    const std::unique_ptr<QObject> control = loadFile(QStringLiteral("qrc:/qt/qml/GladUI/SegmentedControl.qml"));
     QVERIFY2(control, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
     control->setProperty(

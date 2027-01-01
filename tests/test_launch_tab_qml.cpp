@@ -14,6 +14,7 @@
 // The tab belongs to one task: the runtime of that task says whether the
 // parameters of the local server are shown at all.
 
+#include "gladui/ModuleResources.h"
 #include <QAbstractItemModel>
 #include <QDir>
 #include <QQmlComponent>
@@ -175,9 +176,11 @@ void TestLaunchTabQml::initTestCase()
     registerSingleton("PageStatus");
     registerSingleton("RoleProfiles");
     registerSingleton("TaskStatus");
-    registerSingleton("Theme");
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -186,7 +189,7 @@ void TestLaunchTabQml::initTestCase()
     // Common/*.qml read Theme without importing GladOCR (module-wide visibility
     // inside the app); a context property covers them when the tab is loaded
     // from disk.
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
     m_engine->rootContext()->setContextProperty(QStringLiteral("Theme"), theme);
 }

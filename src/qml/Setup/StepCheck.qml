@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
+import GladUI
 import "../Common"
 
 // The wizard's last managed step (ADR 170): one button downloads the missing
@@ -276,7 +277,7 @@ Item {
         anchors.margins: 20
         spacing: Theme.spacing
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             text: qsTr("Check and launch")
             font.pixelSize: Theme.bodySize
@@ -284,7 +285,7 @@ Item {
             font.bold: true
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: qsTr("The button downloads everything that is still missing — "
@@ -298,12 +299,12 @@ Item {
             visible: root.needsRuntime || root.needsModels
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("To download")
                 font.bold: true
             }
 
-            LLOLabel {
+            GladLabel {
                 visible: root.needsRuntime
                 Layout.fillWidth: true
                 text: qsTr("llama.cpp runtime — %1 backend")
@@ -313,7 +314,7 @@ Item {
             Repeater {
                 model: root.missingChoices
 
-                delegate: LLOLabel {
+                delegate: GladLabel {
                     id: missingRow
 
                     required property var modelData
@@ -326,7 +327,7 @@ Item {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 visible: root.totalDownloadBytes > 0
                 font.pixelSize: Theme.captionSize
                 color: Theme.textSecondary
@@ -334,14 +335,14 @@ Item {
             }
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             visible: !root.needsRuntime && !root.needsModels
             color: Theme.textSecondary
             text: qsTr("Everything is already installed — only the check remains.")
         }
 
-        LLOButton {
+        GladButton {
             emphasis: true
             text: (!root.needsRuntime && root.canResumeModels)
                   ? qsTr("Resume download and check")
@@ -350,7 +351,7 @@ Item {
             onClicked: root.startChain()
         }
 
-        LLOLabel {
+        GladLabel {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing
             wrapMode: Text.WordWrap
@@ -365,26 +366,26 @@ Item {
             visible: root.phase === "failed"
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("What went wrong")
                 font.bold: true
                 color: Theme.textSecondary
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: root.failure.reason
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.topMargin: Theme.spacingSmall
                 text: qsTr("What to do")
                 font.bold: true
                 color: Theme.textSecondary
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: root.failure.action

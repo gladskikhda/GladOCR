@@ -2,6 +2,7 @@
 // one at all (ADR 238, ADR 338). The mapping lives in QML, so the test reads
 // the shipped file.
 
+#include "gladui/ModuleResources.h"
 #include <memory>
 #include <QDir>
 #include <QQmlEngine>
@@ -69,10 +70,12 @@ void TestBlockFrameQml::initTestCase()
         const QUrl url = QUrl::fromLocalFile(path);
         qmlRegisterSingletonType(url, "GladOCR", 1, 0, name);
     };
-    registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme");
     registerFile(m_qmlRoot + QStringLiteral("/BlockFrame.qml"), "BlockFrame");
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -80,7 +83,7 @@ void TestBlockFrameQml::initTestCase()
 
     m_frame = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("BlockFrame"));
     QVERIFY(m_frame);
-    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    m_theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(m_theme);
 }
 

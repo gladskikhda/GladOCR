@@ -61,18 +61,10 @@ function(gladocr_add_profile_resources target)
     )
 endfunction()
 
-# The app's icon set (Lucide): a QML file that draws an Icon needs the SVG in
-# the binary, or every icon warns about a missing file. The whole set goes in
-# — a shared component may draw any glyph, and a test must not break because
-# a new icon was added.
-file(GLOB UI_ICON_FILES CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/resources/icons/ui/*.svg")
-
-function(gladocr_add_ui_icons target)
-    qt_add_resources(${target} "${target}_ui_icons"
-        PREFIX "/icons/ui"
-        BASE "${CMAKE_SOURCE_DIR}/resources/icons/ui"
-        FILES ${UI_ICON_FILES}
+function(gladocr_use_gladui target)
+    target_link_libraries(${target} PRIVATE GladUI::gladui GladUI::gladuiplugin)
+    target_compile_definitions(${target} PRIVATE
+        GLADUI_QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/extern/gladui"
     )
 endfunction()
 
@@ -187,6 +179,7 @@ target_compile_definitions(test_editor_qml PRIVATE GLADOCR_QM_FILE="${GLADOCR_QM
 if(TARGET gladocr_gladocr_translations)
     add_dependencies(test_editor_qml gladocr_gladocr_translations)
 endif()
+gladocr_use_gladui(test_editor_qml)
 add_test(NAME test_editor_qml COMMAND test_editor_qml)
 set_tests_properties(test_editor_qml PROPERTIES RESOURCE_LOCK webengine
     ENVIRONMENT "QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
@@ -216,6 +209,7 @@ qt_add_resources(test_preview_page "preview_page_res"
 target_compile_definitions(test_preview_page PRIVATE
     GLADOCR_OTSL_FIXTURE="${GLADOCR_OTSL_FIXTURE}"
 )
+gladocr_use_gladui(test_preview_page)
 add_test(NAME test_preview_page COMMAND test_preview_page)
 set_tests_properties(test_preview_page PROPERTIES RESOURCE_LOCK webengine
     ENVIRONMENT "QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu")
@@ -263,7 +257,7 @@ target_link_libraries(test_runtime_tab_external_qml PRIVATE
     gladocr_runtime
 )
 # The tab draws icons (the check, the store's warning).
-gladocr_add_ui_icons(test_runtime_tab_external_qml)
+gladocr_use_gladui(test_runtime_tab_external_qml)
 # --- App layer: pipeline, queue, availability ---
 add_test(NAME test_runtime_tab_external_qml COMMAND test_runtime_tab_external_qml)
 
@@ -558,6 +552,7 @@ if(WIN32 AND GLADOCR_DJVU_AVAILABLE)
     endif()
 endif()
 # --- Import, settings, request/launch profiles ---
+gladocr_use_gladui(test_app_import)
 add_test(NAME test_app_import COMMAND test_app_import)
 # The suite spins up WebEngine per test: 226 s on the Windows dev box, so the
 # 90 s cap killed a passing run there. The directory-wide 300 s covers it.
@@ -592,6 +587,7 @@ target_link_libraries(test_window_placement PRIVATE
     Qt6::Test
     gladocr_app
 )
+gladocr_use_gladui(test_window_placement)
 add_test(NAME test_window_placement COMMAND test_window_placement)
 
 # The same placement through the QML: the window is handed to the rules from
@@ -605,6 +601,7 @@ target_link_libraries(test_window_settings_qml PRIVATE
     Qt6::QuickControls2
     gladocr_app
 )
+gladocr_use_gladui(test_window_settings_qml)
 add_test(NAME test_window_settings_qml COMMAND test_window_settings_qml)
 
 qt_add_executable(test_request_budget test_request_budget.cpp)
@@ -649,6 +646,7 @@ target_link_libraries(test_launch_tab_qml PRIVATE
     gladocr_config
 )
 # --- QML: launch tab, task models table, wizard ---
+gladocr_use_gladui(test_launch_tab_qml)
 add_test(NAME test_launch_tab_qml COMMAND test_launch_tab_qml)
 
 # The models table as QML: an unsaved edit must survive the sync that runs
@@ -665,7 +663,7 @@ target_link_libraries(test_task_models_table_qml PRIVATE
 )
 # The table's icons come from the app's icon set; without them every Icon
 # would warn about a missing file.
-gladocr_add_ui_icons(test_task_models_table_qml)
+gladocr_use_gladui(test_task_models_table_qml)
 add_test(NAME test_task_models_table_qml COMMAND test_task_models_table_qml)
 
 # The connection tab of a task as QML: the alias, the endpoint and the key are
@@ -682,7 +680,7 @@ target_link_libraries(test_task_connection_tab_qml PRIVATE
 )
 # The tab's icons come from the app's icon set; without them every Icon would
 # warn about a missing file.
-gladocr_add_ui_icons(test_task_connection_tab_qml)
+gladocr_use_gladui(test_task_connection_tab_qml)
 add_test(NAME test_task_connection_tab_qml COMMAND test_task_connection_tab_qml)
 
 # The one settings window: the five sections, the switch between them, the
@@ -700,7 +698,7 @@ target_link_libraries(test_settings_window_qml PRIVATE
 gladocr_add_profile_resources(test_settings_window_qml)
 # The window's icons come from the app's icon set; without them every Icon
 # would warn about a missing file.
-gladocr_add_ui_icons(test_settings_window_qml)
+gladocr_use_gladui(test_settings_window_qml)
 add_test(NAME test_settings_window_qml COMMAND test_settings_window_qml)
 
 # The setup wizard's steps: the check step must not report a failure where
@@ -718,7 +716,7 @@ target_link_libraries(test_setup_wizard_qml PRIVATE
 gladocr_add_profile_resources(test_setup_wizard_qml)
 # The wizard's first step shows the language and theme pickers, and the theme
 # picker draws icons.
-gladocr_add_ui_icons(test_setup_wizard_qml)
+gladocr_use_gladui(test_setup_wizard_qml)
 add_test(NAME test_setup_wizard_qml COMMAND test_setup_wizard_qml)
 
 # The app's one switch: it must report the choice and never write the index
@@ -734,7 +732,7 @@ target_link_libraries(test_segmented_control_qml PRIVATE
     gladocr_app
 )
 # The switch draws icons (the theme picker's monitor, sun and moon).
-gladocr_add_ui_icons(test_segmented_control_qml)
+gladocr_use_gladui(test_segmented_control_qml)
 add_test(NAME test_segmented_control_qml COMMAND test_segmented_control_qml)
 
 # The section list of the settings window: the window owns the sections, the
@@ -750,7 +748,7 @@ target_link_libraries(test_settings_nav_qml PRIVATE
 )
 # The rows draw icons (the sections' monitor, file-text, circle-check, server
 # and box).
-gladocr_add_ui_icons(test_settings_nav_qml)
+gladocr_use_gladui(test_settings_nav_qml)
 add_test(NAME test_settings_nav_qml COMMAND test_settings_nav_qml)
 
 # The three panel menus — the thumbnails, the page and the preview — stand side
@@ -766,7 +764,7 @@ target_link_libraries(test_panel_menus_qml PRIVATE
     gladocr_app
 )
 # The menus draw icons (the «Select all» glyph).
-gladocr_add_ui_icons(test_panel_menus_qml)
+gladocr_use_gladui(test_panel_menus_qml)
 add_test(NAME test_panel_menus_qml COMMAND test_panel_menus_qml)
 
 # The footer's diagnostic banner: it must be closable, and its buttons must
@@ -781,7 +779,7 @@ target_link_libraries(test_footer_banner_qml PRIVATE
     gladocr_app
 )
 # The banner draws icons (the close glyph).
-gladocr_add_ui_icons(test_footer_banner_qml)
+gladocr_use_gladui(test_footer_banner_qml)
 add_test(NAME test_footer_banner_qml COMMAND test_footer_banner_qml)
 
 # The block panel's header: the divergence notice and the action that settles
@@ -795,6 +793,7 @@ target_link_libraries(test_block_panel_qml PRIVATE
     Qt6::QuickControls2
     gladocr_app
 )
+gladocr_use_gladui(test_block_panel_qml)
 add_test(NAME test_block_panel_qml COMMAND test_block_panel_qml)
 
 # The page status: the word and the color of every state of the page
@@ -807,6 +806,7 @@ target_link_libraries(test_page_status_qml PRIVATE
     Qt6::QuickControls2
     gladocr_app
 )
+gladocr_use_gladui(test_page_status_qml)
 add_test(NAME test_page_status_qml COMMAND test_page_status_qml)
 
 # The status line of the markup pass: it names the preparation, the model and
@@ -823,6 +823,7 @@ target_link_libraries(test_task_status_qml PRIVATE
 # The Russian words of the line come from the app's own catalog.
 target_compile_definitions(test_task_status_qml PRIVATE GLADOCR_QM_FILE="${GLADOCR_QM_FILE}")
 add_dependencies(test_task_status_qml gladocr_gladocr_translations)
+gladocr_use_gladui(test_task_status_qml)
 add_test(NAME test_task_status_qml COMMAND test_task_status_qml)
 
 # The frame of a block in the preview: the color of every state of the block
@@ -836,6 +837,7 @@ target_link_libraries(test_block_frame_qml PRIVATE
     Qt6::QuickControls2
     gladocr_app
 )
+gladocr_use_gladui(test_block_frame_qml)
 add_test(NAME test_block_frame_qml COMMAND test_block_frame_qml)
 
 # The icon set: the glyphs must be light (the colorization mixes the source by
@@ -850,7 +852,7 @@ target_link_libraries(test_ui_icons PRIVATE
     Qt6::QuickControls2
     gladocr_app
 )
-gladocr_add_ui_icons(test_ui_icons)
+gladocr_use_gladui(test_ui_icons)
 gladocr_add_profile_resources(test_ui_icons)
 add_test(NAME test_ui_icons COMMAND test_ui_icons)
 
@@ -866,7 +868,7 @@ target_link_libraries(test_icon_tool_button_qml PRIVATE
     Qt6::QuickControls2
     gladocr_app
 )
-gladocr_add_ui_icons(test_icon_tool_button_qml)
+gladocr_use_gladui(test_icon_tool_button_qml)
 gladocr_add_profile_resources(test_icon_tool_button_qml)
 add_test(NAME test_icon_tool_button_qml COMMAND test_icon_tool_button_qml)
 
@@ -1087,6 +1089,7 @@ target_link_libraries(test_server_log_window_qml PRIVATE
     Qt6::QuickControls2
     gladocr_runtime
 )
+gladocr_use_gladui(test_server_log_window_qml)
 add_test(NAME test_server_log_window_qml COMMAND test_server_log_window_qml)
 
 qt_add_executable(test_runtime_settings_adapter test_runtime_settings_adapter.cpp)

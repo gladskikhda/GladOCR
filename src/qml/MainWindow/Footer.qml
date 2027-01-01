@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 import "../Common"
 
 Item {
@@ -175,18 +176,18 @@ Item {
                 anchors.rightMargin: Theme.spacing
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     color: Theme.textPrimary
                     text: qsTr("Launch settings changed — restart the server to apply them.")
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Restart")
                     Layout.minimumWidth: implicitWidth
                     enabled: !Runtime.lockedOut
                     onClicked: root.requestRestart()
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Hide")
                     Layout.minimumWidth: implicitWidth
                     flat: true
@@ -210,13 +211,13 @@ Item {
                 anchors.rightMargin: Theme.spacing
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     color: Theme.textPrimary
                     text: Runtime.orphanInfo
                     wrapMode: Text.Wrap
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Stop it")
                     Layout.minimumWidth: implicitWidth
                     onClicked: Runtime.terminateOrphan()
@@ -249,7 +250,7 @@ Item {
                     color: root.hasError ? Theme.error : Theme.warning
                 }
 
-                LLOLabel {
+                GladLabel {
                     id: diagnosticsLabel
                     Layout.fillWidth: true
                     visible: root.currentDiagnostic.length > 0
@@ -280,7 +281,7 @@ Item {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     visible: root.currentDiagnostic.length === 0 && Log.count > 0
                     text: qsTr("%n problem(s) logged", "", Log.count)
@@ -288,7 +289,7 @@ Item {
                     color: Theme.textMuted
                 }
 
-                LLOButton {
+                GladButton {
                     id: diagnosticsDetailsButton
                     objectName: "diagnosticsDetailsButton"
                     visible: Log.count > 0
@@ -346,7 +347,7 @@ Item {
                 anchors.rightMargin: Theme.spacing * 2
                 spacing: Theme.spacingSmall
 
-                LLOLabel {//Current task
+                GladLabel {//Current task
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     text: root.taskStatus
@@ -362,14 +363,14 @@ Item {
                     Layout.preferredWidth: 28
                     Layout.preferredHeight: 28
                 }
-                LLOButton {
+                GladButton {
                     visible: Controller.importing
                     Layout.minimumWidth: implicitWidth
                     enabled: Controller.importing
                     text: qsTr("Stop")
                     onClicked: Controller.cancelImport()
                 }
-                LLOButton {
+                GladButton {
                     id: runtimeToggleButton
                     Layout.minimumWidth: implicitWidth
                     visible: root.anyManagedTask
@@ -439,7 +440,7 @@ Item {
                             border.width: 1
                         }
 
-                        LLOLabel {
+                        GladLabel {
                             id: stateLabel
                             color: Runtime.state === Runtime.Failed ? Theme.error : Theme.textSecondary
                             text: root.stateText()
@@ -483,7 +484,7 @@ Item {
                             border.width: 1
                         }
 
-                        LLOLabel {
+                        GladLabel {
                             color: Theme.textSecondary
                             text: qsTr("%n problem(s)", "", Log.count)
                             elide: Text.ElideRight

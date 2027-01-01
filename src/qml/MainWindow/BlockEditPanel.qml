@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
-import "../Common"
+import GladUI
 
 // The inspector of the selected block: the two versions of its text (the OCR
 // result and the correction), the verdict each of them earned and the actions
@@ -394,7 +394,7 @@ Rectangle {
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 id: blockNameLabel
                 text: BlockNames.labelName(Controller.selectedBlockLabel)
                 font.bold: true
@@ -407,14 +407,14 @@ Rectangle {
                 Layout.maximumWidth: Math.max(0, root.rowWidth - root.actionReserve - root.stateRoom)
             }
 
-            LLOLabel {
+            GladLabel {
                 id: statusLabel
                 visible: root.showsStatus
                 text: root.statusWord
                 color: Theme.textSecondary
             }
 
-            LLOButton {
+            GladButton {
                 // The action that takes the user's text back (ADR 296): it
                 // stands with the yellow status, in the header.
                 id: restoreButton
@@ -440,7 +440,7 @@ Rectangle {
                 onActivated: (index) => root.selectView(index)
             }
 
-            LLOButton {
+            GladButton {
                 id: closeButton
                 text: "✕"
                 implicitWidth: 24

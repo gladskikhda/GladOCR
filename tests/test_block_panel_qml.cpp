@@ -7,6 +7,7 @@
 // registers a double (tests/fake_block_controller.qml) with a recognized block
 // and a correction.
 
+#include "gladui/ModuleResources.h"
 #include <QDir>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -126,12 +127,14 @@ void TestBlockPanelQml::initTestCase()
         else
             qmlRegisterType(url, "GladOCR", 1, 0, name);
     };
-    registerFile(m_qmlRoot + QStringLiteral("/Theme.qml"), "Theme", true);
     registerFile(m_qmlRoot + QStringLiteral("/BlockNames.qml"), "BlockNames", true);
     registerFile(fake, "Controller", true);
     registerFile(m_qmlRoot + QStringLiteral("/MainWindow/BlockTextPanel.qml"), "BlockTextPanel", false);
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -251,7 +254,7 @@ QList<QObject *> TestBlockPanelQml::findAllByClassName(QObject *root, const QLat
     const QList<QObject *> children = root->children();
     for (QObject *child : children) {
         // A QML type's class name carries the engine's suffix
-        // ("LLOButton_QMLTYPE_23"), so the name is matched by its prefix.
+        // ("GladButton_QMLTYPE_23"), so the name is matched by its prefix.
         const QString name = QString::fromLatin1(child->metaObject()->className());
         if (name == className || name.startsWith(className + QStringLiteral("_QMLTYPE")))
             found.append(child);
@@ -341,9 +344,9 @@ void TestBlockPanelQml::theNameOfTheBlockIsInTheInterfaceLanguage()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *name = childWithText(panel.get(), QLatin1String("LLOLabel"), QStringLiteral("Equation"));
+    QObject *name = childWithText(panel.get(), QLatin1String("GladLabel"), QStringLiteral("Equation"));
     QVERIFY2(name, "the panel must name the block in the interface language");
-    QVERIFY2(!childWithText(panel.get(), QLatin1String("LLOLabel"), QStringLiteral("equation")), "the label of the model must not stand in the panel");
+    QVERIFY2(!childWithText(panel.get(), QLatin1String("GladLabel"), QStringLiteral("equation")), "the label of the model must not stand in the panel");
 }
 
 // The switch names the layers of the block: the recognized text, the VLM's
@@ -536,7 +539,7 @@ void TestBlockPanelQml::theResetActionIsGone()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QVERIFY2(!childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("Reset correction")), "the panel must not offer to reset the correction");
+    QVERIFY2(!childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("Reset correction")), "the panel must not offer to reset the correction");
 }
 
 // The header row that cannot hold the switch sends it to the line below: the
@@ -549,7 +552,7 @@ void TestBlockPanelQml::theSwitchGoesToTheNextLineWhenTheHeaderDoesNotFit()
     auto *item = qobject_cast<QQuickItem *>(panel.get());
     QVERIFY(item);
 
-    QObject *close = childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("✕"));
+    QObject *close = childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("✕"));
     QVERIFY(close);
     auto *closeItem = qobject_cast<QQuickItem *>(close);
     QVERIFY(closeItem);
@@ -673,7 +676,7 @@ void TestBlockPanelQml::theStatusFollowsTheVerdict()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
 
     QCOMPARE(panel->property("stateColor").value<QColor>(), theme->property("success").value<QColor>());
@@ -713,7 +716,7 @@ void TestBlockPanelQml::theStatusFollowsTheEffectiveLayer()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
 
     // The block points at the correction, and the correction exists: the
@@ -745,7 +748,7 @@ void TestBlockPanelQml::theReviewAnswerDamagesTheBlock()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
 
     QCOMPARE(panel->property("statusWord").toString(), QStringLiteral("Damaged"));
@@ -760,7 +763,7 @@ void TestBlockPanelQml::theNameDoesNotMoveWhenTheDotIsGone()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *name = childWithText(panel.get(), QLatin1String("LLOLabel"), QStringLiteral("Equation"));
+    QObject *name = childWithText(panel.get(), QLatin1String("GladLabel"), QStringLiteral("Equation"));
     QVERIFY2(name, "the panel must name the block");
     auto *nameItem = qobject_cast<QQuickItem *>(name);
     QVERIFY(nameItem);
@@ -789,10 +792,10 @@ void TestBlockPanelQml::theRestoreActionStandsInTheHeader()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *restore = childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("Restore the block text"));
+    QObject *restore = childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("Restore the block text"));
     QVERIFY2(restore, "the panel must offer to restore the block's text");
 
-    QObject *close = childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("✕"));
+    QObject *close = childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("✕"));
     QVERIFY(close);
 
     auto *restoreItem = qobject_cast<QQuickItem *>(restore);
@@ -813,7 +816,7 @@ void TestBlockPanelQml::theNoticeRowIsGone()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QVERIFY2(!childWithText(panel.get(), QLatin1String("LLOLabel"), QStringLiteral("The document text differs from the block")), "the panel must not keep the notice under the text");
+    QVERIFY2(!childWithText(panel.get(), QLatin1String("GladLabel"), QStringLiteral("The document text differs from the block")), "the panel must not keep the notice under the text");
 }
 
 // The panel takes the clicks over its own background: a press that missed a
@@ -844,7 +847,7 @@ void TestBlockPanelQml::thePanelCoversTheSpaceUnderIt()
 
     // The button of the panel keeps its click: the area of the panel stands
     // under the content, so it does not swallow the press.
-    QObject *restore = childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("Restore the block text"));
+    QObject *restore = childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("Restore the block text"));
     QVERIFY2(restore, "the panel must offer to restore the block's text");
     auto *restoreItem = qobject_cast<QQuickItem *>(restore);
     QVERIFY(restoreItem);
@@ -866,7 +869,7 @@ void TestBlockPanelQml::theScoreStandsWithItsLayer()
     QVERIFY(original);
     QCOMPARE(original->property("scoreText").toString(), QStringLiteral("90%"));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
     QCOMPARE(original->property("scoreColor").value<QColor>(), theme->property("success").value<QColor>());
 
@@ -1006,11 +1009,11 @@ void TestBlockPanelQml::theHeaderKnowsItsWidth()
     const std::unique_ptr<QObject> panel = loadPanel();
     QVERIFY2(panel, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     QVERIFY(theme);
     const qreal slack = theme->property("spacingSmall").toInt();
 
-    QObject *close = childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("✕"));
+    QObject *close = childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("✕"));
     QVERIFY(close);
     auto *headerRow = qobject_cast<QQuickItem *>(close)->parentItem();
     QVERIFY(headerRow);
@@ -1038,13 +1041,13 @@ void TestBlockPanelQml::theHeaderKeepsItsOrder()
     QQuickItem *dot = panel->findChild<QQuickItem *>(QStringLiteral("statusDot"));
     QVERIFY2(dot, "the panel must carry the dot of the state");
 
-    QObject *name = childWithText(panel.get(), QLatin1String("LLOLabel"), QStringLiteral("Equation"));
+    QObject *name = childWithText(panel.get(), QLatin1String("GladLabel"), QStringLiteral("Equation"));
     QVERIFY2(name, "the panel must name the block");
-    QObject *state = childWithText(panel.get(), QLatin1String("LLOLabel"), QStringLiteral("Edited"));
+    QObject *state = childWithText(panel.get(), QLatin1String("GladLabel"), QStringLiteral("Edited"));
     QVERIFY2(state, "the header must carry the word of the state");
-    QObject *restore = childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("Restore the block text"));
+    QObject *restore = childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("Restore the block text"));
     QVERIFY2(restore, "the panel must offer to restore the block's text");
-    QObject *close = childWithText(panel.get(), QLatin1String("LLOButton"), QStringLiteral("✕"));
+    QObject *close = childWithText(panel.get(), QLatin1String("GladButton"), QStringLiteral("✕"));
     QVERIFY(close);
 
     QVERIFY2(sceneX(dot) < sceneX(name), "the dot of the state comes first");
@@ -1083,15 +1086,15 @@ void TestBlockPanelQml::theLayerHeaderKeepsItsOrder()
     QObject *ocr = thePanelWithTitle(panel.get(), QStringLiteral("OCR"));
     QVERIFY(ocr);
 
-    QObject *title = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("OCR"));
+    QObject *title = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("OCR"));
     QVERIFY2(title, "the card must name its layer");
-    QObject *note = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("· No correction required"));
+    QObject *note = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("· No correction required"));
     QVERIFY2(note, "the card must say what the pipeline did with the layer");
-    QObject *prefix = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("· Score:"));
+    QObject *prefix = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("· Score:"));
     QVERIFY2(prefix, "the card must carry the prefix of the score");
-    QObject *score = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("90%"));
+    QObject *score = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("90%"));
     QVERIFY2(score, "the card must carry the score");
-    QObject *approve = childWithText(ocr, QLatin1String("LLOButton"), QStringLiteral("Approve"));
+    QObject *approve = childWithText(ocr, QLatin1String("GladButton"), QStringLiteral("Approve"));
     QVERIFY2(approve, "the card must offer to approve the layer");
 
     QVERIFY2(sceneX(title) < sceneX(note), "the name of the layer comes first");
@@ -1115,7 +1118,7 @@ void TestBlockPanelQml::theChipSaysInTheDocument()
 
     // The word belongs to the comparison: it is not there while the layer
     // stands alone.
-    QObject *mark = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("In the document"));
+    QObject *mark = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("In the document"));
     QVERIFY2(mark, "the card must carry the word of the document");
     auto *markItem = qobject_cast<QQuickItem *>(mark);
     QVERIFY(markItem);
@@ -1123,7 +1126,7 @@ void TestBlockPanelQml::theChipSaysInTheDocument()
 
     // The word is no badge: it stands in the row of the header itself, where
     // the name of the layer stands.
-    QObject *title = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("OCR"));
+    QObject *title = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("OCR"));
     QVERIFY(title);
     auto *titleItem = qobject_cast<QQuickItem *>(title);
     QVERIFY(titleItem);
@@ -1133,7 +1136,7 @@ void TestBlockPanelQml::theChipSaysInTheDocument()
     QVERIFY2(markItem->isVisible(), "the comparison must mark the layer the document carries");
 
     // The word stands at the right of the header, after the score.
-    QObject *score = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("90%"));
+    QObject *score = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("90%"));
     QVERIFY(score);
     QVERIFY2(sceneX(score) < sceneX(mark), "the word stands after the score");
 
@@ -1218,7 +1221,7 @@ void TestBlockPanelQml::theModuleHeaderBeginsAtTheLineOfTheLayer()
 
     QObject *ocr = thePanelWithTitle(panel.get(), QStringLiteral("OCR"));
     QVERIFY(ocr);
-    QObject *title = childWithText(ocr, QLatin1String("LLOLabel"), QStringLiteral("OCR"));
+    QObject *title = childWithText(ocr, QLatin1String("GladLabel"), QStringLiteral("OCR"));
     QVERIFY2(title, "the card must name its layer");
     auto *titleItem = qobject_cast<QQuickItem *>(title);
     QVERIFY(titleItem);
@@ -1240,7 +1243,7 @@ void TestBlockPanelQml::theApproveActionWaitsForTheIdleApp()
 
     QObject *ocr = thePanelWithTitle(panel.get(), QStringLiteral("OCR"));
     QVERIFY(ocr);
-    QObject *approve = childWithText(ocr, QLatin1String("LLOButton"), QStringLiteral("Approve"));
+    QObject *approve = childWithText(ocr, QLatin1String("GladButton"), QStringLiteral("Approve"));
     QVERIFY2(approve, "the layer in view must offer to approve the block");
     QVERIFY2(approve->property("enabled").toBool(), "the idle app lets the action stand");
 

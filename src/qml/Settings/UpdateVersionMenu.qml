@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
-import "../Common"
+import GladUI
 
 // The manual choice of a version: a quiet button that opens the list of the
 // releases. The list is the only place where the choice lives — the main
@@ -52,7 +52,7 @@ Item {
         versionMenu.open()
     }
 
-    LLOButton {
+    GladButton {
         id: menuButton
         anchors.fill: parent
         implicitWidth: 26
@@ -112,18 +112,18 @@ Item {
                     contentItem: RowLayout {
                         spacing: Theme.spacingSmall
 
-                        LLOLabel {
+                        GladLabel {
                             font.pixelSize: Theme.bodySize
                             color: Theme.textPrimary
                             text: RuntimeInstaller.releaseTag(index)
                         }
                         Item { Layout.fillWidth: true }
-                        LLOLabel {
+                        GladLabel {
                             font.pixelSize: Theme.bodySize
                             color: Theme.textMuted
                             text: RuntimeInstaller.releaseDate(index)
                         }
-                        LLOLabel {
+                        GladLabel {
                             visible: RuntimeInstaller.releaseIsActive(index)
                             font.pixelSize: Theme.bodySize
                             color: Theme.success

@@ -2,6 +2,7 @@
 
 #include "config/SettingsStore.h"
 #include "gladllm/ModuleResources.h"
+#include "gladui/ModuleResources.h"
 
 #include <QCoreApplication>
 #include <QLibraryInfo>
@@ -45,6 +46,11 @@ void I18n::install(const QString &language)
         delete m_moduleTranslator;
         m_moduleTranslator = nullptr;
     }
+    if (m_uiTranslator) {
+        QCoreApplication::removeTranslator(m_uiTranslator);
+        delete m_uiTranslator;
+        m_uiTranslator = nullptr;
+    }
     if (m_qtTranslator) {
         QCoreApplication::removeTranslator(m_qtTranslator);
         delete m_qtTranslator;
@@ -71,6 +77,13 @@ void I18n::install(const QString &language)
         QCoreApplication::installTranslator(m_moduleTranslator);
     } else {
         qWarning("The gladllm Russian catalog is missing");
+    }
+
+    m_uiTranslator = gladui::createTranslator(QLocale(QLocale::Russian), this).release();
+    if (m_uiTranslator) {
+        QCoreApplication::installTranslator(m_uiTranslator);
+    } else {
+        qWarning("The gladui Russian catalog is missing");
     }
 
     m_qtTranslator = new QTranslator(this);

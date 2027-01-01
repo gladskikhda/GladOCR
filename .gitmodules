@@ -1,3 +1,6 @@
 [submodule "extern/gladllm"]
 	path = extern/gladllm
 	url = https://github.com/gladskikhda/GladLLM.git
+[submodule "extern/gladui"]
+	path = extern/gladui
+	url = https://github.com/gladskikhda/GladUI

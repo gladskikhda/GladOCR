@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
-import "../Common"
+import GladUI
 
 Item {
     id: delegateRoot
@@ -64,7 +64,7 @@ Item {
                 source: "image://ocr/page/" + pageIndex
                         + "?r=" + Controller.docRevision
 
-                LLOLabel {
+                GladLabel {
                     anchors.centerIn: parent
                     visible: pageThumb.status === Image.Error
                     text: qsTr("Load error")
@@ -91,7 +91,7 @@ Item {
                                                               : (recognized ? qsTr("Recognized")
                                                                             : qsTr("Not recognized")))
                 }
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Page %1").arg(pageIndex + 1)
                     font.pixelSize: Theme.captionSize
                     color: hasDuplicates ? Theme.error
@@ -100,7 +100,7 @@ Item {
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
                 }
-                LLOLabel {
+                GladLabel {
                     visible: statusText.length > 0
                     text: statusText
                     font.pixelSize: Theme.captionSize
@@ -260,7 +260,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: Theme.spacingSmall
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 text: qsTr("Move page to position")
                 font.pixelSize: Theme.bodySmallSize
@@ -281,7 +281,7 @@ Item {
                     onAccepted: positionPopup.applyPosition()
                 }
 
-                LLOButton {
+                GladButton {
                     text: qsTr("Move")
                     onClicked: positionPopup.applyPosition()
                 }

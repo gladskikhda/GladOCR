@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import GladOCR
+import GladUI
 import "../Common"
 
 // The managed runtime: the builds on disk and the updates that can be
@@ -84,21 +85,21 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     text: qsTr("llama.cpp builds")
                     font.pixelSize: Theme.bodySize
                     font.bold: true
                     color: Theme.textPrimary
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Clean up unused builds")
                     enabled: !RuntimeInstaller.busy
                     onClicked: RuntimeInstaller.cleanupUnusedBuilds()
                 }
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 visible: RuntimeInstaller.installedBuildCount === 0
                 font.pixelSize: Theme.footnoteSize
@@ -119,7 +120,7 @@ ColumnLayout {
                 onActionError: (msg) => buildsError.text = msg
             }
 
-            LLOLabel {
+            GladLabel {
                 id: buildsError
                 Layout.fillWidth: true
                 visible: text.length > 0
@@ -128,7 +129,7 @@ ColumnLayout {
                 color: Theme.error
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 font.pixelSize: Theme.footnoteSize
                 color: Theme.textMuted
@@ -196,14 +197,14 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Updates")
                     font.pixelSize: Theme.bodySize
                     font.bold: true
                     color: Theme.textPrimary
                 }
                 Item { Layout.fillWidth: true }
-                LLOLabel {
+                GladLabel {
                     visible: RuntimeInstaller.checkedAtLabel.length > 0
                     text: qsTr("Checked at %1").arg(RuntimeInstaller.checkedAtLabel)
                     font.pixelSize: Theme.footnoteSize
@@ -230,7 +231,7 @@ ColumnLayout {
                 border.color: Theme.warning
                 border.width: 1
 
-                LLOLabel {
+                GladLabel {
                     id: warningText
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -258,7 +259,7 @@ ColumnLayout {
                     border.color: Theme.error
                     border.width: 1
 
-                    LLOLabel {
+                    GladLabel {
                         id: errorBadge
                         anchors.centerIn: parent
                         font.pixelSize: Theme.footnoteSize
@@ -267,14 +268,14 @@ ColumnLayout {
                                                        : qsTr("Could not install")
                     }
                 }
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     font.pixelSize: Theme.footnoteSize
                     color: Theme.textSecondary
                     text: RuntimeInstaller.statusMessage
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Retry")
                     onClicked: {
                         if (updatesCard.catalogEmpty)
@@ -287,7 +288,7 @@ ColumnLayout {
 
             // The check in flight: one quiet line, the same one the wizard
             // shows.
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 visible: updatesCard.fetching
                 font.pixelSize: Theme.footnoteSize
@@ -301,13 +302,13 @@ ColumnLayout {
                 visible: updatesCard.offered
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     text: updatesCard.candidateInstalled ? qsTr("Installed")
                           : qsTr("Available")
                     font.pixelSize: Theme.bodySize
                 }
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -316,7 +317,7 @@ ColumnLayout {
                     text: updatesCard.candidateText()
                 }
 
-                LLOButton {
+                GladButton {
                     visible: updatesCard.offered
                     text: updatesCard.candidateInstalled ? qsTr("Activate") : qsTr("Update")
                     emphasis: true
@@ -328,7 +329,7 @@ ColumnLayout {
                             RuntimeInstaller.startDownloadAndInstall()
                     }
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Changes")
                     subtle: true
                     onClicked: RuntimeInstaller.openReleasePage()
@@ -342,7 +343,7 @@ ColumnLayout {
                 visible: updatesCard.upToDate
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -360,7 +361,7 @@ ColumnLayout {
                 visible: updatesCard.installing
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -370,12 +371,12 @@ ColumnLayout {
                           ? qsTr("Installing %1…").arg(RuntimeInstaller.candidateTag)
                           : qsTr("Downloading %1…").arg(RuntimeInstaller.candidateTag)
                 }
-                LLOLabel {
+                GladLabel {
                     font.pixelSize: Theme.bodySmallSize
                     color: Theme.textSecondary
                     text: Math.round(RuntimeInstaller.progress * 100) + "%"
                 }
-                LLOButton {
+                GladButton {
                     text: qsTr("Cancel")
                     onClicked: RuntimeInstaller.cancelInstall()
                 }
@@ -390,7 +391,7 @@ ColumnLayout {
                 value: RuntimeInstaller.progress
             }
 
-            LLOLabel {
+            GladLabel {
                 Layout.fillWidth: true
                 visible: updatesCard.offered && !updatesCard.candidateInstalled
                 wrapMode: Text.WordWrap
@@ -412,12 +413,12 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Channel")
                     font.pixelSize: Theme.footnoteSize
                     color: Theme.textMuted
                 }
-                LLOComboBox {
+                GladComboBox {
                     id: channelBox
                     Layout.minimumWidth: 90
                     model: [qsTr("Stable"), qsTr("Beta")]
@@ -430,12 +431,12 @@ ColumnLayout {
                     }
                 }
 
-                LLOLabel {
+                GladLabel {
                     text: qsTr("Backend")
                     font.pixelSize: Theme.footnoteSize
                     color: Theme.textMuted
                 }
-                LLOComboBox {
+                GladComboBox {
                     id: backendBox
                     Layout.minimumWidth: 110
                     model: root.backendOptions

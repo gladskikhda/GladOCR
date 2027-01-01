@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
+import GladUI
 import "../Common"
 
 ToolBar {
@@ -77,7 +78,7 @@ ToolBar {
             visible: Controller.pageCount > 1
             spacing: 0
 
-            LLOLabel {
+            GladLabel {
                 text: qsTr("Page")
                 color: Theme.textSecondary
             }
@@ -87,7 +88,7 @@ ToolBar {
                 enabled: Controller.currentPage > 0
                 onClicked: pageToolBarRoot.goTo(Controller.currentPage - 1)
             }
-            LLOLabel {
+            GladLabel {
                 text: (Controller.currentPage + 1) + " / " + Controller.pageCount
                 horizontalAlignment: Text.AlignHCenter
                 Layout.minimumWidth: 56

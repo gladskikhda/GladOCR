@@ -12,6 +12,7 @@
 //
 // The file is read from the source tree, so the test covers the shipped QML.
 
+#include "gladui/ModuleResources.h"
 #include <QDir>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -301,15 +302,15 @@ void TestFooterBannerQml::initTestCase()
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "Settings", m_settingsDouble.get());
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "TaskStatus", m_taskStatus.get());
 
-    const QUrl themeUrl = QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/Theme.qml"));
-    qmlRegisterSingletonType(themeUrl, "GladOCR", 1, 0, "Theme");
-
     // The footer names the task the server serves, and the names live in the
     // RoleProfiles singleton.
     const QUrl roleProfilesUrl = QUrl::fromLocalFile(m_qmlRoot + QStringLiteral("/RoleProfiles.qml"));
     qmlRegisterSingletonType(roleProfilesUrl, "GladOCR", 1, 0, "RoleProfiles");
 
+    gladuiInitResources();
     m_engine = std::make_unique<QQmlEngine>();
+    m_engine->addImportPath(QStringLiteral("qrc:/qt/qml"));
+    m_engine->addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     connect(m_engine.get(), &QQmlEngine::warnings, this, [this](const QList<QQmlError> &reported) {
         for (const QQmlError &error : reported)
             m_warnings.append(error.toString());
@@ -387,7 +388,7 @@ void TestFooterBannerQml::click(QQuickItem *button)
 
 qreal TestFooterBannerQml::spacing() const
 {
-    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladOCR"), QStringLiteral("Theme"));
+    QObject *theme = m_engine->singletonInstance<QObject *>(QStringLiteral("GladUI"), QStringLiteral("Theme"));
     return theme ? theme->property("spacing").toReal() : 8.0;
 }
 

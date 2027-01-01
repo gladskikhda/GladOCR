@@ -1,3 +1,4 @@
+#include "gladui/ModuleResources.h"
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
@@ -187,10 +188,12 @@ void TestPreviewPage::theWrapperPushesTheMarkdownAndTheTheme()
 {
     const QString qmlRoot = QFINDTESTDATA(QStringLiteral("../src/qml"));
     QVERIFY(!qmlRoot.isEmpty());
-    qmlRegisterSingletonType(QUrl::fromLocalFile(qmlRoot + QStringLiteral("/Theme.qml")), "GladOCR", 1, 0, "Theme");
+    gladuiInitResources();
     qmlRegisterSingletonInstance("GladOCR", 1, 0, "UiController", &m_uiController);
 
     QQmlEngine engine;
+    engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
+    engine.addImportPath(QString::fromUtf8(GLADUI_QML_IMPORT_DIR));
     QQmlComponent component(&engine, QUrl::fromLocalFile(qmlRoot + QStringLiteral("/MainWindow/MarkdownPreview.qml")));
     QVERIFY2(component.isReady(), qPrintable(component.errorString()));
     std::unique_ptr<QObject> object(component.create());

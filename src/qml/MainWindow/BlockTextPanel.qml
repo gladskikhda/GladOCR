@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 import GladOCR
 
-import "../Common"
+import GladUI
 
 // One layer of a block: the recognized text or the correction. The card
 // names its layer, carries the note of the pipeline, the score the layer
@@ -68,7 +68,7 @@ Rectangle {
                 anchors.rightMargin: Theme.spacingSmall
                 spacing: Theme.spacingSmall
 
-                LLOLabel {
+                GladLabel {
                     id: titleLabel
                     text: root.title
                     font.bold: true
@@ -80,7 +80,7 @@ Rectangle {
                     Layout.maximumWidth: Math.max(0, root.width - root.rightRoom - root.noteRoom)
                 }
 
-                LLOLabel {
+                GladLabel {
                     // What the pipeline did with this layer: the note stands
                     // next to the layer it speaks about.
                     id: noteLabel
@@ -92,7 +92,7 @@ Rectangle {
                     Layout.maximumWidth: root.noteLimit
                 }
 
-                LLOLabel {
+                GladLabel {
                     id: scorePrefix
                     visible: root.scoreText.length > 0
                     text: qsTr("· Score:")
@@ -100,7 +100,7 @@ Rectangle {
                     color: Theme.textMuted
                 }
 
-                LLOLabel {
+                GladLabel {
                     id: scoreLabel
                     visible: root.scoreText.length > 0
                     text: root.scoreText
@@ -109,7 +109,7 @@ Rectangle {
                     font.bold: true
                 }
 
-                LLOButton {
+                GladButton {
                     id: approveButton
                     visible: root.approveVisible
                     enabled: root.approveEnabled
@@ -128,7 +128,7 @@ Rectangle {
                 // The word of the document: the layer the document carries.
                 // It is an ordinary word, not a badge — the color belongs to
                 // the data, not to the mark of a layer (ADR 339).
-                LLOLabel {
+                GladLabel {
                     id: documentMark
                     objectName: "documentMark"
                     visible: root.inDocument
