@@ -63,25 +63,12 @@ ColumnLayout {
 
     // The builds on disk are a card of their own: what runs on the machine
     // is one thing, where the next build comes from is another.
-    Rectangle {
+    SettingsCard {
         Layout.fillWidth: true
-        implicitHeight: buildsCard.implicitHeight + Theme.spacing * 2
-        color: Theme.surfaceAlt
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.controlRadius + 2
 
-        ColumnLayout {
-            id: buildsCard
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacingSmall
-
-            // The cleanup belongs to the section, not to the action row: it
-            // acts on the installed builds, and the list right below shows them.
-            RowLayout {
+        // The cleanup belongs to the section, not to the action row: it
+        // acts on the installed builds, and the list right below shows them.
+        RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
@@ -137,13 +124,12 @@ ColumnLayout {
                     .arg(RuntimeInstaller.platformLabel)
                     .arg(RuntimeInstaller.backendDisplayName(RuntimeInstaller.recommendedBackend))
             }
-        }
     }
 
     // The updates are a card of their own. One fact in one place: the
     // candidate is one row, the check lives in the header, and there is one
     // action — the button that starts the installation (ADR 315).
-    Rectangle {
+    SettingsCard {
         id: updatesCard
 
         readonly property bool fetching: RuntimeInstaller.state === RuntimeInstaller.Fetching
@@ -163,11 +149,6 @@ ColumnLayout {
                                        && !updatesCard.installing && !updatesCard.catalogEmpty
 
         Layout.fillWidth: true
-        implicitHeight: updatesColumn.implicitHeight + Theme.spacing * 2
-        color: Theme.surfaceAlt
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.controlRadius + 2
 
         // The candidate as one line: the tag, the date and the size of the
         // download. The facts belong to one place (ADR 315). The size is the
@@ -183,17 +164,9 @@ ColumnLayout {
             return parts.join(" · ")
         }
 
-        ColumnLayout {
-            id: updatesColumn
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacingSmall
-
-            // The header: the card's name, and the check — when the catalog
-            // was looked at and a compact button that looks again.
-            RowLayout {
+        // The header: the card's name, and the check — when the catalog
+        // was looked at and a compact button that looks again.
+        RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
@@ -382,12 +355,9 @@ ColumnLayout {
                 }
             }
 
-            ProgressBar {
+            GladProgressBar {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 12
                 visible: updatesCard.installing
-                from: 0
-                to: 1
                 value: RuntimeInstaller.progress
             }
 
@@ -449,6 +419,5 @@ ColumnLayout {
                 }
                 Item { Layout.fillWidth: true }
             }
-        }
     }
 }

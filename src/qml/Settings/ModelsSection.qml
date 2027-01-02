@@ -110,13 +110,13 @@ Item {
                 visible: ModelInstaller.busy || ModelInstaller.taskQueueActive || ModelInstaller.state === ModelInstaller.Error
                 spacing: Theme.spacingSmall
 
-                InstallerStatusLabel {
+                StatusLabel {
                     Layout.fillWidth: true
                     isError: ModelInstaller.state === ModelInstaller.Error
                     busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
                     statusText: ModelInstaller.statusMessage
                 }
-                InstallerProgressRow {
+                ProgressActionRow {
                     Layout.fillWidth: true
                     visible: ModelInstaller.busy || ModelInstaller.taskQueueActive || ModelInstaller.canResume
                     busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
@@ -131,23 +131,10 @@ Item {
 
             // The downloaded models are a card of their own: the task rows
             // above are one thing, the files on disk are another.
-            Rectangle {
+            SettingsCard {
                 Layout.fillWidth: true
-                implicitHeight: filesCard.implicitHeight + Theme.spacing * 2
-                color: Theme.surfaceAlt
-                border.color: Theme.border
-                border.width: 1
-                radius: Theme.controlRadius + 2
 
-                ColumnLayout {
-                    id: filesCard
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Theme.spacing
-                    spacing: Theme.spacingSmall
-
-                    GladLabel {
+                GladLabel {
                         Layout.fillWidth: true
                         font.pixelSize: Theme.bodySize
                         font.bold: true
@@ -281,7 +268,6 @@ Item {
                         color: Theme.helpColor
                         text: qsTr("Downloaded models will appear here — pick a quantization in the rows above and save.")
                     }
-                }
             }
         }
     }
@@ -331,61 +317,23 @@ Item {
         }
     }
 
-    Dialog {
+    ConfirmDialog {
         id: deleteFileDialog
 
         property string entryId: ""
         property string subject: ""
         property int usageCount: 0
 
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
-        width: 420
         title: qsTr("Delete model file")
+        prompt: deleteFileDialog.usageCount > 0
+                ? qsTr("%1 is used by %2 task(s). The task rows keep their choice, but the model is gone from disk until you download it again.").arg(deleteFileDialog.subject).arg(deleteFileDialog.usageCount)
+                : qsTr("Delete %1 from disk?").arg(deleteFileDialog.subject)
+        promptColor: Theme.textSecondary
+        cancelText: qsTr("Cancel")
+        acceptText: qsTr("Delete")
 
-        onOpened: deleteFileButton.forceActiveFocus()
-
-        contentItem: GladLabel {
-            width: deleteFileDialog.availableWidth
-            wrapMode: Text.WordWrap
-            font.pixelSize: Theme.captionSize
-            color: Theme.textSecondary
-            text: deleteFileDialog.usageCount > 0
-                  ? qsTr("%1 is used by %2 task(s). The task rows keep their choice, but the model is gone from disk until you download it again.").arg(deleteFileDialog.subject).arg(deleteFileDialog.usageCount)
-                  : qsTr("Delete %1 from disk?").arg(deleteFileDialog.subject)
-        }
-
-        footer: Item {
-            implicitHeight: buttons.implicitHeight + Theme.spacingLarge
-
-            RowLayout {
-                id: buttons
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.leftMargin: Theme.spacingLarge
-                anchors.rightMargin: Theme.spacingLarge
-                anchors.bottomMargin: Theme.spacing
-                spacing: Theme.spacing
-
-                Item { Layout.fillWidth: true }
-                GladButton {
-                    text: qsTr("Cancel")
-                    onClicked: deleteFileDialog.close()
-                }
-                GladButton {
-                    id: deleteFileButton
-                    text: qsTr("Delete")
-                    emphasis: true
-                    Keys.onEscapePressed: deleteFileDialog.close()
-                    onClicked: {
-                        const err = ModelInstaller.removeInstalledEntry(deleteFileDialog.entryId)
-                        deleteFileDialog.close()
-                        filesErrorLabel.text = err
-                    }
-                }
-            }
+        onConfirmed: {
+            filesErrorLabel.text = ModelInstaller.removeInstalledEntry(deleteFileDialog.entryId)
         }
     }
 }

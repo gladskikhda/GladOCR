@@ -120,13 +120,10 @@ ColumnLayout {
         color: Theme.textPrimary
     }
 
-    TextField {
+    GladTextField {
         id: aliasField
 
         Layout.fillWidth: true
-        implicitHeight: Theme.controlHeight
-        font.pixelSize: Theme.bodySmallSize
-        selectByMouse: true
         placeholderText: qsTr("the model id")
         onTextEdited: {
             root.aliasDraft = aliasField.text

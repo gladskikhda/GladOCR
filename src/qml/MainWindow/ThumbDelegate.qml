@@ -270,14 +270,12 @@ Item {
             RowLayout {
                 spacing: Theme.spacingSmall
 
-                TextField {
+                GladTextField {
                     id: positionField
                     Layout.fillWidth: true
                     implicitHeight: 24
-                    font: Theme.bodySmall
                     inputMethodHints: Qt.ImhDigitsOnly
                     validator: IntValidator { bottom: 1; top: Controller.pageCount }
-                    selectByMouse: true
                     onAccepted: positionPopup.applyPosition()
                 }
 

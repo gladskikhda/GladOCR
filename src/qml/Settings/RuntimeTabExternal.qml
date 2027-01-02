@@ -80,25 +80,12 @@ ColumnLayout {
 
     // The shared server is a card of its own: the tasks below it are one
     // thing, the connection they share is another.
-    Rectangle {
+    SettingsCard {
         id: sharedCard
 
         Layout.fillWidth: true
-        implicitHeight: sharedColumn.implicitHeight + Theme.spacing * 2
-        color: Theme.surfaceAlt
-        border.color: Theme.border
-        border.width: 1
-        radius: Theme.controlRadius + 2
 
-        ColumnLayout {
-            id: sharedColumn
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacingSmall
-
-            RowLayout {
+        RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
 
@@ -179,13 +166,10 @@ ColumnLayout {
                     }
                 }
 
-                TextField {
+                GladTextField {
                     id: baseUrlField
                     Layout.fillWidth: true
-                    implicitHeight: Theme.controlHeight
-                    font.pixelSize: Theme.bodySmallSize
                     placeholderText: "http://localhost:8080"
-                    selectByMouse: true
                     onTextChanged: {
                         if (extRoot.loading)
                             return
@@ -252,6 +236,5 @@ ColumnLayout {
                     }
                 }
             }
-        }
     }
 }

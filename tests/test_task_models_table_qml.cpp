@@ -503,7 +503,7 @@ QQuickItem *TestTaskModelsTableQml::textField(QObject *scope, const QString &pla
     auto *root = qobject_cast<QQuickItem *>(scope);
     if (!root)
         return nullptr;
-    const QList<QQuickItem *> fields = itemsByType(root, QStringLiteral("TextField"));
+    const QList<QQuickItem *> fields = itemsByType(root, QStringLiteral("GladTextField"));
     for (QQuickItem *field : fields) {
         if (field->property("placeholderText").toString() == placeholder)
             return field;
@@ -621,7 +621,7 @@ void TestTaskModelsTableQml::theExternalRowSaysWhereTheAliasLives()
     QVERIFY2(table, qPrintable(m_warnings.join(QStringLiteral("; "))));
 
     QQuickItem *alias = nullptr;
-    const QList<QQuickItem *> fields = itemsByType(qobject_cast<QQuickItem *>(table.get()), QStringLiteral("TextField"));
+    const QList<QQuickItem *> fields = itemsByType(qobject_cast<QQuickItem *>(table.get()), QStringLiteral("GladTextField"));
     for (QQuickItem *field : fields) {
         if (field->property("placeholderText").toString().startsWith(QStringLiteral("Model alias")))
             alias = field;

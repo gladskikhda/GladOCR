@@ -268,58 +268,22 @@ ListView {
         }//contentItem
     }//Popup
 
-    Dialog {
+    ConfirmDialog {
         id: deleteBuildDialog
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
-        width: 380
-        title: qsTr("Delete build")
 
         property string pendingTag: ""
         property string pendingLabel: ""
 
-        onOpened: deleteButton.forceActiveFocus()
+        title: qsTr("Delete build")
+        prompt: qsTr("%1 will be deleted from disk.").arg(deleteBuildDialog.pendingLabel)
+        promptColor: Theme.textSecondary
+        cancelText: qsTr("Cancel")
+        acceptText: qsTr("Delete")
 
-        contentItem: GladLabel {
-            width: deleteBuildDialog.availableWidth
-            wrapMode: Text.WordWrap
-            font.pixelSize: Theme.bodySmallSize
-            color: Theme.textSecondary
-            text: qsTr("%1 will be deleted from disk.").arg(deleteBuildDialog.pendingLabel)
-        }
-
-        footer: Item {
-            implicitHeight: buttons.implicitHeight + Theme.spacingLarge
-
-            RowLayout {
-                id: buttons
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.leftMargin: Theme.spacingLarge
-                anchors.rightMargin: Theme.spacingLarge
-                anchors.bottomMargin: Theme.spacing
-                spacing: Theme.spacing
-
-                Item { Layout.fillWidth: true }
-                GladButton {
-                    text: qsTr("Cancel")
-                    onClicked: deleteBuildDialog.close()
-                }
-                GladButton {
-                    id: deleteButton
-                    text: qsTr("Delete")
-                    emphasis: true
-                    Keys.onEscapePressed: deleteBuildDialog.close()
-                    onClicked: {
-                        const err = RuntimeInstaller.removeBuild(deleteBuildDialog.pendingTag)
-                        deleteBuildDialog.close()
-                        if (err.length)
-                            root.actionError(err)
-                    }
-                }
-            }
+        onConfirmed: {
+            const err = RuntimeInstaller.removeBuild(deleteBuildDialog.pendingTag)
+            if (err.length)
+                root.actionError(err)
         }
     }
 }

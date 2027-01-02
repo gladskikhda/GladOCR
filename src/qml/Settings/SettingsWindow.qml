@@ -265,77 +265,31 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
+    ConfirmDialog {
         id: resetDialog
 
-        parent: Overlay.overlay
-        modal: true
-        anchors.centerIn: parent
-        width: 420
         title: qsTr("Reset all settings?")
-        standardButtons: Dialog.NoButton
+        prompt: qsTr("Every setting goes back to its default, the custom verification prompts included. The installed runtime, the downloaded models and the keys in the system store stay.")
+        cancelText: qsTr("Cancel")
+        acceptText: qsTr("Reset")
 
-        background: Rectangle {
-            color: Theme.surface
-            radius: Theme.dialogRadius
-            border.color: Theme.border
-            border.width: 1
-        }
-
-        contentItem: GladLabel {
-            width: resetDialog.availableWidth
-            wrapMode: Text.WordWrap
-            color: Theme.textPrimary
-            text: qsTr("Every setting goes back to its default, the custom verification prompts included. The installed runtime, the downloaded models and the keys in the system store stay.")
-        }
-
-        footer: DialogButtons {
-            cancelText: qsTr("Cancel")
-            acceptText: qsTr("Reset")
-            onAccepted: resetDialog.accept()
-            onRejected: resetDialog.reject()
-        }
-
-        onAccepted: window.resetAll()
+        onConfirmed: window.resetAll()
     }
 
-    Dialog {
+    ConfirmDialog {
         id: closeConfirmDialog
 
-        parent: Overlay.overlay
-        modal: true
-        anchors.centerIn: parent
-        width: 420
         title: qsTr("Discard changes?")
-        standardButtons: Dialog.NoButton
+        prompt: window.pendingWizard
+                ? qsTr("There are unsaved changes. They will be lost, and the setup wizard will start.")
+                : qsTr("There are unsaved changes. Close without saving?")
+        // The button names what it does (ADR 316): "Cancel" would say
+        // nothing and would collide with the "Cancel" of the window's
+        // footer, which drops the changes instead of keeping them.
+        cancelText: qsTr("Go back")
+        acceptText: qsTr("Close")
 
-        background: Rectangle {
-            color: Theme.surface
-            radius: Theme.dialogRadius
-            border.color: Theme.border
-            border.width: 1
-        }
-
-        contentItem: GladLabel {
-            width: closeConfirmDialog.availableWidth
-            wrapMode: Text.WordWrap
-            color: Theme.textPrimary
-            text: window.pendingWizard
-                  ? qsTr("There are unsaved changes. They will be lost, and the setup wizard will start.")
-                  : qsTr("There are unsaved changes. Close without saving?")
-        }
-
-        footer: DialogButtons {
-            // The button names what it does (ADR 316): "Cancel" would say
-            // nothing and would collide with the "Cancel" of the window's
-            // footer, which drops the changes instead of keeping them.
-            cancelText: qsTr("Go back")
-            acceptText: qsTr("Close")
-            onAccepted: closeConfirmDialog.accept()
-            onRejected: closeConfirmDialog.reject()
-        }
-
-        onAccepted: {
+        onConfirmed: {
             window.cancelAll()
             window.dirty = false
             window.forceClose = true

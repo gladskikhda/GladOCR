@@ -7,7 +7,6 @@ import QtQuick.Layouts
 import GladOCR
 
 import GladUI
-import "../Common"
 
 ToolBar {
     id: pageToolBarRoot
@@ -205,7 +204,7 @@ ToolBar {
         }
     }
 
-    InterruptConfirmDialog {
+    ConfirmDialog {
         id: rotateConfirmDialog
 
         property int degrees: 90

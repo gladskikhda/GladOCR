@@ -107,9 +107,8 @@ ToolBar {
             RowLayout {
                 spacing: Theme.spacingSmall
 
-                TextField {
+                GladTextField {
                     id: pagesField
-                    font: Theme.bodySmall
                     implicitWidth: Math.max(120, leftPadding + rightPadding + 68)
                     implicitHeight: Math.max(Theme.px(22), pagesPrefix.implicitHeight + topPadding + bottomPadding)
                     topPadding: 2

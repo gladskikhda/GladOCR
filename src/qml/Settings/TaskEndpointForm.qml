@@ -72,12 +72,9 @@ ColumnLayout {
         color: Theme.textPrimary
     }
 
-    TextField {
+    GladTextField {
         id: endpointField
         Layout.fillWidth: true
-        implicitHeight: Theme.controlHeight
-        font.pixelSize: Theme.bodySmallSize
-        selectByMouse: true
         placeholderText: Settings.baseUrl
         onTextEdited: {
             // The draft follows the field: a stale copy would come back when

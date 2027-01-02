@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import GladOCR
-import "../Common"
+import GladUI
 
 // The interface settings apply at once — the theme must be seen while it is
 // picked — so the section keeps a snapshot and puts the old values back when
@@ -47,8 +47,18 @@ Item {
         UiController.mode = UiController.System
     }
 
-    InterfaceSettings {
+    AppearanceSettings {
         anchors.fill: parent
-        onEdited: root.edited()
+        language: Settings.language
+        themeMode: Settings.themeMode
+        onLanguageActivated: (langId) => {
+            Settings.language = langId
+            I18n.setLanguage(langId)
+            root.edited()
+        }
+        onThemeActivated: (mode) => {
+            UiController.mode = mode
+            root.edited()
+        }
     }
 }

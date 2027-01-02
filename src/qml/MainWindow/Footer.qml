@@ -7,7 +7,6 @@ import QtQuick.Layouts
 import GladOCR
 
 import GladUI
-import "../Common"
 
 Item {
     id: root
@@ -496,7 +495,7 @@ Item {
         }//Rectangle
     }//ColumnLayout
 
-    InterruptConfirmDialog {
+    ConfirmDialog {
         id: restartConfirmDialog
         title: qsTr("Restart server?")
         prompt: qsTr("Recognition is in progress. Restarting the server will "
@@ -504,7 +503,7 @@ Item {
         onConfirmed: root.doRestart()
     }
 
-    InterruptConfirmDialog {
+    ConfirmDialog {
         id: serverStopConfirmDialog
         title: qsTr("Stop server?")
         prompt: qsTr("Recognition is in progress. Stopping the server will "

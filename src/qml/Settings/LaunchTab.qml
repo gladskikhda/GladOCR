@@ -218,13 +218,13 @@ Item {
     // The platform rows carry no secrets, but a row whose name reads like one
     // (api-key, a token, a password) would persist its value as plain text in
     // the user's JSON profile — the save asks first.
-    InterruptConfirmDialog {
+    ConfirmDialog {
         id: secretValueDialog
 
         title: qsTr("Save the value anyway?")
         prompt: qsTr("The value will be stored as plain text in the launch profile.")
         promptColor: Theme.accentAttention
-        confirmText: qsTr("Save")
+        acceptText: qsTr("Save")
         onConfirmed: {
             root.profiles.saveDraft()
             root.secretConfirmed = true

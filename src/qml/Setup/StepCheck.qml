@@ -6,7 +6,6 @@ import QtQuick.Layouts
 
 import GladOCR
 import GladUI
-import "../Common"
 
 // The wizard's last managed step (ADR 170): one button downloads the missing
 // runtime and model quantizations, then the self-test verifies the whole
@@ -392,14 +391,14 @@ Item {
             }
         }
 
-        InstallerStatusLabel {
+        StatusLabel {
             Layout.fillWidth: true
             visible: root.phase === "runtime" && RuntimeInstaller.busy
             isError: RuntimeInstaller.state === RuntimeInstaller.Error
             busy: RuntimeInstaller.busy
             statusText: RuntimeInstaller.statusMessage
         }
-        InstallerProgressRow {
+        ProgressActionRow {
             Layout.fillWidth: true
             visible: root.phase === "runtime" && RuntimeInstaller.busy
             busy: RuntimeInstaller.busy
@@ -408,14 +407,14 @@ Item {
             onCancelClicked: RuntimeInstaller.cancelInstall()
         }
 
-        InstallerStatusLabel {
+        StatusLabel {
             Layout.fillWidth: true
             visible: (root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)) || root.canResumeModels
             isError: ModelInstaller.state === ModelInstaller.Error
             busy: ModelInstaller.busy || ModelInstaller.taskQueueActive
             statusText: ModelInstaller.statusMessage
         }
-        InstallerProgressRow {
+        ProgressActionRow {
             Layout.fillWidth: true
             visible: (root.phase === "models" && (ModelInstaller.busy || ModelInstaller.taskQueueActive)) || root.canResumeModels
             busy: ModelInstaller.busy || ModelInstaller.taskQueueActive

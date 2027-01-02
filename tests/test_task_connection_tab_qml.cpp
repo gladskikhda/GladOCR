@@ -233,7 +233,7 @@ QQuickItem *TestTaskConnectionTabQml::textField(QObject *tab, const QString &pla
     auto *root = qobject_cast<QQuickItem *>(tab);
     if (!root)
         return nullptr;
-    const QList<QQuickItem *> fields = itemsByType(root, QStringLiteral("TextField"));
+    const QList<QQuickItem *> fields = itemsByType(root, QStringLiteral("GladTextField"));
     for (QQuickItem *field : fields) {
         if (field->property("placeholderText").toString() == placeholder)
             return field;
